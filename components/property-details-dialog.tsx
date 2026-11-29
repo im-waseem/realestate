@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { PropertyShareActions } from "@/components/property-share-actions";
 import styles from "./property-details-dialog.module.css";
 
 export type PropertyDetails = {
+  id?: string;
   title: string;
   intent: string;
   type: string;
@@ -21,6 +23,10 @@ export type PropertyDetails = {
   car_parking?: number | null;
   two_wheeler_parking?: number | null;
   age_years?: number | null;
+  security_deposit?: number | null;
+  maintenance_fee?: number | null;
+  available_from?: string | null;
+  images?: string | null;
   status?: string;
   address?: string;
   owner_name?: string;
@@ -67,7 +73,9 @@ export function PropertyDetailsDialog({ property, onClose }: { property: Propert
       </header>
       <div className={styles.content}>
         <p className={styles.price}>{money(property.price)}{property.intent === "rent" ? <small> / month</small> : null}</p>
+        {!property.publicView && <PropertyShareActions property={property} />}
         <dl className={styles.facts}>
+          {property.id && <div><dt>Property ID</dt><dd><code className={styles.reference}>{property.id}</code></dd></div>}
           <div><dt>Bedrooms</dt><dd>{property.beds}</dd></div>
           <div><dt>Bathrooms</dt><dd>{property.baths}</dd></div>
           <div><dt>Area</dt><dd>{property.area.toLocaleString("en-IN")} sq ft</dd></div>
@@ -76,6 +84,9 @@ export function PropertyDetailsDialog({ property, onClose }: { property: Propert
           {property.car_parking !== undefined && property.car_parking !== null && <div><dt>Car parking</dt><dd>{property.car_parking}</dd></div>}
           {property.two_wheeler_parking !== undefined && property.two_wheeler_parking !== null && <div><dt>Two-wheeler parking</dt><dd>{property.two_wheeler_parking}</dd></div>}
           {property.age_years !== undefined && property.age_years !== null && <div><dt>Property age</dt><dd>{property.age_years} years</dd></div>}
+          {property.security_deposit ? <div><dt>Security deposit</dt><dd>{money(property.security_deposit)}</dd></div> : null}
+          {property.maintenance_fee ? <div><dt>Monthly maintenance</dt><dd>{money(property.maintenance_fee)}</dd></div> : null}
+          {property.available_from && <div><dt>Available from</dt><dd>{property.available_from}</dd></div>}
           {property.status && !property.publicView && <div><dt>Status</dt><dd>{property.status}</dd></div>}
         </dl>
         {property.address && !property.publicView && <p className={styles.address}><strong>Address</strong>{property.address}</p>}

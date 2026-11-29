@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { deleteLead, saveLead } from "@/app/actions";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { EnquiryEditCode } from "@/components/dashboard/enquiry-edit-code";
 import type { Lead } from "@/lib/db";
 import { buildWhatsAppRentMessage, type RentalShareProperty } from "@/lib/whatsapp-rent-message";
 import styles from "./enquiry-item.module.css";
@@ -137,6 +138,7 @@ export function EnquiryDialog({ lead, open, onClose, assignees, properties, home
           {lead.status}
         </span>
       </div>
+      {lead.source === "website" && !lead.property_id && <EnquiryEditCode leadId={lead.id} agencyId={lead.agency_id} />}
       {homeLoansEnabled && <Link className="btn small" href={`/dashboard/home-loans/new?source_lead_id=${encodeURIComponent(lead.id)}`}>
         Request home loan
       </Link>}

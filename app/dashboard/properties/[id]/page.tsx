@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PropertyEditorForm } from "@/components/dashboard/property-editor-form";
-import { PlatformHeader } from "@/components/platform";
+import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
 import { requireUser } from "@/lib/auth";
 import type { Agency, Property } from "@/lib/db";
 import { hasAgencyFeature } from "@/lib/features";
@@ -34,9 +34,7 @@ export default async function Editor({ params, searchParams }: {
   }
   const agencyId = property?.agency_id || (isAdmin ? query.agency_id : user.agency_id) || "";
 
-  return <>
-    <PlatformHeader />
-    <main className={`workspace editor ${isAdmin ? "platform-workspace" : "agency-workspace"}`}>
+  return <DashboardRouteShell user={user} title="Properties"><main className={`workspace editor property-editor-page ${isAdmin ? "platform-workspace" : "agency-workspace"}`}>
       <p className="kicker">PROPERTY MANAGEMENT</p>
       <h1>{property ? "Edit" : "Add a"} <em>property.</em></h1>
       <p className="muted">{isAdmin ? "Manage listings for any agency." : "Manage properties in your agency workspace."}</p>
@@ -45,6 +43,5 @@ export default async function Editor({ params, searchParams }: {
         <p><Link className="btn small workspace-secondary" href={`/dashboard/loans/new?property_id=${encodeURIComponent(property.id)}`}>Request loan for a customer</Link></p>
       )}
       <PropertyEditorForm property={property} agencies={agencies} isAdmin={isAdmin} agencyId={agencyId} returnPath={isAdmin ? "/dashboard#inventory" : "/dashboard/properties"} />
-    </main>
-  </>;
+    </main></DashboardRouteShell>;
 }

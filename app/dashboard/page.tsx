@@ -19,6 +19,7 @@ import { Notice } from "@/components/platform";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { EnquiriesTable } from "@/components/dashboard/enquiries-table";
 import { AgencyLeadQr } from "@/components/dashboard/agency-lead-qr";
+import { AgencyQrSecuritySettings } from "@/components/dashboard/agency-qr-security-settings";
 import enquiryStyles from "@/components/dashboard/enquiry-item.module.css";
 import { hasAgencyFeature, type AgencyFeature } from "@/lib/features";
 import { DashboardTools } from "@/components/tools/dashboard-tools";
@@ -604,6 +605,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </div>
             </div>
             <AgencyDetails agency={agencyDetails} editable={user.role === "agency_admin"} primaryContact={agencyAdminsById.get(agencyDetails.id)} />
+            <AgencyQrSecuritySettings agencyId={agencyDetails.id} />
           </WorkspaceSection>
         )}
 

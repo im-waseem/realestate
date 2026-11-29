@@ -64,6 +64,10 @@ All migration files must be applied sequentially by their filename prefix (YYYYM
 | 26 | `20261209_whatsapp_rental_sharing.sql` | Rental fields, safe WhatsApp drafts, and test listings for two agencies |
 | 27 | `20261210_real_estate_guide_feature.sql` | Per-agency enable/disable switch for the real estate guide link |
 | 28 | `20261211_restore_agency_property_workspace_read.sql` | Restores authenticated reads for each approved agency's own property listings |
+| 29 | `20261212_sumaira_property_workspace.sql` | Reasserts workspace property reads and seeds up to ten private demos for `babywaseem786@gmail.com` |
+| 30 | `20261213_restore_upload_metadata_rls.sql` | Restores agency-scoped upload metadata RLS using the app's approved-agency status |
+| 31 | `20261214_agency_qr_client_edits.sql` | Adds agency-configured QR enquiry edit windows and hashed six-digit access codes |
+| 32 | `20261215_restore_approved_agency_qr.sql` | Restores QR lookup and enquiry submission for approved agencies |
 
 ### `06-modules/` — Reusable Module Functions
 | File | Description |
@@ -78,7 +82,7 @@ All migration files must be applied sequentially by their filename prefix (YYYYM
 2. `03-provisioning/provision-super-admin.postgres.sql`
 3. `03-provisioning/provision-demo-agency.postgres.sql`
 4. `02-seeds/demo-data.postgres.sql`
-5. `05-migrations/` — apply migration files in numeric order through the real estate guide feature migration
+5. `05-migrations/` — apply migration files in numeric order through `20261215_restore_approved_agency_qr.sql`
 6. `06-modules/` — apply all 3 module files
 7. `02-seeds/seed-demo-properties-babywaseem786.postgres.sql` (optional)
 

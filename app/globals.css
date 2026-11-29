@@ -630,7 +630,89 @@ button, summary, select { cursor: pointer; }
 .agency-workspace .btn { background:var(--form-accent); }
 .agency-workspace .btn:hover { background:var(--form-accent-dark); }
 .agency-workspace input:focus,.agency-workspace select:focus,.agency-workspace textarea:focus { outline-color:#579577; }
+.property-editor-page { max-width:none; padding:clamp(24px,3vw,44px) clamp(20px,4vw,64px) 64px; }
+.property-editor-page>h1 { margin-bottom:10px; }
+.property-editor-page>.muted { max-width:720px; margin-bottom:24px; }
+.property-editor-page .property-import-prompt { margin:0 0 18px; font-size:12px; }
+.property-editor-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:16px; margin:0 auto; padding:clamp(18px,2.4vw,30px); max-width:1440px; box-shadow:0 12px 34px #24402d0a; }
+.property-editor-form>label { min-width:0; gap:7px; font-size:11px; }
+.property-editor-form>label input,.property-editor-form>label select { min-height:43px; }
+.property-editor-form .property-editor-wide { grid-column:1/-1; min-width:0; }
+.property-editor-form .property-form-group { width:100%; padding:18px; background:#fbfcf9; }
+.property-editor-form .property-form-group .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.property-editor-form .property-form-group label { min-width:0; gap:7px; font-size:11px; }
+.property-editor-form .property-featured-control { min-height:43px; display:flex; align-items:center; gap:9px; padding:0 12px; border:1px solid #dce2d4; border-radius:4px; background:#fff; font-weight:400; }
+.property-editor-form .property-featured-control input { width:17px; height:17px; }
+.property-editor-photos { padding:16px; border:1px dashed #cdd8ca; border-radius:7px; background:#f8faf6; }
+.property-editor-actions { display:flex; justify-content:flex-end; padding-top:5px; border-top:1px solid #edf0e8; }
+.property-editor-actions .btn { min-width:190px; }
+@media(max-width:900px) { .property-editor-form { grid-template-columns:minmax(0,1fr); } .property-editor-form .property-editor-wide { grid-column:auto; } }
+@media(max-width:560px) { .property-editor-page { padding:22px 14px 40px; } .property-editor-form { gap:13px; padding:16px; } .property-editor-form .property-form-group { padding:14px; } .property-editor-form .property-form-group .form-grid { grid-template-columns:minmax(0,1fr); } .property-editor-actions .btn { width:100%; } }
+.loan-request-page { width:100%; max-width:1440px; padding:clamp(24px,3vw,48px) clamp(18px,4vw,64px) clamp(36px,5vw,72px); }
+.loan-request-page>h1 { margin:10px 0 12px; font-size:clamp(38px,4.2vw,58px); }
+.loan-request-page>.muted { max-width:760px; margin:0 0 clamp(18px,2.4vw,30px); }
+.loan-request-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:clamp(12px,1.4vw,20px) clamp(14px,1.8vw,24px); margin:0 auto; padding:clamp(18px,2.2vw,32px); width:100%; max-width:1280px; }
+.loan-request-form>label,.loan-request-form>.muted { min-width:0; margin:0; }
+.loan-request-form>label { gap:7px; font-size:12px; }
+.loan-request-form>label input,.loan-request-form>label select,.loan-request-form>label textarea { min-height:44px; }
+.loan-request-form>label:has(textarea),.loan-request-form>.muted { grid-column:1/-1; }
+.loan-request-form>label:has(input[type="checkbox"]) { flex-direction:row; align-items:center; gap:10px; min-height:42px; }
+.loan-request-form>label input[type="checkbox"] { width:18px; height:18px; }
+.loan-request-form>.btn { justify-self:start; min-width:190px; }
+@media(max-width:760px) { .loan-request-page { padding:24px clamp(14px,4vw,28px) 42px; } .loan-request-form { gap:14px; padding:clamp(16px,3vw,22px); } }
+@media(max-width:560px) { .loan-request-page { padding:20px 14px 32px; } .loan-request-page>h1 { font-size:38px; letter-spacing:-1px; } .loan-request-page>.muted { font-size:13px; line-height:1.55; } .loan-request-form { grid-template-columns:minmax(0,1fr); gap:12px; padding:16px; } .loan-request-form>label:has(textarea),.loan-request-form>.muted { grid-column:auto; } .loan-request-form>.btn { width:100%; } }
+.agency-loans-page { width:100%; max-width:none; padding:clamp(28px,4vw,64px) clamp(20px,4.5vw,76px) clamp(48px,6vw,88px); }
+.agency-loans-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:clamp(22px,3vw,38px); }
+.agency-loans-heading h1 { margin:10px 0 8px; font-size:clamp(40px,4.5vw,62px); }
+.agency-loans-heading .muted { margin:0; }
+.agency-loans-heading>.btn { flex:none; margin-bottom:3px; }
+.agency-loan-tabs { display:flex; align-items:center; gap:8px; overflow-x:auto; margin:0 0 22px; padding:0 0 12px; border-bottom:1px solid #dce5dd; white-space:nowrap; scrollbar-width:thin; }
+.agency-loan-tabs a { display:inline-flex; min-height:42px; align-items:center; padding:0 16px; border:1px solid transparent; border-radius:10px; color:#62756a; font-size:12px; font-weight:650; text-decoration:none; }
+.agency-loan-tabs a:hover { background:#e8efe9; color:#214b3c; }
+.agency-loan-tabs a.active { border-color:#d8e5db; background:#fff; color:#176b52; box-shadow:0 4px 14px #173e2b0d; }
+.agency-loan-filters { display:grid; grid-template-columns:minmax(160px,.85fr) minmax(190px,1fr) minmax(230px,1.35fr) auto; gap:16px; align-items:end; margin:0 0 24px; padding:22px; border:1px solid #dce5dd; border-radius:14px; background:#ffffffb8; }
+.agency-loan-filters label { display:flex; min-width:0; flex-direction:column; gap:8px; color:#425449; font-size:12px; font-weight:650; }
+.agency-loan-filters input,.agency-loan-filters select { min-height:46px; }
+.agency-loan-filters>.btn { min-height:46px; padding-inline:24px; }
+.agency-loan-results { margin:0; padding:0; overflow:hidden; border-radius:14px; box-shadow:0 14px 42px #183e2808; }
+.agency-loan-results-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 26px; border-bottom:1px solid #e8ede7; background:#fbfcf9; }
+.agency-loan-results-heading h2 { margin:0; font-size:18px; }
+.agency-loan-results-heading span { color:#71806d; font-size:12px; }
+.agency-loan-results .table-wrap { overflow-x:auto; }
+.agency-loan-results table { min-width:680px; white-space:normal; }
+.agency-loan-results td,.agency-loan-results th { padding:20px 24px; }
+.agency-loan-results td small { margin-top:5px; }
+.agency-loan-empty { margin:0; padding:52px 20px; color:#71806d; text-align:center; }
+.agency-loan-pagination { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:18px 24px; border-top:1px solid #e8ede7; color:#71806d; font-size:12px; }
+.agency-loan-pagination a { min-width:92px; padding:10px 14px; border:1px solid #dce5dd; border-radius:8px; color:#31543b; text-align:center; text-decoration:none; }
+.agency-loan-pagination a[aria-disabled="true"] { opacity:.45; pointer-events:none; }
+.loan-status-sanctioned,.loan-status-disbursed { background:#e1f0e4; color:#28603b; }
+.loan-status-rejected,.loan-status-cancelled { background:#f8e7e3; color:#99483c; }
+@media(max-width:980px) { .agency-loan-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .agency-loan-filters>.btn { width:100%; } }
+@media(max-width:650px) { .agency-loans-page { padding:24px 16px 42px; } .agency-loans-heading { align-items:stretch; flex-direction:column; gap:18px; margin-bottom:22px; } .agency-loans-heading h1 { font-size:40px; letter-spacing:-1px; } .agency-loans-heading>.btn { width:100%; } .agency-loan-tabs { gap:4px; margin-bottom:16px; } .agency-loan-tabs a { min-height:38px; padding:0 12px; font-size:11px; } .agency-loan-filters { grid-template-columns:minmax(0,1fr); gap:13px; margin-bottom:18px; padding:16px; } .agency-loan-results-heading { padding:18px; } .agency-loan-results td,.agency-loan-results th { padding:15px 16px; } .agency-loan-pagination { gap:8px; padding:14px; font-size:11px; } .agency-loan-pagination a { min-width:72px; padding:9px 8px; } }
 .agency-qr-page { min-height:100vh; background:#f2f6f2; color:#1b3529; font-family:var(--font-body,Arial),sans-serif; }
+.agency-qr-update { grid-column:1/-1; padding:20px 24px; border:1px solid #dfe8df; border-radius:12px; background:#fff; }
+.agency-qr-update-toggle { border:0; padding:0; background:none; color:#245c42; font:700 13px var(--sans); cursor:pointer; text-align:left; }
+.agency-qr-update .agency-qr-form { margin-top:18px; }
+.agency-qr-security-card { display:grid; grid-template-columns:minmax(220px,.85fr) minmax(280px,1.15fr); gap:28px; align-items:center; margin-top:24px; padding:26px; border-color:#dce6df; }
+.agency-qr-security-card h3 { margin:6px 0 8px; }
+.agency-qr-security-card .muted { margin:0; font-size:12px; }
+.agency-qr-security-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; align-items:end; }
+.agency-qr-security-form label { display:flex; min-width:0; flex-direction:column; gap:7px; color:#425449; font-size:11px; font-weight:650; }
+.agency-qr-security-form .agency-qr-security-toggle { grid-column:1/-1; flex-direction:row; align-items:center; gap:10px; }
+.agency-qr-security-toggle input { width:18px; height:18px; }
+.agency-qr-security-form>.btn { justify-self:start; }
+.agency-qr-migration-notice { margin:0; padding:16px; border:1px solid #ead9a8; border-radius:10px; background:#fff9e8; color:#755b19; font-size:12px; line-height:1.7; overflow-wrap:anywhere; }
+.agency-qr-migration-notice code { padding:2px 5px; border-radius:4px; background:#f4ebd2; }
+.enquiry-edit-code { display:grid; gap:10px; margin:18px 0; padding:16px; border:1px solid #dce8df; border-radius:12px; background:#f7faf6; }
+.enquiry-edit-code .kicker { margin:0 0 5px; }
+.enquiry-edit-code .muted { margin:5px 0 0; font-size:12px; }
+.enquiry-edit-code>.btn { justify-self:start; }
+.enquiry-edit-code-result { display:grid; justify-items:start; gap:5px; padding:13px; border-radius:9px; background:#e9f2e7; }
+.enquiry-edit-code-result strong { color:#176b52; font:700 26px/1.2 var(--sans); letter-spacing:5px; }
+.enquiry-edit-code-result span,.enquiry-edit-code-result small { color:#66786c; font-size:11px; }
+@media(max-width:760px) { .agency-qr-security-card { grid-template-columns:1fr; gap:18px; padding:20px; } }
+@media(max-width:560px) { .agency-qr-update { padding:17px; } .agency-qr-security-form { grid-template-columns:1fr; } .agency-qr-security-form .agency-qr-security-toggle { grid-column:auto; } .agency-qr-security-form>.btn { width:100%; } }
 .agency-qr-header { display:flex; align-items:center; justify-content:space-between; min-height:70px; padding:0 clamp(20px,6vw,90px); border-bottom:1px solid #dfe8df; background:#fff; color:#65776a; font-size:11px; }
 .agency-qr-brand { color:#194333; font-size:15px; font-weight:700; letter-spacing:.5px; }
 .agency-qr-content { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr); gap:18px; width:min(980px,calc(100% - 40px)); margin:54px auto; align-items:start; }

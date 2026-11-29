@@ -142,6 +142,34 @@ Restores the authenticated property-table read grant and agency-scoped workspace
 read policy. Agency admins and agents can read listings for their own approved
 agency; platform admins retain cross-agency access.
 
+30. `migrations/20261212_sumaira_property_workspace.sql`
+
+Reasserts the private agency property read policy and adds up to ten clearly
+marked, pending demo listings for the agency linked to
+`babywaseem786@gmail.com`. Listings remain hidden from public search. The seed
+respects the agency's 30-property limit; apply in Supabase SQL Editor as
+`postgres` after migration 29.
+
+31. `migrations/20261213_restore_upload_metadata_rls.sql`
+
+Restores the authenticated, agency-scoped read and insert policies for photo
+upload metadata and aligns the active-agency helper with the application's
+`approved` status. Apply after migration 30 if photo upload reports an RLS
+policy error.
+
+32. `migrations/20261214_agency_qr_client_edits.sql`
+
+Adds agency-controlled 1- or 2-day QR enquiry edit windows and stores hashed
+six-digit client edit codes. Agency admins generate and manually share codes;
+customers can update their QR enquiry through the agency QR page until the
+window expires. Apply in Supabase SQL Editor as `postgres` after migration 31.
+
+33. `migrations/20261215_restore_approved_agency_qr.sql`
+
+Restores public QR agency lookup and enquiry submission for approved agencies,
+including projects that still have the legacy `active` status check. It also
+uses the current approval status when accepting new QR enquiries.
+
 The marketplace migration contains all three feature modules in one transaction.
 The service-provider migration adds an agency-owned directory for local trades.
 The walk-in enquiry migration makes manual lead email optional and adds source

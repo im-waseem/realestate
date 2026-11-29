@@ -12,6 +12,7 @@ export type Home = {
   intent?: string; status?: string; workspaceHref?: string;
   floorNumber: number; totalFloors: number | null; carParking: number; twoWheelerParking: number;
   description?: string; amenities?: string; furnishing?: string; ageYears?: number | null;
+  securityDeposit?: number | null; maintenanceFee?: number | null; availableFrom?: string | null;
   lat?: number | null; lng?: number | null; address?: string; ownerName?: string; ownerPhone?: string; ownerEmail?: string;
 };
 type IconName = "arrow" | "search" | "pin" | "heart" | "menu" | "close" | "home" | "check" | "bed" | "area";
@@ -37,6 +38,7 @@ function PropertyCard({ home, agencyWorkspace = false }: { home: Home; agencyWor
   const [imageFailed, setImageFailed] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const propertyDetails: PropertyDetails = {
+    id: home.id,
     title: home.name,
     intent: home.intent || "sale",
     type: home.type,
@@ -54,6 +56,10 @@ function PropertyCard({ home, agencyWorkspace = false }: { home: Home; agencyWor
     car_parking: home.carParking,
     two_wheeler_parking: home.twoWheelerParking,
     age_years: home.ageYears,
+    security_deposit: home.securityDeposit,
+    maintenance_fee: home.maintenanceFee,
+    available_from: home.availableFrom,
+    images: home.image ? JSON.stringify([home.image]) : "[]",
     status: home.status,
     lat: home.lat,
     lng: home.lng,

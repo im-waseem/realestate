@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { NewHomeLoanForm } from "@/components/dashboard/home-loans";
-import { PlatformHeader } from "@/components/platform";
+import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
 import { requireAgencyFeature } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
@@ -70,9 +70,7 @@ export default async function NewHomeLoanPage({
   if (!enabledProductsByAgency[initialAgencyId]?.length && initialAgencyId) notFound();
 
   return (
-    <>
-      <PlatformHeader />
-      <main className="workspace editor">
+    <DashboardRouteShell user={user} title="Home loans"><main className="workspace editor">
         <p className="kicker">CUSTOMER FINANCING</p>
         <h1>Start a loan <em>request.</em></h1>
         <p className="muted">Add the customer and financing details. Link a property or enquiry when helpful.</p>
@@ -88,7 +86,6 @@ export default async function NewHomeLoanPage({
           lenders={lenders}
           enabledFieldsByAgency={Object.fromEntries(fieldSettings.map((item) => [item.agency_id, item.enabled_fields]))}
         />
-      </main>
-    </>
+      </main></DashboardRouteShell>
   );
 }

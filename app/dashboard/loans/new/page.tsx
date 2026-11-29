@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { logout } from "@/app/actions";
 import { LoanLeadActionForm } from "@/components/dashboard/loan-lead-action-form";
-import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
+import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
 import { requireAgencyFeature } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
@@ -29,17 +28,8 @@ export default async function NewLoanPage({ searchParams }: { searchParams: Prom
   const enquiry=enquiries.find(x=>x.id===params.source_lead_id);
   if(params.source_lead_id&&!enquiry) notFound();
   const propertyId=params.property_id||enquiry?.property_id||"";
-  return <WorkspaceShell theme="agency" defaultView="overview" allowedViews={[]}>
-    <aside className="dashboard-sidebar">
-      <Link className="dashboard-sidebar-brand" href="/dashboard"><span className="dashboard-sidebar-brandmark">W</span><span className="dashboard-sidebar-brandtext">WASEEM REALTY<small>WORKSPACE</small></span></Link>
-      <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{user.name}</strong><small>Agency workspace</small></span></div>
-      <p className="dashboard-sidebar-label">WORKSPACE</p>
-      <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav"><Link href="/dashboard">Overview</Link><Link href="/dashboard#inventory">Properties</Link><Link href="/dashboard#leads">Enquiries</Link><Link href="/dashboard/loans" aria-current="page">Loans</Link><Link href="/dashboard#team">Team</Link></nav>
-      <div className="dashboard-sidebar-bottom"><Link className="dashboard-sidebar-public" href="/">View public website</Link><form action={logout}><button className="dashboard-sidebar-signout" type="submit">Sign out</button></form></div>
-    </aside>
-    <div className="dashboard-main"><header className="workspace-topbar"><div><span className="workspace-status-dot" /> Agency workspace</div><details className="dashboard-user-menu"><summary><span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{user.name}</strong><small>{user.email}</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{user.name}</strong><small>{user.email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></header>
-    <main className="workspace editor"><p className="kicker">CUSTOMER FINANCING</p><h1>New loan <em>request.</em></h1><p className="muted">Complete the applicant details and send the request directly to the platform admin for review.</p>
-    <LoanLeadActionForm type="send" className="panel dashboard-section form-grid">
+  return <DashboardRouteShell user={user} title="Loans"><main className="workspace editor loan-request-page"><p className="kicker">CUSTOMER FINANCING</p><h1>New loan <em>request.</em></h1><p className="muted">Complete the applicant details and send the request directly to the platform admin for review.</p>
+    <LoanLeadActionForm type="send" className="panel dashboard-section form-grid loan-request-form">
       <label>Loan type<select name="loan_type" required>{types.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
       <input type="hidden" name="customer_name" value="Applicant"/>
       {enabledFields.has("first_name")&&<label>First name<input name="first_name" defaultValue={enquiry?.name.split(/\s+/)[0]||""} maxLength={80} required/></label>}
@@ -58,6 +48,5 @@ export default async function NewLoanPage({ searchParams }: { searchParams: Prom
       <label>Notes<textarea name="notes" maxLength={4000}/></label><p className="muted">No identity or other documents are requested. Only the fields enabled for your agency are collected and shared with the platform admin after you submit.</p><label><input type="checkbox" name="consent" value="true"/> Customer consent received</label>
       <button className="btn">Send to admin</button><Link href="/dashboard/loans">Cancel</Link>
     </LoanLeadActionForm>
-    </main></div>
-  </WorkspaceShell>;
+    </main></DashboardRouteShell>;
 }

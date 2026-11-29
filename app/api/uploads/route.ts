@@ -59,7 +59,10 @@ export async function POST(request: Request) {
     });
     if (uploadError) throw new Error(`Unable to save the uploaded photo: ${uploadError.message}`);
 
-    const { error: metadataError } = await supabase.from("uploads").insert({ name, agency_id: agencyId });
+    // The user session above validates the agency and prevents cross-agency
+    // uploads. Use the service client for the metadata write so a stale or
+    // missing uploads RLS policy cannot strand a file in private storage.
+    const { error: metadataError } = await admin.from("uploads").insert({ name, agency_id: agencyId });
     if (metadataError) {
       const { error: cleanupError } = await admin.storage.from("property-photos").remove([name]);
       if (cleanupError) throw new Error(`Photo metadata failed and storage cleanup failed: ${metadataError.message}; ${cleanupError.message}`);
@@ -67,6 +70,8 @@ export async function POST(request: Request) {
     }
     return Response.json({ url: `/media/${name}` }, { status: 201 });
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "Photo upload failed." }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Photo upload failed.";
+    console.error(`[property-photo-upload] ${message}`);
+    return Response.json({ error: message }, { status: 500 });
   }
 }

@@ -108,7 +108,7 @@ export function PropertyEditorForm({
   return (
     <form className="panel stack property-editor-form" onSubmit={handleSubmit(submit)} noValidate>
       {isAdmin && !property ? (
-        <label>Agency
+        <label className="property-editor-wide">Agency
           <select value={selectedAgencyId} onChange={(event) => setSelectedAgencyId(event.target.value)} required>
             <option value="">Select agency</option>
             {agencies.map((agency) => <option key={agency.id} value={agency.id}>{agency.name} · {agency.status}</option>)}
@@ -116,7 +116,7 @@ export function PropertyEditorForm({
         </label>
       ) : <input type="hidden" name="agency_id" value={selectedAgencyId} />}
 
-      <label>Property title<input {...register("title")} maxLength={150} /> <FieldError>{errors.title?.message}</FieldError></label>
+      <label className="property-editor-wide">Property title<input {...register("title")} maxLength={150} /> <FieldError>{errors.title?.message}</FieldError></label>
 
       <fieldset className="property-form-group">
         <legend>Listing details</legend>
@@ -165,8 +165,8 @@ export function PropertyEditorForm({
         </div>
       </fieldset>
 
-      <label>Description<textarea {...register("description")} maxLength={5000} rows={5} /><FieldError>{errors.description?.message}</FieldError></label>
-      <label>Amenities (comma separated)<input {...register("amenities")} maxLength={1000} /><FieldError>{errors.amenities?.message}</FieldError></label>
+      <label className="property-editor-wide">Description<textarea {...register("description")} maxLength={5000} rows={5} /><FieldError>{errors.description?.message}</FieldError></label>
+      <label className="property-editor-wide">Amenities (comma separated)<input {...register("amenities")} maxLength={1000} /><FieldError>{errors.amenities?.message}</FieldError></label>
       <fieldset className="property-form-group owner-contact-group">
         <legend>Property owner contact · private</legend>
         <div className="form-grid">
@@ -175,14 +175,16 @@ export function PropertyEditorForm({
           <label>Owner email<input {...register("owner_email")} type="email" maxLength={254} /><FieldError>{errors.owner_email?.message}</FieldError></label>
         </div>
       </fieldset>
-      <Controller name="images" control={control} render={({ field }) => (
-        <PhotoInput initial={field.value} value={field.value} onChange={field.onChange} onUploading={setUploading} agencyId={isAdmin ? selectedAgencyId : undefined} />
-      )} />
-      <FieldError>{errors.images?.message}</FieldError>
+      <div className="property-editor-wide property-editor-photos">
+        <Controller name="images" control={control} render={({ field }) => (
+          <PhotoInput initial={field.value} value={field.value} onChange={field.onChange} onUploading={setUploading} agencyId={isAdmin ? selectedAgencyId : undefined} />
+        )} />
+        <FieldError>{errors.images?.message}</FieldError>
+      </div>
       {errors.total_floors?.message && <FieldError>{errors.total_floors.message}</FieldError>}
-      <SubmitButton className="btn" pendingLabel="Saving property…" disabled={uploading || isSubmitting}>
+      <div className="property-editor-wide property-editor-actions"><SubmitButton className="btn" pendingLabel="Saving property…" disabled={uploading || isSubmitting}>
         {property ? "Save property" : "Create property"}
-      </SubmitButton>
+      </SubmitButton></div>
     </form>
   );
 }

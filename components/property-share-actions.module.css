@@ -1,0 +1,13 @@
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 4px; }
+.actions a { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:10px 15px; border:1px solid transparent; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; transition:transform .15s ease, background .15s ease; }
+.actions a:hover { transform:translateY(-1px); }
+.whatsapp { color:#fff; background:#168b5b; }
+.whatsapp:hover { background:#0c7047; }
+.email { color:#31543b; background:#f3f6ee; border-color:#dfe7d7 !important; }
+.email:hover { background:#e9efe2; }
+.copy { min-height:42px; padding:10px 15px; border:1px solid #dfe7d7; border-radius:8px; color:#31543b; background:#fff; font:700 12px var(--sans); cursor:pointer; }
+.copy:hover { background:#f5f7f1; }
+.compact { display:flex; flex-wrap:nowrap; gap:6px; margin:0; }
+.compact a { min-height:32px; padding:6px 9px; border-radius:6px; font-size:10px; white-space:nowrap; }
+.compact .copy { min-height:32px; padding:6px 9px; border-radius:6px; font-size:10px; white-space:nowrap; }
+@media(max-width:420px) { .actions:not(.compact) { display:grid; grid-template-columns:1fr 1fr; } .actions:not(.compact) a { padding:9px 7px; font-size:11px; } }

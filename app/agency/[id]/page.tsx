@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { submitAgencyQrEnquiry } from "@/app/actions";
+import { AgencyQrUpdateForm } from "@/components/agency-qr-update-form";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +36,28 @@ export default async function AgencyQrPage({ params, searchParams }: {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("realty_public_agency", { target_agency_id: id });
-  const agency = !error ? data?.[0] : undefined;
+  let agency = !error ? data?.[0] : undefined;
+  // Keep a valid QR page available when an older Supabase project still has
+  // the legacy RPC status check (`active`) after agencies moved to `approved`.
+  if (!agency) {
+    const admin = createSupabaseAdminClient();
+    const { data: approvedAgency } = await admin.from("agencies")
+      .select("id,name,phone,whatsapp,logo_url,address,lat,lng")
+      .eq("id", id)
+      .in("status", ["approved", "active"])
+      .maybeSingle();
+    agency = approvedAgency || undefined;
+  }
+  let qrEditsEnabled = false;
+  if (agency) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data: settings, error: settingsError } = await admin.from("agency_qr_edit_settings").select("enabled").eq("agency_id", agency.id).maybeSingle();
+      qrEditsEnabled = !settingsError && (settings?.enabled ?? true);
+    } catch {
+      qrEditsEnabled = false;
+    }
+  }
 
   return (
     <main className="agency-qr-page">
@@ -75,6 +98,7 @@ export default async function AgencyQrPage({ params, searchParams }: {
               </>
             )}
           </section>
+          {qrEditsEnabled && <AgencyQrUpdateForm agencyId={agency.id} />}
         </div>
       ) : (
         <section className="agency-qr-unavailable"><p className="kicker">QR LINK UNAVAILABLE</p><h1>This agency page isn’t available.</h1><p>Ask the agency for an up-to-date QR code or return to the property catalogue.</p><Link href="/properties">Browse properties</Link></section>

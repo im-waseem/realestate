@@ -192,6 +192,8 @@ export type AgencyLoanProduct = {
   updated_at: string;
 };
 export type AgencyLoanFieldSettings = { agency_id: string; enabled_fields: string[]; updated_at: string };
+export type AgencyQrEditSettings = { agency_id: string; edit_window_days: number; enabled: boolean; updated_at: string };
+export type AgencyEnquiryEditAccess = { id: string; agency_id: string; lead_id: string; code_hash: string; expires_at: string; created_by: string; created_at: string };
 
 export type LoanType = { id: string; code: string; name: string; sort_order: number; is_active: boolean; created_at: string; updated_at: string };
 export type Lender = { id: string; name: string; lender_type: "bank" | "nbfc" | "hfc"; is_active: boolean; created_at: string; updated_at: string };
@@ -215,6 +217,8 @@ export interface Database {
       loan_documents: Table<LoanDocument>;
       agency_loan_products: Table<AgencyLoanProduct>;
       agency_loan_field_settings: Table<AgencyLoanFieldSettings>;
+      agency_qr_edit_settings: Table<AgencyQrEditSettings>;
+      agency_enquiry_edit_access: Table<AgencyEnquiryEditAccess>;
       loan_types: Table<LoanType>;
       lenders: Table<Lender>;
       commission_rules: Table<CommissionRule>;

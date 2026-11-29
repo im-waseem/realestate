@@ -1,11 +1,14 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useState } from "react";
 
 export function AgencyLeadQr({ agencyId, agencyName }: { agencyId: string; agencyName: string }) {
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  const siteOrigin = configuredOrigin || "https://realestatewaseem.vercel.app";
-  const url = `${siteOrigin}/agency/${encodeURIComponent(agencyId)}`;
+  const [browserOrigin, setBrowserOrigin] = useState("");
+  useEffect(() => { if (!configuredOrigin) setBrowserOrigin(window.location.origin); }, [configuredOrigin]);
+  const siteOrigin = configuredOrigin || browserOrigin;
+  const url = siteOrigin ? `${siteOrigin}/agency/${encodeURIComponent(agencyId)}` : "";
 
   function downloadQr() {
     const svg = document.querySelector<SVGSVGElement>("#agency-lead-qr svg");

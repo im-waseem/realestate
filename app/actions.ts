@@ -1,6 +1,6 @@
 ﻿"use server";
 
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomInt, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -590,9 +590,117 @@ export async function submitAgencyQrEnquiry(form: FormData) {
   redirect(`${destination}?sent=1`);
 }
 
+export async function updateAgencyQrEditWindow(form: FormData) {
+  const user = await requireUser();
+  if (user.role !== "agency_admin" || !user.agency_id) throw new Error("Only the agency admin can change QR edit security.");
+  const days = Number(choice(form, "edit_window_days", ["1", "2"] as const));
+  const enabled = form.get("enabled") === "on";
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("agency_qr_edit_settings").upsert({
+    agency_id: user.agency_id,
+    edit_window_days: days,
+    enabled,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "agency_id" });
+  throwIfError(error);
+  await recordActivity(user.agency_id, user.name, `Updated QR enquiry edit security (${enabled ? `${days} days` : "disabled"})`);
+  revalidatePath("/dashboard");
+}
+
+export async function generateAgencyQrEditCode(form: FormData): Promise<{ ok: boolean; message: string; code?: string; expiresAt?: string }> {
+  const user = await requireUser();
+  const leadId = field(form, "lead_id", 100);
+  const agencyId = field(form, "agency_id", 100);
+  if (user.role !== "super_admin" && (user.role !== "agency_admin" || user.agency_id !== agencyId)) {
+    return { ok: false, message: "Only this agency's admin can issue an edit code." };
+  }
+  try {
+    const admin = createSupabaseAdminClient();
+    const [{ data: lead, error: leadError }, { data: settings, error: settingsError }] = await Promise.all([
+      admin.from("leads").select("id,agency_id,source,property_id,created_at").eq("id", leadId).eq("agency_id", agencyId).maybeSingle(),
+      admin.from("agency_qr_edit_settings").select("edit_window_days,enabled").eq("agency_id", agencyId).maybeSingle(),
+    ]);
+    throwIfError(leadError);
+    throwIfError(settingsError);
+    if (!lead || lead.source !== "website" || lead.property_id) throw new Error("Edit codes are available only for enquiries received through the agency QR page.");
+    if (settings?.enabled === false) throw new Error("Customer edits are disabled in Security settings.");
+    const expiresAt = new Date(new Date(lead.created_at).getTime() + (settings?.edit_window_days || 1) * 24 * 60 * 60 * 1000);
+    if (expiresAt.getTime() <= Date.now()) throw new Error("The customer edit window for this enquiry has expired.");
+    const code = String(randomInt(100000, 1000000));
+    const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!secret) throw new Error("Secure edit-code signing is not configured on the server.");
+    const codeHash = createHmac("sha256", secret).update(`${agencyId}:${code}`).digest("hex");
+    const { error } = await admin.from("agency_enquiry_edit_access").upsert({
+      agency_id: agencyId,
+      lead_id: leadId,
+      code_hash: codeHash,
+      expires_at: expiresAt.toISOString(),
+      created_by: user.id,
+      created_at: new Date().toISOString(),
+    }, { onConflict: "lead_id" });
+    throwIfError(error);
+    return { ok: true, message: "Share this code with the customer. It is shown only here.", code, expiresAt: expiresAt.toISOString() };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Could not issue an edit code." };
+  }
+}
+
+export async function updateAgencyQrEnquiry(form: FormData): Promise<{ ok: boolean; message: string }> {
+  const agencyId = optionalField(form, "agency_id", 100);
+  if (String(form.get("website") || "").trim()) return { ok: true, message: "If the code is valid, the enquiry was updated." };
+  try {
+    if (!/^[a-f0-9-]{36}$/i.test(agencyId)) throw new Error("This agency QR link is invalid.");
+    const currentPhone = field(form, "current_phone", 25);
+    const code = field(form, "code", 6);
+    const name = field(form, "name", 100);
+    const phone = field(form, "phone", 25);
+    const emailAddress = optionalField(form, "email", 254).toLowerCase();
+    const intent = choice(form, "intent", ["buy", "sell", "rent", "lease"] as const);
+    const requirements = field(form, "requirements", 2000);
+    if (!/^[+\d ()-]{7,25}$/.test(currentPhone) || !/^[+\d ()-]{7,25}$/.test(phone)) throw new Error("Enter a valid mobile number.");
+    if (!/^\d{6}$/.test(code)) throw new Error("Enter the six-digit edit code.");
+    if (emailAddress && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) throw new Error("Enter a valid email address.");
+    if (requirements.length < 10) throw new Error("Please describe your requirements (at least 10 characters).");
+    const admin = createSupabaseAdminClient();
+    const phoneDigits = currentPhone.replace(/\D/g, "");
+    const rateKey = createHash("sha256").update(`qr-edit:${agencyId}:${phoneDigits}`).digest("hex");
+    const { data: allowed, error: limitError } = await admin.rpc("realty_take_rate_limit", { target_key: rateKey, max_attempts: 10, window_seconds: 3600 });
+    throwIfError(limitError);
+    if (!allowed) throw new Error("Too many code attempts. Try again in one hour.");
+    const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!secret) throw new Error("Secure edit-code verification is not configured on the server.");
+
+    const { data: access, error: accessError } = await admin.from("agency_enquiry_edit_access")
+      .select("lead_id,expires_at")
+      .eq("agency_id", agencyId)
+      .eq("code_hash", createHmac("sha256", secret).update(`${agencyId}:${code}`).digest("hex"))
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    // Only the HMAC is queried; enquiry details are fetched after phone verification.
+    if (accessError) throwIfError(accessError);
+    if (!access) throw new Error("The code or current mobile number is incorrect, or the edit window has expired.");
+    const { data: lead, error: leadError } = await admin.from("leads").select("id,name,phone,email,agency_id,source,property_id,created_at").eq("id", access.lead_id).maybeSingle();
+    throwIfError(leadError);
+    if (!lead || lead.agency_id !== agencyId || lead.source !== "website" || lead.property_id || lead.phone.replace(/\D/g, "") !== phoneDigits) {
+      throw new Error("The code or current mobile number is incorrect, or the edit window has expired.");
+    }
+    const { data: settings } = await admin.from("agency_qr_edit_settings").select("edit_window_days,enabled").eq("agency_id", agencyId).maybeSingle();
+    if (settings?.enabled === false || Date.now() >= new Date(lead.created_at).getTime() + (settings?.edit_window_days || 1) * 24 * 60 * 60 * 1000) {
+      throw new Error("The customer edit window for this enquiry has expired.");
+    }
+    const { error: updateError } = await admin.from("leads").update({ name, phone, email: emailAddress, intent, requirements }).eq("id", lead.id).eq("agency_id", agencyId);
+    throwIfError(updateError);
+    revalidatePath("/dashboard");
+    return { ok: true, message: "Your enquiry details were updated successfully." };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Could not update the enquiry." };
+  }
+}
+
 export async function saveProperty(form: FormData) {
   const user = await requireUser();
   let id = String(form.get("id") || "");
+  const wasExisting = Boolean(id);
   try {
     const raw = Object.fromEntries(form.entries()) as Record<string, unknown>;
     const parsed = propertySchema.safeParse(raw);
@@ -664,7 +772,7 @@ export async function saveProperty(form: FormData) {
   revalidatePath("/dashboard/properties");
   revalidatePath("/dashboard");
   revalidatePath("/");
-  return { ok: true, message: "Property saved." };
+  return { ok: true, message: wasExisting ? "Property updated successfully." : "Property created successfully." };
 }
 
 export async function propertyStatus(form: FormData) {
