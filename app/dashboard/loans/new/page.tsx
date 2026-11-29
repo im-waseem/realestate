@@ -44,8 +44,8 @@ export default async function NewLoanPage({ searchParams }: { searchParams: Prom
       <input type="hidden" name="customer_name" value="Applicant"/>
       {enabledFields.has("first_name")&&<label>First name<input name="first_name" defaultValue={enquiry?.name.split(/\s+/)[0]||""} maxLength={80} required/></label>}
       {enabledFields.has("middle_name")&&<label>Middle name<input name="middle_name" maxLength={80} required/></label>}
-      {enabledFields.has("mother_name")&&<label>Mother's name<input name="mother_name" maxLength={150} required/></label>}
-      {enabledFields.has("father_name")&&<label>Father's name<input name="father_name" maxLength={150} required/></label>}
+      {enabledFields.has("mother_name")&&<label>Mother&apos;s name<input name="mother_name" maxLength={150} required/></label>}
+      {enabledFields.has("father_name")&&<label>Father&apos;s name<input name="father_name" maxLength={150} required/></label>}
       {enabledFields.has("date_of_birth")&&<label>Date of birth<input name="date_of_birth" type="date" required/></label>}
       <label>Phone<input name="phone" defaultValue={enquiry?.phone||""} required/></label><label>Email<input name="email" type="email" defaultValue={enquiry?.email||""} required/></label>
       <PincodeAddressFields enabledPincode={enabledFields.has("pincode")} enabledAddress={enabledFields.has("applicant_address")} initialCity=""/>

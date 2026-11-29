@@ -55,7 +55,7 @@ function serverClientWithTables(tables: Record<string, TableRow[]>) {
 }
 
 function adminClientWithRpc(rpc: Record<string, unknown>) {
-  mockCreateSupabaseAdminClient.mockResolvedValue(createMockClient({ rpc }));
+  mockCreateSupabaseAdminClient.mockImplementation(() => createMockClient({ rpc }) as never);
 }
 
 const validPropertyForm = () => {
@@ -63,6 +63,9 @@ const validPropertyForm = () => {
   form.set("title", "3BHK Apartment");
   form.set("description", "A nice home");
   form.set("price", "2500000");
+  form.set("security_deposit", "0");
+  form.set("maintenance_fee", "0");
+  form.set("available_from", "");
   form.set("type", "Apartment");
   form.set("intent", "sale");
   form.set("beds", "3");
@@ -192,7 +195,7 @@ describe("createLead (enquiry form)", () => {
     form.set("source", "walk_in");
     form.set("intent", "buy");
     form.set("requirements", "Looking for a 2BHK in Indiranagar");
-    await createLead(form);
+    await expect(createLead(form)).rejects.toThrow(/^REDIRECT:/);
     expect(redirectCalls).toContain("/dashboard?message=Customer+requirement+saved#leads");
     expect(revalidateCalls).toContain("/dashboard");
   });
@@ -205,7 +208,8 @@ describe("createLead (enquiry form)", () => {
     form.set("source", "walk_in");
     form.set("intent", "buy");
     form.set("requirements", "Looking for a home");
-    await expect(createLead(form)).rejects.toThrow(/valid phone/);
+    await expect(createLead(form)).rejects.toThrow(/^REDIRECT:/);
+    expect(redirectCalls[0]).toContain(encodeURIComponent("Enter a valid phone number."));
   });
 
   it("rejects when the agency is not approved", async () => {
@@ -216,7 +220,8 @@ describe("createLead (enquiry form)", () => {
     form.set("source", "walk_in");
     form.set("intent", "buy");
     form.set("requirements", "Looking for a home");
-    await expect(createLead(form)).rejects.toThrow(/approved agency/);
+    await expect(createLead(form)).rejects.toThrow(/^REDIRECT:/);
+    expect(redirectCalls[0]).toContain(encodeURIComponent("Select an approved agency."));
   });
 });
 

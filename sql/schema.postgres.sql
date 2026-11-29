@@ -83,6 +83,9 @@ CREATE TABLE IF NOT EXISTS public.properties (
     'Studio', 'Plot', 'Farm house', 'Office', 'Shop', 'Showroom', 'Warehouse'
   )),
   price DOUBLE PRECISION NOT NULL CHECK (price > 0),
+  security_deposit NUMERIC(15,2) NOT NULL DEFAULT 0 CHECK (security_deposit BETWEEN 0 AND 1000000000000),
+  maintenance_fee NUMERIC(15,2) NOT NULL DEFAULT 0 CHECK (maintenance_fee BETWEEN 0 AND 1000000000000),
+  available_from DATE,
   beds INTEGER NOT NULL DEFAULT 0 CHECK (beds BETWEEN 0 AND 50),
   baths INTEGER NOT NULL DEFAULT 0 CHECK (baths BETWEEN 0 AND 50),
   area DOUBLE PRECISION NOT NULL CHECK (area > 0),
@@ -98,6 +101,9 @@ CREATE TABLE IF NOT EXISTS public.properties (
   amenities TEXT NOT NULL DEFAULT '',
   images TEXT NOT NULL DEFAULT '[]',
   featured BOOLEAN NOT NULL DEFAULT FALSE,
+  publicly_visible BOOLEAN NOT NULL DEFAULT FALSE,
+  publicly_visible_by UUID REFERENCES public.profiles(id),
+  publicly_visible_at TIMESTAMPTZ,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'published', 'rejected', 'sold', 'rented', 'withdrawn')),
   floor_number INTEGER NOT NULL DEFAULT 0 CHECK (floor_number BETWEEN 0 AND 200),
   total_floors INTEGER CHECK (total_floors BETWEEN 1 AND 200),
@@ -113,7 +119,13 @@ CREATE TABLE IF NOT EXISTS public.properties (
 ALTER TABLE public.properties
   ADD COLUMN IF NOT EXISTS owner_name TEXT NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS owner_phone TEXT NOT NULL DEFAULT '',
-  ADD COLUMN IF NOT EXISTS owner_email TEXT NOT NULL DEFAULT '';
+  ADD COLUMN IF NOT EXISTS owner_email TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS security_deposit NUMERIC(15,2) NOT NULL DEFAULT 0 CHECK (security_deposit BETWEEN 0 AND 1000000000000),
+  ADD COLUMN IF NOT EXISTS maintenance_fee NUMERIC(15,2) NOT NULL DEFAULT 0 CHECK (maintenance_fee BETWEEN 0 AND 1000000000000),
+  ADD COLUMN IF NOT EXISTS publicly_visible BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS publicly_visible_by UUID REFERENCES public.profiles(id),
+  ADD COLUMN IF NOT EXISTS publicly_visible_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS available_from DATE;
 
 CREATE TABLE IF NOT EXISTS public.leads (
   id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
@@ -1147,7 +1159,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  round(p.lat::numeric,2)::double precision,round(p.lng::numeric,2)::double precision,
  a.name,count(*) OVER()
  FROM public.properties p JOIN public.agencies a ON a.id=p.agency_id
- WHERE p.status='published' AND a.status='approved'
+ WHERE auth.uid() IS NOT NULL
+ AND public.realty_current_role() IN ('agency_admin', 'agent')
+ AND p.agency_id = public.realty_current_agency_id()
+ AND p.status='published' AND p.publicly_visible=TRUE AND p.intent IN ('sale','rent') AND a.status='approved'
  AND (target_id='' OR p.id=target_id)
  AND (listing_intent='' OR p.intent=listing_intent)
  AND (property_type='' OR p.type=property_type)
@@ -1157,8 +1172,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  ORDER BY p.created_at DESC,p.id
  LIMIT 12 OFFSET (least(greatest(page_number,1),10000)-1)*12;
 $$;
-REVOKE ALL ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) TO anon,authenticated;
+REVOKE ALL ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) TO authenticated;
 
 -- Only published listing images and active agency logos are publicly readable.
 CREATE OR REPLACE FUNCTION public.realty_public_photo_allowed(photo_name TEXT)
@@ -1166,7 +1181,10 @@ RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  SELECT EXISTS (
  SELECT 1 FROM public.uploads u JOIN public.properties p ON p.agency_id=u.agency_id
  JOIN public.agencies a ON a.id=p.agency_id
- WHERE u.name=photo_name AND p.status='published' AND a.status='approved'
+ WHERE auth.uid() IS NOT NULL
+ AND public.realty_current_role() IN ('agency_admin', 'agent')
+ AND p.agency_id = public.realty_current_agency_id()
+ AND u.name=photo_name
  AND p.images::jsonb ? ('/media/'||photo_name)
  ) OR EXISTS (
  SELECT 1 FROM public.uploads u JOIN public.agencies a ON a.id=u.agency_id
@@ -1393,19 +1411,22 @@ ALTER TABLE public.agencies DROP CONSTRAINT IF EXISTS agencies_features_shape;
 DROP TRIGGER IF EXISTS agencies_guard_features ON public.agencies;
 UPDATE public.agencies
 SET features = jsonb_set(COALESCE(features, '{}'::jsonb), '{loans}', COALESCE(features->'loans', 'false'::jsonb), TRUE);
+UPDATE public.agencies
+SET features = jsonb_set(COALESCE(features, '{}'::jsonb), '{real_estate_guide}', COALESCE(features->'real_estate_guide', 'false'::jsonb), TRUE);
 ALTER TABLE public.agencies
-  ALTER COLUMN features SET DEFAULT '{"home_loans":false,"loans":false,"tools":false}'::jsonb,
+  ALTER COLUMN features SET DEFAULT '{"home_loans":false,"loans":false,"tools":false,"real_estate_guide":false}'::jsonb,
   ADD CONSTRAINT agencies_features_shape CHECK (
     jsonb_typeof(features) = 'object'
     AND jsonb_typeof(features->'home_loans') = 'boolean'
     AND jsonb_typeof(features->'loans') = 'boolean'
     AND jsonb_typeof(features->'tools') = 'boolean'
-    AND features - 'home_loans' - 'loans' - 'tools' = '{}'::jsonb
+    AND jsonb_typeof(features->'real_estate_guide') = 'boolean'
+    AND features - 'home_loans' - 'loans' - 'tools' - 'real_estate_guide' = '{}'::jsonb
   );
 CREATE OR REPLACE FUNCTION public.realty_agency_feature_enabled(target_agency_id TEXT, feature_key TEXT)
 RETURNS BOOLEAN LANGUAGE SQL STABLE SECURITY DEFINER SET search_path = '' AS $function$
   SELECT COALESCE((SELECT (a.features->>feature_key)::BOOLEAN FROM public.agencies AS a
-    WHERE a.id = target_agency_id AND feature_key IN ('home_loans', 'loans', 'tools')
+    WHERE a.id = target_agency_id AND feature_key IN ('home_loans', 'loans', 'tools', 'real_estate_guide')
       AND (target_agency_id = (SELECT public.realty_current_agency_id()) OR public.realty_is_super_admin())), FALSE)
 $function$;
 CREATE OR REPLACE FUNCTION public.realty_guard_agency_features()
@@ -1758,6 +1779,11 @@ REVOKE INSERT (lead_id, agency_id, doc_type, file_path, file_name, content_type,
 REVOKE SELECT, UPDATE ON public.loan_documents FROM authenticated;
 REVOKE UPDATE (verified, verified_by, verified_at) ON public.loan_documents FROM authenticated;
 
+DROP POLICY IF EXISTS loan_leads_delete_admin ON public.loan_leads;
+CREATE POLICY loan_leads_delete_admin ON public.loan_leads
+  FOR DELETE TO authenticated USING (public.realty_is_super_admin());
+GRANT DELETE ON TABLE public.loan_leads TO authenticated;
+
 NOTIFY pgrst, 'reload schema';
 
 -- Loan product switches are the source of truth for agency access. This keeps
@@ -1778,7 +1804,7 @@ AS $function$
       ))
     FROM public.agencies a
     WHERE a.id = target_agency_id
-      AND feature_key IN ('home_loans', 'loans', 'tools')
+      AND feature_key IN ('home_loans', 'loans', 'tools', 'real_estate_guide')
       AND (target_agency_id = (SELECT public.realty_current_agency_id()) OR public.realty_is_super_admin())
   ), FALSE)
 $function$;

@@ -81,3 +81,15 @@ export async function requireUser() {
   }
   return user;
 }
+
+export async function requireAgencyUser(nextPath = "/properties") {
+  const user = await currentUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  if (user.role !== "super_admin" && user.agency_status !== "approved") {
+    redirect("/dashboard");
+  }
+  if ((user.role !== "agency_admin" && user.role !== "agent") || !user.agency_id) {
+    redirect("/dashboard");
+  }
+  return user;
+}

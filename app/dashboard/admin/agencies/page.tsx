@@ -41,6 +41,7 @@ export default async function AdminAgenciesPage({ searchParams }: { searchParams
           <Link href="/dashboard#agencies"><span aria-hidden="true">▣</span><span>Agencies</span></Link>
           <Link href="/dashboard/admin/agencies" aria-current="page"><span aria-hidden="true">✓</span><span>Agency approvals</span></Link>
           <Link href="/dashboard#inventory"><span aria-hidden="true">⌂</span><span>Properties</span></Link>
+          <Link href="/dashboard#guide"><span aria-hidden="true">▤</span><span>Real estate guide</span></Link>
           <Link href="/dashboard#loans"><span aria-hidden="true">▤</span><span>Loans</span></Link>
           <Link href="/dashboard#team"><span aria-hidden="true">♧</span><span>Team</span></Link>
         </nav>
@@ -90,7 +91,7 @@ export default async function AdminAgenciesPage({ searchParams }: { searchParams
                 {agency.status === "suspended" && <form action={decideAgencyApproval}><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="decision" value="reactivate" /><input type="hidden" name="reason" value="" /><button className="btn small">Reactivate agency</button></form>}
               </div>
               <div className="property-page-actions">
-                {([ ["home_loans", "Home loans"], ["loans", "Loan applications"], ["tools", "Tools"] ] as const).map(([feature, label]) => <form action={updateAgencyFeature} key={feature}>
+                {([ ["home_loans", "Home loans"], ["loans", "Loan applications"], ["tools", "Tools"], ["real_estate_guide", "Real estate guide"] ] as const).map(([feature, label]) => <form action={updateAgencyFeature} key={feature}>
                   <input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="feature" value={feature} /><input type="hidden" name="enabled" value={agency.features[feature] ? "false" : "true"} /><input type="hidden" name="return_to" value="/dashboard/admin/agencies" />
                   <button className="btn small workspace-secondary">{agency.features[feature] ? `Disable ${label}` : `Enable ${label}`}</button>
                 </form>)}

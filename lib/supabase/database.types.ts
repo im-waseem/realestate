@@ -10,7 +10,7 @@ export type Agency = {
   name: string;
   status: string;
   is_active: boolean;
-  features: { home_loans: boolean; loans: boolean; tools: boolean };
+  features: { home_loans: boolean; loans: boolean; tools: boolean; real_estate_guide: boolean };
   approved_by: string | null;
   approved_at: string | null;
   rejection_reason: string;
@@ -56,6 +56,9 @@ export type Property = {
   intent: string;
   type: string;
   price: number;
+  security_deposit: number;
+  maintenance_fee: number;
+  available_from: string | null;
   beds: number;
   baths: number;
   area: number;

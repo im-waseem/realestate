@@ -19,10 +19,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  round(p.lat::numeric,2)::double precision,round(p.lng::numeric,2)::double precision,
  a.name,count(*) OVER()
  FROM public.properties p JOIN public.agencies a ON a.id=p.agency_id
- WHERE p.status='published'
+ WHERE auth.uid() IS NOT NULL
+    AND public.realty_current_role() IN ('agency_admin', 'agent')
+    AND p.agency_id = public.realty_current_agency_id()
+    AND p.status='published'
     AND p.publicly_visible = TRUE
     AND p.intent IN ('sale', 'rent')
-    AND a.status='active'
+    AND a.status='approved'
  AND (target_id='' OR p.id=target_id)
  AND (listing_intent='' OR p.intent=listing_intent)
  AND (property_type='' OR p.type=property_type)
@@ -32,8 +35,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  ORDER BY p.created_at DESC,p.id
  LIMIT 12 OFFSET (least(greatest(page_number,1),10000)-1)*12;
 $$;
-REVOKE ALL ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) TO anon,authenticated;
+REVOKE ALL ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) TO authenticated;
 
 -- Only images attached to a published listing from their owning active agency.
 CREATE OR REPLACE FUNCTION public.realty_public_photo_allowed(photo_name TEXT)
@@ -41,7 +44,10 @@ RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  SELECT EXISTS (
  SELECT 1 FROM public.uploads u JOIN public.properties p ON p.agency_id=u.agency_id
  JOIN public.agencies a ON a.id=p.agency_id
- WHERE u.name=photo_name AND p.status='published' AND p.publicly_visible = TRUE AND a.status='active'
+ WHERE auth.uid() IS NOT NULL
+ AND public.realty_current_role() IN ('agency_admin', 'agent')
+ AND p.agency_id = public.realty_current_agency_id()
+ AND u.name=photo_name
  AND p.images::jsonb ? ('/media/'||photo_name)
  );
 $$;

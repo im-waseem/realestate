@@ -1,4 +1,3 @@
-import { publicProperties } from "@/lib/public-properties";
 import type { Metadata } from "next";
 import HomeClient, { type Home } from "./HomeClient";
 import { currentUser } from "@/lib/auth";
@@ -9,9 +8,9 @@ import type { Property } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: { absolute: "Waseem Realty | Good homes. Good people." },
-  description: "Discover homes for sale, rent and lease, and connect directly with the local agency behind each listing.",
+  description: "A workspace for local real estate agencies to manage their property listings.",
   alternates: { canonical: "/" },
-  openGraph: { title: "Waseem Realty | Good homes. Good people.", description: "Find your next home with Waseem Realty.", url: "/", type: "website" },
+  openGraph: { title: "Waseem Realty | Good homes. Good people.", description: "A private workspace for local real estate agencies.", url: "/", type: "website" },
 };
 
 function coverImage(value: string): string | null {
@@ -40,7 +39,6 @@ export default async function HomePage() {
     agency = supabaseData(agencyResult.data, agencyResult.error, "Unable to load agency profile") ?? undefined;
     properties = supabaseData(propertyResult.data, propertyResult.error, "Unable to load agency properties");
   }
-  const publicListings = agencyId ? [] : await publicProperties();
   const homes: Home[] = properties.map((property) => ({
     id: property.id,
     name: property.title,
@@ -71,28 +69,7 @@ export default async function HomePage() {
   }));
   return (
     <HomeClient
-      homes={agencyId ? homes : publicListings.map(property => ({
-        id: property.id,
-        name: property.title,
-        location: `${property.locality}, ${property.city}`,
-        price: property.price,
-        beds: property.beds,
-        baths: property.baths,
-        area: property.area,
-        image: coverImage(property.images),
-        type: property.type,
-        intent: property.intent,
-        floorNumber: property.floor_number,
-        totalFloors: property.total_floors,
-        carParking: property.car_parking,
-        twoWheelerParking: property.two_wheeler_parking,
-        description: property.description,
-        amenities: property.amenities,
-        furnishing: property.furnishing,
-        ageYears: property.age_years,
-        lat: property.map_lat,
-        lng: property.map_lng,
-      }))}
+      homes={homes}
       year={new Date().getFullYear()}
       agencyName={agency?.name}
       agencyPhone={agency?.phone}
@@ -100,6 +77,7 @@ export default async function HomePage() {
       agencyLat={agency?.lat}
       agencyLng={agency?.lng}
       canEditAgency={user?.role === "agency_admin"}
+      realEstateGuideEnabled={user?.features?.real_estate_guide === true}
     />
   );
 }

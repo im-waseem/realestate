@@ -5,8 +5,8 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [{
       userAgent: "*",
-      allow: ["/", "/properties/", "/agency/"],
-      disallow: ["/dashboard", "/login", "/register", "/invite", "/no-access", "/api/", "/media/"],
+      allow: ["/", "/agency/", "/guide/"],
+      disallow: ["/dashboard", "/properties", "/login", "/register", "/invite", "/no-access", "/api/", "/media/"],
     }],
     host: siteUrl.replace(/\/$/, ""),
     sitemap: `${siteUrl.replace(/\/$/, "")}/sitemap.xml`,

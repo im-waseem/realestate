@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import type { Lead } from "@/lib/db";
+import type { RentalShareProperty } from "@/lib/whatsapp-rent-message";
 import { EnquiryDialog } from "./enquiry-item";
 import { EnquiryRow } from "./enquiry-item";
 import enquiryStyles from "./enquiry-item.module.css";
 
-export function EnquiriesTable({ leads, assignees, properties, homeLoansEnabled = false, loansEnabled = false }: {
+export function EnquiriesTable({ leads, assignees, properties, homeLoansEnabled = false, loansEnabled = false, canShareRental = false }: {
   leads: (Lead & { agency_name?: string; property_title?: string; assignee_name?: string })[];
   assignees: { id: string; name: string; agency_id: string | null }[];
-  properties: { id: string; title: string; agency_id: string }[];
+  properties: (RentalShareProperty & { id: string; agency_id: string; status: string })[];
   homeLoansEnabled?: boolean;
   loansEnabled?: boolean;
+  canShareRental?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const isOpen = (id: string) => openId === id;
@@ -49,7 +51,7 @@ export function EnquiriesTable({ leads, assignees, properties, homeLoansEnabled 
           lead={lead}
           assignees={assignees.filter((person) => person.agency_id === lead.agency_id)}
           properties={properties.filter((property) => property.agency_id === lead.agency_id)}
-          homeLoansEnabled={homeLoansEnabled} loansEnabled={loansEnabled}
+          homeLoansEnabled={homeLoansEnabled} loansEnabled={loansEnabled} canShareRental={canShareRental}
           open={isOpen(lead.id)}
           onClose={() => setOpenId(null)}
         />

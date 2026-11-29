@@ -5,7 +5,7 @@ import { vi } from "vitest";
 // app/actions.ts and lib/auth.ts. Tests configure behaviour via setClient().
 export type TableRow = Record<string, unknown>;
 
-interface QueryBuilder {
+interface QueryBuilder extends PromiseLike<{ data: TableRow[]; error: Error | null }> {
   select: ReturnType<typeof vi.fn> & { (...args: unknown[]): QueryBuilder };
   eq: ReturnType<typeof vi.fn> & { (...args: unknown[]): QueryBuilder };
   maybeSingle: ReturnType<typeof vi.fn> & { (): Promise<{ data: TableRow | null; error: Error | null }> };
@@ -58,6 +58,7 @@ export function createMockClient(opts: {
 
   function buildQuery(initialRows: TableRow[]): QueryBuilder {
     let rows = [...initialRows];
+    let deleteRequested = false;
     const filters: Array<{ column: string; value: unknown }> = [];
     const applyFilters = () => {
       rows = rows.filter((row) => filters.every(({ column, value }) => row[column] === value));
@@ -73,6 +74,12 @@ export function createMockClient(opts: {
     const maybeSingle = vi.fn(async function (this: QueryBuilder) {
       applyFilters();
       const data = rows.length ? rows[0] : null;
+      if (deleteRequested && data) {
+        for (const row of rows) {
+          const index = initialRows.indexOf(row);
+          if (index >= 0) initialRows.splice(index, 1);
+        }
+      }
       return { data, error: null };
     }) as QueryBuilder["maybeSingle"];
     const insert = vi.fn(function (this: QueryBuilder, value: TableRow) {
@@ -87,14 +94,17 @@ export function createMockClient(opts: {
       return this;
     }) as QueryBuilder["update"];
     const del = vi.fn(function (this: QueryBuilder) {
-      applyFilters();
-      rows = rows.filter((row) => !filters.every(({ column, value }) => row[column] === value));
+      deleteRequested = true;
       return this;
     }) as QueryBuilder["delete"];
     const order = vi.fn(function (this: QueryBuilder) { return this; }) as QueryBuilder["order"];
     const limit = vi.fn(function (this: QueryBuilder) { return this; }) as QueryBuilder["limit"];
+    const then = vi.fn((onfulfilled, onrejected) => {
+      applyFilters();
+      return Promise.resolve({ data: rows, error: null }).then(onfulfilled, onrejected);
+    }) as QueryBuilder["then"];
 
-    return { select, eq, maybeSingle, insert, update, delete: del, order, limit };
+    return { select, eq, maybeSingle, insert, update, delete: del, order, limit, then };
   }
 
   const from = vi.fn((table: string): QueryBuilder => {

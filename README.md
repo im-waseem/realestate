@@ -25,8 +25,8 @@ map configuration, upgrade instructions and validation limitations.
 
 ## Roles and visibility
 
-- **Visitors:** search published sale/rent/lease listings from active agencies,
-  see property details and approximate neighbourhood maps, and submit enquiries.
+- **Visitors:** see the agency registration and sign-in pages. Property listings
+  are private to signed-in members of the agency that owns them.
 - **Platform admin:** approve/suspend agencies and manage agency details,
   properties, enquiries and account access across the platform.
 - **Agency admin:** manage their own listings, enquiries, office profile/map
@@ -37,10 +37,10 @@ map configuration, upgrade instructions and validation limitations.
   feature flags. `tools` gates the service-provider directory; platform admins
   always retain access. Home-loan screens are not implemented yet.
 
-Public listing projection excludes property street addresses, exact coordinates,
-agency office contact details, account data and customer records. Workspaces
-remain protected by authentication and PostgreSQL row-level security. Public
-photos are served only for eligible published properties; Storage stays private.
+Agency listing projection excludes property street addresses, exact coordinates,
+account data and customer records. Workspaces remain protected by authentication
+and PostgreSQL row-level security. Property photos are available only to members
+of the owning agency; agency QR logos and contact cards remain public.
 Changing the office pin does not move property locations. Recent activity is
 removed from the dashboard UI.
 

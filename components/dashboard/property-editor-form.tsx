@@ -42,6 +42,7 @@ export function PropertyEditorForm({
   const {
     register,
     control,
+    watch,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<PropertyFormInput, unknown, PropertyFormValues>({
@@ -53,6 +54,9 @@ export function PropertyEditorForm({
       type: (property?.type as PropertyFormInput["type"]) || "Apartment",
       intent: (property?.intent as PropertyFormInput["intent"]) || "sale",
       beds: property?.beds ?? 0,
+      security_deposit: property?.security_deposit ?? 0,
+      maintenance_fee: property?.maintenance_fee ?? 0,
+      available_from: property?.available_from ?? null,
       baths: property?.baths ?? 0,
       area: property?.area ?? 0,
       locality: property?.locality || "",
@@ -75,6 +79,7 @@ export function PropertyEditorForm({
       age_years: property?.age_years ?? null,
     },
   });
+  const listingIntent = watch("intent");
 
   async function submit(values: PropertyFormValues) {
     if (uploading) {
@@ -126,6 +131,16 @@ export function PropertyEditorForm({
           <label>Featured listing<span className="property-featured-control"><input {...register("featured")} type="checkbox" /> Feature this property</span></label>
         </div>
       </fieldset>
+
+      {(listingIntent === "rent" || listingIntent === "lease") && <fieldset className="property-form-group">
+        <legend>Rental details to share with customers</legend>
+        <p className="muted">These fields can be included in a rent or lease message. Owner contact details and the exact address are never included.</p>
+        <div className="form-grid">
+          <label>Security deposit (INR)<input {...register("security_deposit")} type="number" min="0" max="1000000000000" step="any" /><FieldError>{errors.security_deposit?.message}</FieldError></label>
+          <label>Monthly maintenance (INR)<input {...register("maintenance_fee")} type="number" min="0" max="1000000000000" step="any" /><FieldError>{errors.maintenance_fee?.message}</FieldError></label>
+          <label>Available from<input {...register("available_from")} type="date" /><FieldError>{errors.available_from?.message}</FieldError></label>
+        </div>
+      </fieldset>}
 
       <fieldset className="property-form-group">
         <legend>Location</legend>

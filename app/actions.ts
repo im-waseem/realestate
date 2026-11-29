@@ -4,10 +4,12 @@ import { createHash, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { createClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { nextStage } from "@/lib/stages";
 import { requireUser } from "@/lib/auth";
+import type { Database } from "@/lib/supabase/database.types";
 import type { Property } from "@/lib/db";
 import { propertySchema, propertyStatusToDatabase } from "@/lib/property-schema";
 import { hasAgencyFeature, normalizeAgencyFeatures } from "@/lib/features";
@@ -60,6 +62,13 @@ function safeReturnPath(value: FormDataEntryValue | null) {
 
 function fail(path: string, error: unknown): never {
   redirect(`${path}?message=${encodeURIComponent(error instanceof Error ? error.message : "Unable to save. Please try again.")}`);
+}
+
+function failAtReturnPath(path: string, error: unknown): never {
+  const [url, hash] = path.split("#", 2);
+  const separator = url.includes("?") ? "&" : "?";
+  const message = encodeURIComponent(error instanceof Error ? error.message : "Unable to save. Please try again.");
+  redirect(`${url}${separator}message=${message}${hash ? `#${hash}` : ""}`);
 }
 
 function failServiceProvider(path: string, error: unknown): never {
@@ -270,6 +279,76 @@ export async function logout() {
   const { error } = await supabase.auth.signOut();
   throwIfError(error);
   redirect("/login");
+}
+
+export async function forgotPassword(form: FormData) {
+  const emailAddress = email(form);
+  const origin =
+    process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app";
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(emailAddress, {
+    redirectTo: `${origin}/reset-password`,
+  });
+  // Always show the same message to avoid email enumeration
+  if (error) {
+    redirect(
+      "/forgot-password?message=" +
+        encodeURIComponent("Unable to send reset email. Please try again.")
+    );
+  }
+  redirect(
+    "/forgot-password?message=" +
+      encodeURIComponent(
+        "If an account exists for this email, you will receive a password reset link."
+      )
+  );
+}
+
+export async function resetPassword(form: FormData) {
+  const accessToken = String(form.get("access_token") || "");
+  const refreshToken = String(form.get("refresh_token") || "");
+  const password = field(form, "password", 128);
+
+  if (!accessToken || !refreshToken) {
+    redirect(
+      "/reset-password?message=" +
+        encodeURIComponent("Invalid or expired reset link.")
+    );
+  }
+
+  const supabase = createClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false },
+    }
+  );
+
+  const { error: sessionError } = await supabase.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  });
+  if (sessionError) {
+    redirect(
+      "/reset-password?message=" +
+        encodeURIComponent("Invalid or expired reset link.")
+    );
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    redirect(
+      "/reset-password?message=" +
+        encodeURIComponent("Unable to reset password. Please try again.")
+    );
+  }
+
+  redirect(
+    "/login?message=" +
+      encodeURIComponent(
+        "Password reset successfully. Please sign in with your new password."
+      )
+  );
 }
 
 export async function register(form: FormData) {
@@ -543,6 +622,8 @@ export async function saveProperty(form: FormData) {
     }
     const values = {
       title: input.title, intent: input.intent, type: input.type, price: input.price,
+      security_deposit: input.security_deposit, maintenance_fee: input.maintenance_fee,
+      available_from: input.available_from,
       beds: input.beds, baths: input.baths, area: input.area, locality: input.locality,
       city: input.city, address: input.address, owner_name: input.owner_name,
       owner_phone: input.owner_phone, owner_email: input.owner_email, lat: input.lat, lng: input.lng,
@@ -716,7 +797,7 @@ export async function updateAgencyFeature(form: FormData) {
   const returnToApprovals = form.get("return_to") === "/dashboard/admin/agencies";
   try {
     const agencyId = field(form, "agency_id", 100);
-    const feature = choice(form, "feature", ["home_loans", "loans", "tools"] as const);
+    const feature = choice(form, "feature", ["home_loans", "loans", "tools", "real_estate_guide"] as const);
     const enabledValue = choice(form, "enabled", ["true", "false"] as const);
     const supabase = await createSupabaseServerClient();
     const { data: agency, error: agencyError } = await supabase
@@ -770,18 +851,70 @@ export async function updateAgencyLoanProduct(form: FormData) {
     throwIfError(featureError);
     await recordActivity(agencyId, user.name, `${enabled ? "Enabled" : "Disabled"} ${loanType.replaceAll("_", " ")}`);
   } catch (error) {
-    fail(returnTo === "/dashboard/admin/loans" ? returnTo : "/dashboard", error);
+    failAtReturnPath(returnTo.startsWith("/dashboard/admin/loans") ? returnTo : "/dashboard", error);
   }
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/home-loans");
   revalidatePath("/dashboard/admin/loans");
-  if (returnTo === "/dashboard/admin/loans") redirect(returnTo);
+  if (returnTo.startsWith("/dashboard/admin/loans")) redirect(returnTo);
   redirect("/dashboard#loans");
+}
+
+export async function submitLoanDocuments(form: FormData) {
+  const user = await requireUser();
+  if (user.role !== "agency_admin" && user.role !== "agent") {
+    redirect("/dashboard/home-loans");
+  }
+
+  const leadId = String(form.get("lead_id") || "").trim();
+  const docType = choice(form, "doc_type", ["id", "address", "income", "bank_statements", "property_papers"]);
+  const fileName = field(form, "file_name", 150);
+  const contentType = choice(form, "content_type", ["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+  const fileSizeRaw = String(form.get("file_size") || "0");
+  const fileSize = Number(fileSizeRaw);
+  const filePath = String(form.get("file_path") || "").trim();
+
+  if (!leadId) throw new Error("Loan lead not found.");
+  if (!fileName) throw new Error("Enter a valid file name.");
+  if (!fileSize || fileSize < 1 || fileSize > 10485760) throw new Error("File size must be between 1 byte and 10 MB.");
+  if (!filePath) throw new Error("File path is required.");
+
+  const supabase = await createSupabaseServerClient();
+  const { data: lead, error: leadError } = await supabase
+    .from("loan_leads")
+    .select("id, agency_id, status")
+    .eq("id", leadId)
+    .maybeSingle();
+  throwIfError(leadError);
+  if (!lead || lead.agency_id !== user.agency_id) {
+    throw new Error("Loan lead not found or access denied.");
+  }
+  if (!["draft", "info_requested", "submitted_to_admin"].includes(lead.status)) {
+    throw new Error("Documents can only be submitted for draft, info-requested, or submitted-to-admin leads.");
+  }
+
+  const { error } = await supabase.from("loan_documents").insert({
+    id: randomUUID(),
+    lead_id: leadId,
+    agency_id: lead.agency_id,
+    doc_type: docType,
+    file_path: filePath,
+    file_name: fileName,
+    content_type: contentType,
+    file_size: fileSize,
+    verified: false,
+    verified_by: null,
+    verified_at: null,
+  });
+  throwIfError(error);
+
+  await recordActivity(lead.agency_id, user.name, `Uploaded ${docType} document for loan lead ${leadId}`);
 }
 
 export async function updateAgencyLoanFields(form: FormData) {
   const user = await requireUser();
   if (user.role !== "super_admin") fail("/dashboard/admin/loans", new Error("Only the main admin can change loan intake fields."));
+  const returnTo = safeReturnPath(form.get("return_to"));
   const agencyId = field(form, "agency_id", 100);
   const allowed = ["first_name", "middle_name", "mother_name", "father_name", "date_of_birth", "pincode", "applicant_address"] as const;
   const enabledFields = allowed.filter((key) => form.get(key) === "on");
@@ -791,11 +924,12 @@ export async function updateAgencyLoanFields(form: FormData) {
     throwIfError(error);
     await recordActivity(agencyId, user.name, "Updated loan applicant data collection settings");
   } catch (error) {
-    fail("/dashboard/admin/loans", error);
+    failAtReturnPath(returnTo, error);
   }
   revalidatePath("/dashboard/admin/loans");
   revalidatePath("/dashboard/home-loans/new");
-  redirect("/dashboard/admin/loans?settings=updated");
+  const [path, hash] = returnTo.split("#", 2);
+  redirect(`${path}${path.includes("?") ? "&" : "?"}settings=updated${hash ? `#${hash}` : ""}`);
 }
 
 function loanSettingsError(tab: string, error: unknown): never {
@@ -1699,4 +1833,24 @@ export async function updateAdminLoanLead(form: FormData) {
   } catch (error) {
     return { ok: false as const, message: error instanceof Error ? error.message : "Unable to update loan request." };
   }
+}
+
+export async function deleteAdminLoanLead(form: FormData) {
+  const user = await requireUser();
+  if (user.role !== "super_admin") throw new Error("Only the platform admin can delete loan applications.");
+  const id = String(form.get("id") || "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Select a valid loan application.");
+
+  const supabase = await createSupabaseServerClient();
+  const { data: lead, error: lookupError } = await supabase.from("loan_leads")
+    .select("id,agency_id,customer_name").eq("id", id).maybeSingle();
+  throwIfError(lookupError);
+  if (!lead) throw new Error("Loan application not found.");
+
+  const { error: deleteError } = await supabase.from("loan_leads").delete().eq("id", id);
+  throwIfError(deleteError);
+  await recordActivity(lead.agency_id, user.name, `Deleted loan application for ${lead.customer_name}`);
+  revalidatePath("/dashboard/admin/loans");
+  revalidatePath("/dashboard/loans");
+  redirect(`/dashboard/admin/loans?agency=${encodeURIComponent(lead.agency_id)}&message=Loan+application+deleted#agency-details`);
 }

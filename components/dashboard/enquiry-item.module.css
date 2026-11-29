@@ -430,6 +430,60 @@
   margin-bottom: 6px;
 }
 
+.whatsappShare {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #dce7d4;
+  border-radius: 10px;
+  background: #f8fbf5;
+}
+
+.whatsappShare h3,
+.whatsappShare .kicker {
+  margin: 0;
+}
+
+.whatsappShare label {
+  display: grid;
+  gap: 6px;
+  color: #425449;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.whatsappShare select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dce2d4;
+  border-radius: 6px;
+  background: #fff;
+  color: #243b30;
+  font: 13px var(--sans);
+}
+
+.whatsappPreview {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #e7eadf;
+  border-radius: 7px;
+  background: #fff;
+  color: #425449;
+  font: 12px/1.6 var(--sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.whatsappShare small {
+  color: #687761;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .requirements {
   margin: 16px 0 24px;
   color: #526650;

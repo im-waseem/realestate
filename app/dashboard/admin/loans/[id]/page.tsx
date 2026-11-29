@@ -24,7 +24,7 @@ export default async function AdminLoanDetail({ params }: { params: Promise<{ id
     <p className="kicker">{lead.agency_name} · {loanStatusLabel(lead.status)}</p><h1>{lead.customer_name}</h1>
     <section className="panel dashboard-section"><h2>Applicant details</h2><dl className="form-grid">
       <div><dt>First name</dt><dd>{lead.first_name || "Not collected"}</dd></div><div><dt>Middle name</dt><dd>{lead.middle_name || "Not collected"}</dd></div>
-      <div><dt>Mother's name</dt><dd>{lead.mother_name || "Not collected"}</dd></div><div><dt>Father's name</dt><dd>{lead.father_name || "Not collected"}</dd></div>
+      <div><dt>Mother&apos;s name</dt><dd>{lead.mother_name || "Not collected"}</dd></div><div><dt>Father&apos;s name</dt><dd>{lead.father_name || "Not collected"}</dd></div>
       <div><dt>Date of birth</dt><dd>{lead.date_of_birth || "Not collected"}</dd></div><div><dt>Phone</dt><dd>{lead.phone}</dd></div>
       <div><dt>Email</dt><dd>{lead.email || "Not provided"}</dd></div><div><dt>PIN code</dt><dd>{lead.pincode || "Not collected"}</dd></div>
       <div><dt>Address</dt><dd>{lead.applicant_address || "Not collected"}</dd></div><div><dt>City / district</dt><dd>{lead.city}</dd></div>

@@ -100,6 +100,7 @@ export default function HomeClient({
   agencyLat,
   agencyLng,
   canEditAgency = false,
+  realEstateGuideEnabled = false,
 }: {
   homes: Home[];
   year: number;
@@ -109,6 +110,7 @@ export default function HomeClient({
   agencyLat?: number | null;
   agencyLng?: number | null;
   canEditAgency?: boolean;
+  realEstateGuideEnabled?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
@@ -144,10 +146,12 @@ export default function HomeClient({
               <Link href="/dashboard" onClick={() => setMenuOpen(false)}>Workspace</Link>
               <Link href="/dashboard/properties" onClick={() => setMenuOpen(false)}>My properties</Link>
               <Link href="/dashboard/properties/new" onClick={() => setMenuOpen(false)}>Add property</Link>
+              {realEstateGuideEnabled && <Link href="/dashboard#guide" onClick={() => setMenuOpen(false)}>Property guide</Link>}
             </>
           ) : (
             <>
-              <Link href="/properties" onClick={() => setMenuOpen(false)}>Homes for sale</Link>
+              <Link href="/login" onClick={() => setMenuOpen(false)}>Agency sign in</Link>
+              <Link href="/guide" onClick={() => setMenuOpen(false)}>Property guide</Link>
               <a href="#our-approach" onClick={() => setMenuOpen(false)}>Our approach</a>
               <Link href="/register" className="nav-agencies" onClick={() => setMenuOpen(false)}>For agencies <Icon name="arrow" size={15} /></Link>
             </>
@@ -164,11 +168,11 @@ export default function HomeClient({
       <main id="main-content" tabIndex={-1}>
         <section className="home-hero" aria-labelledby="hero-title">
           <div className="home-hero-copy">
-            <p className="home-eyebrow"><span />A PLACE FOR YOUR NEXT CHAPTER</p>
-            <h1 id="hero-title">{agencyName ? <>Your agency.<br />Your properties.<br /><em>Your workspace.</em></> : <>Good spaces.<br />Better living.<br /><em>Your next home.</em></>}</h1>
-            <p className="home-hero-description">{agencyName ? `Welcome to ${agencyName}. Manage your property listings and agency details from one place.` : "More than an address. Find a space for slow mornings, new beginnings, and everything that makes life yours."}</p>
-            <a href="#discover" className="home-link">{agencyName ? "View your properties" : "Discover your possibilities"} <Icon name="arrow" size={19} /></a>
-            <div className="hero-detail"><span className="hero-detail-icon"><Icon name="home" size={22} /></span><p>{agencyName ? "Your listings.<br />" : <>For the way you live.<br /></>}<strong>{agencyName ? "Your agency workspace." : "For the life you’re building."}</strong></p></div>
+            <p className="home-eyebrow"><span />A PRIVATE SPACE FOR LOCAL AGENCIES</p>
+            <h1 id="hero-title">{agencyName ? <>Your agency.<br />Your properties.<br /><em>Your workspace.</em></> : <>Your agency.<br />Your properties.<br /><em>Your workspace.</em></>}</h1>
+            <p className="home-hero-description">{agencyName ? `Welcome to ${agencyName}. Manage your property listings and agency details from one place.` : "Sign in to your approved agency workspace to view and manage your own property listings."}</p>
+            <Link href={agencyName ? "#discover" : "/login"} className="home-link">{agencyName ? "View your properties" : "Agency sign in"} <Icon name="arrow" size={19} /></Link>
+            <div className="hero-detail"><span className="hero-detail-icon"><Icon name="home" size={22} /></span><p>Your listings.<br /><strong>{agencyName ? "Your agency workspace." : "Private to your agency."}</strong></p></div>
           </div>
           <div className="home-hero-visual">
             <Image src="/images/architecture.jpg" alt="Light-filled contemporary home opening onto a landscaped courtyard" fill preload sizes="(max-width: 800px) 100vw, 55vw" className="hero-architecture" />
@@ -179,27 +183,14 @@ export default function HomeClient({
           </div>
         </section>
 
-        {!agencyName && <div className="home-search-wrap">
-          <form className="home-search" action="/properties" method="get" aria-label="Find a property">
-            <fieldset className="search-purpose">
-              <legend>Looking to</legend>
-              <label><input type="radio" name="intent" value="sale" defaultChecked /><span>Buy</span></label>
-              <label><input type="radio" name="intent" value="rent" /><span>Rent</span></label>
-              <label><input type="radio" name="intent" value="" /><span>All</span></label>
-            </fieldset>
-            <label className="home-search-field"><span>YOUR NEIGHBOURHOOD</span><span className="home-search-input"><Icon name="pin" size={19} /><input name="q" type="search" placeholder="City or locality" maxLength={100} /></span></label>
-            <label className="home-search-field home-bedrooms"><span>ROOM TO GROW</span><select name="beds" defaultValue="0"><option value="0">Any bedrooms</option>{[1, 2, 3, 4, 5].map(number => <option key={number} value={number}>{number}+ bedrooms</option>)}</select></label>
-            <button className="home-button" type="submit"><Icon name="search" size={18} />Find a home</button>
-          </form>
-          <div className="home-assurances"><span><Icon name="check" size={15} />Agency-managed listings</span><span><Icon name="check" size={15} />Private agency workspaces</span><span><Icon name="check" size={15} />Secure team access</span></div>
-        </div>}
+        {!agencyName && <div className="home-search-wrap"><div className="home-assurances"><span><Icon name="check" size={15} />Your listings stay in your agency</span><span><Icon name="check" size={15} />Secure team access</span><span><Icon name="check" size={15} />Sign in to continue</span></div></div>}
 
         {agencyName ? (
           <section id="discover" className="home-section discover-section" aria-labelledby="discover-heading" data-reveal>
-            <div className="home-section-heading"><div><p className="home-eyebrow">PRIVATE PROPERTY WORKSPACES</p><h2 id="discover-heading">Your listings. Your workspace.</h2><p>{agencyName} workspace includes all your listings. Published properties also appear in the public catalogue. Open a listing to see its details, or choose edit to update it.</p></div><Link href="/dashboard/properties" className="home-link">Manage all properties <Icon name="arrow" size={19} /></Link></div>
+            <div className="home-section-heading"><div><p className="home-eyebrow">PRIVATE PROPERTY WORKSPACES</p><h2 id="discover-heading">Your listings. Your workspace.</h2><p>{agencyName} workspace includes this agency&apos;s listings only. Open a listing to see its details, or choose edit to update it.</p></div><Link href="/dashboard/properties" className="home-link">Manage all properties <Icon name="arrow" size={19} /></Link></div>
             {visible.length ? <div className="home-property-grid">{visible.map(home => <PropertyCard key={home.id} home={home} agencyWorkspace />)}</div> : <div className="home-empty"><span className="home-empty-icon"><Icon name="home" size={30} /></span><h3>No properties yet.</h3><p>Add your agency&apos;s first property to see it here.</p><Link href="/dashboard/properties/new" className="home-button home-button-outline">Add a property <Icon name="arrow" size={18} /></Link></div>}
           </section>
-        ) : <section className="home-section discover-section" aria-labelledby="public-listings-heading" data-reveal><div className="home-section-heading"><div><p className="home-eyebrow">FIND YOUR NEXT CHAPTER</p><h2 id="public-listings-heading">Fresh spaces. New possibilities.</h2><p>Discover available homes from active agencies. Select any listing to see its details and neighbourhood map.</p></div><div className="home-listing-cta"><span className="home-listing-count">{visible.length ? `Showing ${visible.length} of ${homes.length} listings` : "New listings arriving soon"}</span><Link href="/properties" className="home-link">Explore all properties →</Link></div></div>{visible.length ? <div className="home-property-grid">{visible.map(home => <PropertyCard key={home.id} home={home} />)}</div> : <div className="home-empty"><h3>New listings are on their way.</h3><p>Explore the catalogue or register your agency to add a property.</p><Link href="/properties" className="home-button">Browse properties →</Link></div>}</section>}
+        ) : <section className="home-section discover-section" aria-labelledby="public-listings-heading" data-reveal><div className="home-section-heading"><div><p className="home-eyebrow">AGENCY PROPERTY WORKSPACE</p><h2 id="public-listings-heading">Your listings stay yours.</h2><p>Sign in with an approved agency account to view that agency&apos;s properties. Listings from other agencies are not shown here.</p></div><div className="home-listing-cta"><Link href="/login" className="home-link">Sign in to your agency <Icon name="arrow" size={19} /></Link></div></div><div className="home-empty"><h3>Agency members only.</h3><p>Register your agency to request a workspace, or sign in to open your agency&apos;s property listings.</p><Link href="/register" className="home-button">Register an agency <Icon name="arrow" size={18} /></Link></div></section>}
 
         {agencyName ? (
           <section className="home-section home-agency-contact" aria-labelledby="agency-contact-heading">
@@ -220,18 +211,18 @@ export default function HomeClient({
         ) : (
           <section id="our-approach" className="home-approach" aria-labelledby="approach-heading">
           <div className="approach-visual"><Image src="/images/interior.jpg" alt="Warm neutral living room with natural materials and a sunlit seating area" fill sizes="(max-width: 800px) 100vw, 50vw" /><span className="approach-image-note">A home should feel like <em>you.</em></span></div>
-          <div className="approach-copy" data-reveal><p className="home-eyebrow">REAL ESTATE. A LITTLE MORE HUMAN.</p><h2 id="approach-heading">A big decision.<br /><em>A thoughtful approach.</em></h2><p>A home is where your everyday life happens. We make it easier to explore your options, understand the details, and take the next step with a local agency.</p><div className="approach-points"><div><span>01</span><p><strong>Start with what matters.</strong>Find a place around your location, space, and budget.</p></div><div><span>02</span><p><strong>Look a little closer.</strong>Explore photos, property details, and the neighbourhood.</p></div><div><span>03</span><p><strong>Make a real connection.</strong>Send an enquiry directly to the listing agency.</p></div></div><Link href="/properties" className="home-link">Let&apos;s find your place <Icon name="arrow" size={19} /></Link></div>
+          <div className="approach-copy" data-reveal><p className="home-eyebrow">REAL ESTATE. A LITTLE MORE HUMAN.</p><h2 id="approach-heading">A clear workspace.<br /><em>For your agency.</em></h2><p>Keep your agency&apos;s listings, team, and customer enquiries together in one secure workspace.</p><div className="approach-points"><div><span>01</span><p><strong>Your inventory.</strong>View and manage your agency&apos;s properties.</p></div><div><span>02</span><p><strong>Your team.</strong>Give approved members access to the same workspace.</p></div><div><span>03</span><p><strong>Your customers.</strong>Manage enquiries with your agency team.</p></div></div><Link href="/login" className="home-link">Sign in to your workspace <Icon name="arrow" size={19} /></Link></div>
           </section>
         )}
 
-        {!agencyName && <section className="home-section home-paths" aria-labelledby="paths-heading" data-reveal><div className="home-section-heading"><div><p className="home-eyebrow">WHERE WOULD YOU LIKE TO BEGIN?</p><h2 id="paths-heading">Every move has a story.</h2></div><p>Let&apos;s make room for yours.</p></div><div className="home-path-grid">{[{ number: "01", title: "A home to call your own.", text: "Find a space to put down roots and make your own.", href: "/properties", action: "Explore homes for sale", icon: "home" }, { number: "02", title: "Know the details before you visit.", text: "Explore photos, property details, and the neighbourhood.", href: "/properties", action: "Browse sale listings", icon: "pin" }, { number: "03", title: "Your agency. More possibility.", text: "Bring your listings, your team, and your customers together.", href: "/register", action: "Register your agency", icon: "area" }].map(path => <Link href={path.href} className="home-path-card" key={path.number}><div className="path-card-top"><Icon name={path.icon as IconName} size={27} /><span>{path.number}</span></div><h3>{path.title}</h3><p>{path.text}</p><span className="path-card-action">{path.action}<Icon name="arrow" size={19} /></span></Link>)}</div></section>}
+        {!agencyName && <section className="home-section home-paths" aria-labelledby="paths-heading" data-reveal><div className="home-section-heading"><div><p className="home-eyebrow">YOUR AGENCY WORKSPACE</p><h2 id="paths-heading">Keep every listing in its place.</h2></div><p>Private access for agency teams.</p></div><div className="home-path-grid">{[{ number: "01", title: "Already have an account?", text: "Sign in to see properties assigned to your agency.", href: "/login", action: "Agency sign in", icon: "home" }, { number: "02", title: "Need a workspace?", text: "Register your agency and request access.", href: "/register", action: "Register your agency", icon: "pin" }, { number: "03", title: "Your agency. More possibility.", text: "Bring your listings, your team, and your customers together.", href: "/register", action: "Get started", icon: "area" }].map(path => <Link href={path.href} className="home-path-card" key={path.number}><div className="path-card-top"><Icon name={path.icon as IconName} size={27} /><span>{path.number}</span></div><h3>{path.title}</h3><p>{path.text}</p><span className="path-card-action">{path.action}<Icon name="arrow" size={19} /></span></Link>)}</div></section>}
 
         {!agencyName && <section className="home-contact" aria-labelledby="contact-heading"><div className="home-contact-inner" data-reveal><span className="contact-star" aria-hidden="true">✳</span><p className="home-eyebrow">GOOD HOMES. GOOD PEOPLE.</p><h2 id="contact-heading">Your next chapter<br />starts with <em>a hello.</em></h2><p>Tell us what you have in mind.<br />We&apos;ll help you find where to begin.</p><a className="home-button home-button-cream" href="mailto:waseemakram060396@gmail.com">Let&apos;s talk about home <Icon name="arrow" size={19} /></a></div></section>}
 
-        {!agencyName && <section className="home-section home-faq" aria-labelledby="faq-heading" data-reveal><div><p className="home-eyebrow">A LITTLE CLARITY</p><h2 id="faq-heading">Before you<br /><em>make your move.</em></h2></div><div className="faq-list">{[{ question: "How do I arrange a property visit?", answer: "Open a home for sale and send an enquiry with your contact details and requirements. The listing agency can follow up with you to discuss availability and arrange a visit." }, { question: "Can I browse without an account?", answer: "Yes. Browse published listings, filter by location and budget, and send an enquiry without creating an agency account. Agency workspaces and customer details stay private." }, { question: "How can I list a property?", answer: "Register your agency and wait for approval. Then add property details and photos in your workspace. Published sale, rent and lease listings appear in the public catalogue." }].map(item => <details key={item.question}><summary>{item.question}<span aria-hidden="true">+</span></summary><p>{item.answer}</p></details>)}</div></section>}
+        {!agencyName && <section className="home-section home-faq" aria-labelledby="faq-heading" data-reveal><div><p className="home-eyebrow">A LITTLE CLARITY</p><h2 id="faq-heading">Before you<br /><em>get started.</em></h2></div><div className="faq-list">{[{ question: "Who can see property listings?", answer: "Only signed-in members of an approved agency can see that agency's properties. Each agency sees only its own listings." }, { question: "Can one agency see another agency's listings?", answer: "No. Property listings and photos are restricted to the agency they belong to." }, { question: "How can I get an agency workspace?", answer: "Register your agency and wait for approval. After approval, your team can sign in and manage your own properties." }].map(item => <details key={item.question}><summary>{item.question}<span aria-hidden="true">+</span></summary><p>{item.answer}</p></details>)}</div></section>}
       </main>
 
-      <footer className="home-footer"><div className="home-footer-top"><Link href="/" className="home-brand"><span className="home-monogram">{agencyName ? `${agencyName.trim().slice(0, 1).toLowerCase()}.` : "w."}</span><span>{agencyName || "WASEEM"}<small>{agencyName ? "AGENCY WORKSPACE" : "REALTY"}</small></span></Link><p>Thoughtful spaces.<br />New beginnings.</p><nav aria-label="Footer navigation">{agencyName ? <><Link href="/dashboard">Workspace</Link><Link href="/dashboard/properties">My properties</Link><Link href="/dashboard/properties/new">Add property</Link></> : <><Link href="/properties">Explore properties</Link><Link href="/register">For agencies</Link><Link href="/dashboard">Agency workspace</Link></>}<a href="mailto:waseemakram060396@gmail.com">Get in touch <Icon name="arrow" size={15} /></a></nav></div><div className="home-footer-bottom"><span>© {year} {agencyName || "Waseem Realty"}. All rights reserved.</span><span>Made for the way you live.</span><a href="#top">Back to top ↑</a></div></footer>
+      <footer className="home-footer"><div className="home-footer-top"><Link href="/" className="home-brand"><span className="home-monogram">{agencyName ? `${agencyName.trim().slice(0, 1).toLowerCase()}.` : "w."}</span><span>{agencyName || "WASEEM"}<small>{agencyName ? "AGENCY WORKSPACE" : "REALTY"}</small></span></Link><p>Thoughtful spaces.<br />New beginnings.</p><nav aria-label="Footer navigation">{agencyName ? <><Link href="/dashboard">Workspace</Link><Link href="/dashboard/properties">My properties</Link><Link href="/dashboard/properties/new">Add property</Link>{realEstateGuideEnabled && <Link href="/dashboard#guide">Property guide</Link>}</> : <><Link href="/login">Agency sign in</Link><Link href="/register">For agencies</Link><Link href="/dashboard">Agency workspace</Link><Link href="/guide">Property guide</Link></>}<a href="mailto:waseemakram060396@gmail.com">Get in touch <Icon name="arrow" size={15} /></a></nav></div><div className="home-footer-bottom"><span>© {year} {agencyName || "Waseem Realty"}. All rights reserved.</span><span>Made for the way you live.</span><a href="#top">Back to top ↑</a></div></footer>
     </div>
   );
 }

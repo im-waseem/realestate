@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { deleteLead, saveLead } from "@/app/actions";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import type { Lead } from "@/lib/db";
+import { buildWhatsAppRentMessage, type RentalShareProperty } from "@/lib/whatsapp-rent-message";
 import styles from "./enquiry-item.module.css";
 
 const stages = ["new", "contacted", "visit", "closed", "lost", "visit scheduled", "negotiating"];
@@ -84,15 +85,21 @@ export function EnquiryRow({ lead, isOpen, onOpen }: EnquiryRowProps) {
 interface EnquiryDialogProps {
   lead: Lead & { agency_name?: string; property_title?: string; assignee_name?: string };
   assignees: { id: string; name: string }[];
-  properties: { id: string; title: string }[];
+  properties: (RentalShareProperty & { id: string; agency_id: string; status: string })[];
   homeLoansEnabled: boolean;
   loansEnabled?: boolean;
+  canShareRental?: boolean;
   open: boolean;
   onClose: () => void;
 }
 
-export function EnquiryDialog({ lead, open, onClose, assignees, properties, homeLoansEnabled, loansEnabled = false }: EnquiryDialogProps) {
+export function EnquiryDialog({ lead, open, onClose, assignees, properties, homeLoansEnabled, loansEnabled = false, canShareRental = false }: EnquiryDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const rentalProperties = properties.filter((property) => (property.intent === "rent" || property.intent === "lease") && property.status === "published");
+  const preferredPropertyId = rentalProperties.some((property) => property.id === lead.property_id) ? lead.property_id || "" : rentalProperties[0]?.id || "";
+  const [sharePropertyId, setSharePropertyId] = useState(preferredPropertyId);
+  const selectedPropertyId = rentalProperties.some((property) => property.id === sharePropertyId) ? sharePropertyId : preferredPropertyId;
+  const shareProperty = rentalProperties.find((property) => property.id === selectedPropertyId);
 
   useEffect(() => {
     if (open) dialog.current?.showModal();
@@ -134,6 +141,25 @@ export function EnquiryDialog({ lead, open, onClose, assignees, properties, home
         Request home loan
       </Link>}
       {loansEnabled && <Link className="btn small" href={`/dashboard/loans/new?source_lead_id=${encodeURIComponent(lead.id)}`}>Request loan</Link>}
+      {canShareRental && ["rent", "lease"].includes(lead.intent.toLowerCase()) && rentalProperties.length > 0 && <section className={styles.whatsappShare}>
+        <p className="kicker">SHARE RENT DETAILS</p>
+        <h3>Prepare a WhatsApp message</h3>
+        <label>Choose your rental listing<select value={shareProperty?.id || ""} onChange={(event) => setSharePropertyId(event.target.value)}>
+          {rentalProperties.map((property) => <option key={property.id} value={property.id}>{property.title} · {property.locality}, {property.city}</option>)}
+        </select></label>
+        {shareProperty && <>
+          <pre className={styles.whatsappPreview}>{buildWhatsAppRentMessage(lead.name, lead.agency_name || "", shareProperty)}</pre>
+          {(() => {
+            const phone = lead.phone.replace(/\D/g, "");
+            const whatsappPhone = phone.length === 10 ? `91${phone}` : phone.startsWith("0") && phone.length === 11 ? `91${phone.slice(1)}` : phone;
+            const href = `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(buildWhatsAppRentMessage(lead.name, lead.agency_name || "", shareProperty))}`;
+            return whatsappPhone.length >= 10 && whatsappPhone.length <= 15
+              ? <a className="btn small" href={href} target="_blank" rel="noreferrer">Open WhatsApp draft</a>
+              : <p role="alert">Add a valid customer phone number before opening WhatsApp.</p>;
+          })()}
+          <small>Review and send the message in WhatsApp. Only the agency&apos;s rental details are included; owner contacts and the exact address are left out.</small>
+        </>}
+      </section>}
       {lead.client_address && <p className={styles.requirements}><strong>Client area:</strong> {lead.client_address}</p>}
       <p className={styles.requirements}><strong>Property:</strong> {lead.property_title || "No property selected"}</p>
       <p className={styles.notes}><strong>Source:</strong> {sources.find(([value]) => value === lead.source)?.[1] || "Other"}</p>

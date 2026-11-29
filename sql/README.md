@@ -6,8 +6,8 @@ inside SQL or commit them. These files do not create Auth passwords.
 ## New database
 
 Run **`schema.postgres.sql`** once. This is the complete, current PostgreSQL
-schema: agency roles, private workspaces, storage, summaries, public catalogue,
-public enquiries, office-map updates, and agency caps of 30 properties,
+schema: agency roles, private workspaces, storage, summaries, agency-scoped
+property catalogues, public agency QR enquiries, office-map updates, and agency caps of 30 properties,
 30 enquiries, and 30 service providers. No other migration is needed afterward.
 
 To add sample listings to the agency attached to `babywaseem786@gmail.com`,
@@ -15,6 +15,13 @@ run `seed-demo-properties-babywaseem786.postgres.sql` after that Auth user has
 an `agency_admin` profile. The six Bengaluru examples are marked `pending` and
 use placeholder descriptions and local sample photos; review and replace their
 details before publishing.
+
+To test WhatsApp rental drafts for that agency, apply
+`migrations/20261209_whatsapp_rental_sharing.sql`, then run
+`seed-demo-whatsapp-rentals-babywaseem786.postgres.sql` in the Supabase SQL
+Editor as `postgres`. It creates two published demo rentals with no owner
+contacts. This seed is for Baby Waseem Agency; a different signed-in agency will
+not see those rows.
 
 For an existing Auth account, optionally edit the email in
 `provision-super-admin.postgres.sql` and run it to grant platform-admin access.
@@ -102,6 +109,39 @@ Reasserts authenticated SELECT privileges needed by the agency-scoped RLS
 policies after a missing table grant caused `permission denied for table
 loan_leads`. Apply after the agency loan access migration.
 
+25. `migrations/20261207_agency_private_property_catalog.sql`
+
+Restricts property catalogue results and listing photos to signed-in members of
+the owning agency, removes anonymous access to the property catalogue RPC, and
+keeps agency QR logos public.
+
+26. `migrations/20261208_admin_loan_crud.sql`
+
+Allows platform admins to delete loan applications through an explicit
+admin-only RLS policy. Deleting an application cascades its database history.
+
+27. `migrations/20261209_whatsapp_rental_sharing.sql`
+
+Adds structured security deposit, monthly maintenance, and availability-date
+fields to agency properties for reviewed WhatsApp rental drafts. It also creates
+two published demo rentals for `babywaseem786@gmail.com` and two for the
+`Sumaira Agency` test workspace when each target exists and has room under its
+30-property limit. Apply after the admin loan CRUD migration. Re-running the
+migration is safe and can add the test listings if the earlier run happened
+before the agency accounts were created.
+
+28. `migrations/20261210_real_estate_guide_feature.sql`
+
+Adds the default-off `real_estate_guide` agency feature and enables the platform
+admin to show or hide the guide link for each workspace. Apply after the rental
+sharing migration.
+
+29. `migrations/20261211_restore_agency_property_workspace_read.sql`
+
+Restores the authenticated property-table read grant and agency-scoped workspace
+read policy. Agency admins and agents can read listings for their own approved
+agency; platform admins retain cross-agency access.
+
 The marketplace migration contains all three feature modules in one transaction.
 The service-provider migration adds an agency-owned directory for local trades.
 The walk-in enquiry migration makes manual lead email optional and adds source
@@ -123,17 +163,17 @@ The agency-profile migration adds contact, registration, location and business
 details to each workspace and prefills the agency-admin contact from its login
 profile. Run the demo property seed only when you intentionally want sample data
 inside that agency; it never changes passwords or publishes the listings.
-Published listings belonging to active agencies become publicly discoverable,
-including sale, rent and lease listings. Withdraw listings first if they should
-remain private. Workspace tables remain inaccessible to anonymous API clients.
+Property catalogues and listing photos are restricted to signed-in members of
+the owning agency. Agency QR contact cards remain public. Workspace tables
+remain inaccessible to anonymous API clients.
 The existing agency/property permissions remain in effect.
 
 ## Separate feature files
 
 For reviewing each feature independently:
 
-- `modules/01-public-catalog.sql`: curated listing/search projection and public
-  photo eligibility. No office address, account details, customer details,
+- `modules/01-public-catalog.sql`: agency-scoped listing/search projection and
+  listing photo eligibility. No office address, account details, customer details,
   property street address, or exact coordinates are exposed by the projection.
 - `modules/02-public-enquiries.sql`: validated, throttled enquiry insertion.
   Only the application server's service role can execute it. The destination

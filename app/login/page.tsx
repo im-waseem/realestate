@@ -28,6 +28,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <button className="btn">Sign in</button>
           </form>
           <p className="muted">New agency? <Link href="/register">Request an account</Link></p>
+          <p className="muted">
+            <Link href="/forgot-password">Forgot password?</Link>
+          </p>
         </section>
       </main>
     </>

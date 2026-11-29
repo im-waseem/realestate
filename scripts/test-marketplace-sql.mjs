@@ -9,13 +9,16 @@ import assert from 'node:assert/strict';
  GRANT USAGE ON SCHEMA auth TO authenticated; GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
  CREATE TABLE storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  CREATE TABLE storage.objects(id uuid primary key,bucket_id text,name text); ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;`);
- const schema=fs.readFileSync('sql/schema.postgres.sql','utf8');
+ const schema=fs.readFileSync('sql/schema.postgres.sql','utf8').replace(/^\uFEFF/, '');
  const migration=fs.readFileSync('sql/migrations/20261101_dashboard_summary.sql','utf8');
  // Simulate an existing installation before applying the marketplace upgrade twice.
  const marker=schema.indexOf('-- Curated public projection only.');
  const oldSchema=schema.slice(0,marker)+"NOTIFY pgrst, 'reload schema';\nCOMMIT;";
  await db.exec(oldSchema); await db.exec(migration);
  const marketplace=fs.readFileSync('sql/migrations/20261102_marketplace_and_agency_map.sql','utf8');
+ const agencyApproval=fs.readFileSync('sql/migrations/20261201_agencies_approval_rera_features.sql','utf8');
+ const privatePropertyCatalog=fs.readFileSync('sql/migrations/20261207_agency_private_property_catalog.sql','utf8');
+ const agencyPropertyRead=fs.readFileSync('sql/migrations/20261211_restore_agency_property_workspace_read.sql','utf8');
  for (const file of fs.readdirSync('sql/modules').filter(file=>file.endsWith('.sql'))) {
   const sqlModule=fs.readFileSync(`sql/modules/${file}`,'utf8');
   const functionNames=[...sqlModule.matchAll(/CREATE OR REPLACE FUNCTION\s+public\.([a-z0-9_]+)/gi)].map(match=>match[1]);
@@ -27,6 +30,9 @@ import assert from 'node:assert/strict';
   }
  }
  await db.exec(marketplace); await db.exec(marketplace);
+ await db.exec(agencyApproval);
+ await db.exec(privatePropertyCatalog); await db.exec(privatePropertyCatalog);
+ await db.exec(agencyPropertyRead); await db.exec(agencyPropertyRead);
  const featureFlags=fs.readFileSync('sql/migrations/20261125_agency_feature_flags.sql','utf8');
  await db.exec('DROP POLICY IF EXISTS loan_leads_insert_workspace ON public.loan_leads; DROP POLICY IF EXISTS loan_leads_update_workspace ON public.loan_leads; ALTER TABLE public.profiles DROP COLUMN is_active;');
  await db.exec(featureFlags); await db.exec(featureFlags);
@@ -42,6 +48,9 @@ import assert from 'node:assert/strict';
  assert.equal(Number(admin.property_total),4); assert.equal(Number(admin.open_leads),3); assert.equal(Number(admin.agency_total),2);
  assert.equal(Number(agency1.property_total),2); assert.equal(Number(agency1.open_leads),2); assert.equal(Number(agency1.pending),0);
  assert.equal(Number(agency2.property_total),2); assert.equal(Number(agency2.open_leads),1); assert.equal(Number(agency2.pending),1);
+ await db.exec(`RESET ROLE; SET request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'; SET ROLE authenticated;`);
+ assert.equal((await db.query("SELECT count(*) AS count FROM public.properties")).rows[0].count,2);
+ assert.equal((await db.query("SELECT count(*) AS count FROM public.properties WHERE agency_id='demo-agency-2'")).rows[0].count,0);
  await db.exec('RESET ROLE;');
  const defaultFeatures=(await db.query("SELECT features FROM public.agencies WHERE id='demo-agency-1'")).rows[0].features;
  assert.deepEqual(defaultFeatures,{home_loans:false,tools:false});
@@ -93,24 +102,28 @@ import assert from 'node:assert/strict';
  const office=(await db.query("SELECT address,lat,lng,updated_at FROM public.agencies WHERE id='demo-agency-2'")).rows[0];
  assert.equal(office.address,'Updated office in Mumbai'); assert.equal(office.lat,19.1); assert.equal(office.lng,72.9); assert.ok(office.updated_at);
  assert.equal((await db.query("SELECT lat FROM public.properties WHERE id='demo-property-lease-builder-floor'")).rows[0].lat,19.0606);
- // Public APIs expose only published listings of active agencies, with a safe projection.
+ // Agency catalogue APIs and photos are private to authenticated members of the owning agency.
+ await db.exec(`RESET ROLE; SET request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'; UPDATE public.agencies SET status='approved' WHERE id='demo-agency-1'; UPDATE public.properties SET publicly_visible=true WHERE id='demo-property-sale-apartment';`);
  await db.exec(`RESET ROLE; SET request.jwt.claim.sub=''; SET ROLE anon;`);
+ await assert.rejects(()=>db.query('SELECT * FROM public.realty_public_properties()'),/permission denied/);
+ await db.exec(`RESET ROLE; SET request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'; SET ROLE authenticated;`);
  let catalogue=(await db.query('SELECT * FROM public.realty_public_properties()')).rows;
- assert.equal(catalogue.length,1); // Agency one is suspended; agency two has one published property.
+ assert.equal(catalogue.length,1);
  assert.ok(!('agency_id' in catalogue[0])); assert.ok(!('address' in catalogue[0])); assert.ok(!('phone' in catalogue[0]));
  assert.ok(!('lat' in catalogue[0])); assert.ok('map_lat' in catalogue[0]);
  assert.equal((await db.query("SELECT * FROM public.realty_public_properties(target_id=>'demo-property-lease-builder-floor')")).rows.length,0);
+ await db.exec('RESET ROLE; SET ROLE anon;');
  await assert.rejects(()=>db.query('SELECT * FROM public.properties'),/permission denied/);
  await assert.rejects(()=>db.query('SELECT * FROM public.leads'),/permission denied/);
  await assert.rejects(()=>db.query('SELECT * FROM public.agencies'),/permission denied/);
  await assert.rejects(()=>db.query("SELECT public.realty_submit_public_enquiry('x','Visitor','9876543210','visitor@example.test','Please arrange a visit')"),/permission denied/);
- await db.exec(`RESET ROLE; SET request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'; UPDATE public.agencies SET status='approved' WHERE id='demo-agency-1';`);
- await db.exec(`INSERT INTO public.uploads(name,agency_id) VALUES('11111111-1111-1111-1111-111111111111.jpg','demo-agency-1'),('22222222-2222-2222-2222-222222222222.jpg','demo-agency-2'); UPDATE public.properties SET images='["/media/11111111-1111-1111-1111-111111111111.jpg","/media/22222222-2222-2222-2222-222222222222.jpg"]' WHERE id='demo-property-sale-apartment'; SET ROLE anon;`);
+ await db.exec(`RESET ROLE; INSERT INTO public.uploads(name,agency_id) VALUES('11111111-1111-1111-1111-111111111111.jpg','demo-agency-1'),('22222222-2222-2222-2222-222222222222.jpg','demo-agency-2'); UPDATE public.properties SET images='["/media/11111111-1111-1111-1111-111111111111.jpg","/media/22222222-2222-2222-2222-222222222222.jpg"]' WHERE id='demo-property-sale-apartment'; SET ROLE anon;`);
+ await db.exec(`RESET ROLE; SET request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'; SET ROLE authenticated;`);
  assert.equal((await db.query("SELECT public.realty_public_photo_allowed('11111111-1111-1111-1111-111111111111.jpg') AS allowed")).rows[0].allowed,true);
  assert.equal((await db.query("SELECT public.realty_public_photo_allowed('22222222-2222-2222-2222-222222222222.jpg') AS allowed")).rows[0].allowed,false);
- await db.exec(`RESET ROLE; UPDATE public.properties SET status='withdrawn' WHERE id='demo-property-sale-apartment'; SET ROLE anon;`);
- assert.equal((await db.query("SELECT public.realty_public_photo_allowed('11111111-1111-1111-1111-111111111111.jpg') AS allowed")).rows[0].allowed,false);
- await db.exec(`RESET ROLE; UPDATE public.properties SET status='published' WHERE id='demo-property-sale-apartment'; SET ROLE anon;`);
+ await db.exec(`RESET ROLE; UPDATE public.properties SET status='withdrawn' WHERE id='demo-property-sale-apartment'; SET ROLE authenticated;`);
+ assert.equal((await db.query("SELECT public.realty_public_photo_allowed('11111111-1111-1111-1111-111111111111.jpg') AS allowed")).rows[0].allowed,true);
+ await db.exec(`RESET ROLE; UPDATE public.properties SET status='published' WHERE id='demo-property-sale-apartment'; SET ROLE authenticated;`);
  assert.equal((await db.query("SELECT * FROM public.realty_public_properties(search_text=>'Indiranagar',listing_intent=>'sale',minimum_beds=>3)")).rows.length,1);
  assert.equal((await db.query("SELECT * FROM public.realty_public_properties(minimum_price=>30000000)")).rows.length,0);
  await db.exec('RESET ROLE; SET ROLE service_role;');

@@ -60,6 +60,9 @@ CREATE TABLE IF NOT EXISTS public.properties (
     'Studio', 'Plot', 'Farm house', 'Office', 'Shop', 'Showroom', 'Warehouse'
   )),
   price DOUBLE PRECISION NOT NULL CHECK (price > 0),
+  security_deposit NUMERIC(15,2) NOT NULL DEFAULT 0 CHECK (security_deposit BETWEEN 0 AND 1000000000000),
+  maintenance_fee NUMERIC(15,2) NOT NULL DEFAULT 0 CHECK (maintenance_fee BETWEEN 0 AND 1000000000000),
+  available_from DATE,
   beds INTEGER NOT NULL DEFAULT 0 CHECK (beds BETWEEN 0 AND 50),
   baths INTEGER NOT NULL DEFAULT 0 CHECK (baths BETWEEN 0 AND 50),
   area DOUBLE PRECISION NOT NULL CHECK (area > 0),
@@ -1096,7 +1099,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  round(p.lat::numeric,2)::double precision,round(p.lng::numeric,2)::double precision,
  a.name,count(*) OVER()
  FROM public.properties p JOIN public.agencies a ON a.id=p.agency_id
- WHERE p.status='published' AND a.status='active'
+ WHERE auth.uid() IS NOT NULL
+ AND public.realty_current_role() IN ('agency_admin', 'agent')
+ AND p.agency_id = public.realty_current_agency_id()
+ AND p.status='published' AND p.publicly_visible=TRUE AND p.intent IN ('sale','rent') AND a.status='active'
  AND (target_id='' OR p.id=target_id)
  AND (listing_intent='' OR p.intent=listing_intent)
  AND (property_type='' OR p.type=property_type)
@@ -1106,8 +1112,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  ORDER BY p.created_at DESC,p.id
  LIMIT 12 OFFSET (least(greatest(page_number,1),10000)-1)*12;
 $$;
-REVOKE ALL ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) TO anon,authenticated;
+REVOKE ALL ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.realty_public_properties(TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER,INTEGER,TEXT) TO authenticated;
 
 -- Only published listing images and active agency logos are publicly readable.
 CREATE OR REPLACE FUNCTION public.realty_public_photo_allowed(photo_name TEXT)
@@ -1115,7 +1121,10 @@ RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
  SELECT EXISTS (
  SELECT 1 FROM public.uploads u JOIN public.properties p ON p.agency_id=u.agency_id
  JOIN public.agencies a ON a.id=p.agency_id
- WHERE u.name=photo_name AND p.status='published' AND a.status='active'
+ WHERE auth.uid() IS NOT NULL
+ AND public.realty_current_role() IN ('agency_admin', 'agent')
+ AND p.agency_id = public.realty_current_agency_id()
+ AND u.name=photo_name
  AND p.images::jsonb ? ('/media/'||photo_name)
  ) OR EXISTS (
  SELECT 1 FROM public.uploads u JOIN public.agencies a ON a.id=u.agency_id
@@ -1353,6 +1362,11 @@ REVOKE INSERT (lead_id, agency_id, doc_type, file_path, file_name, content_type,
 REVOKE SELECT, UPDATE ON public.loan_documents FROM authenticated;
 REVOKE UPDATE (verified, verified_by, verified_at) ON public.loan_documents FROM authenticated;
 
+DROP POLICY IF EXISTS loan_leads_delete_admin ON public.loan_leads;
+CREATE POLICY loan_leads_delete_admin ON public.loan_leads
+  FOR DELETE TO authenticated USING (public.realty_is_super_admin());
+GRANT DELETE ON TABLE public.loan_leads TO authenticated;
+
 NOTIFY pgrst, 'reload schema';
 
 -- Loan product switches are the source of truth for agency access. This keeps
@@ -1384,6 +1398,10 @@ NOTIFY pgrst, 'reload schema';
 -- workspace. RLS continues to enforce agency ownership and admin access.
 GRANT SELECT ON TABLE public.loan_leads, public.loan_lead_history TO authenticated;
 GRANT SELECT ON public.loan_leads_admin_v, public.loan_summary_by_agency_v TO authenticated;
+DROP POLICY IF EXISTS loan_leads_delete_admin ON public.loan_leads;
+CREATE POLICY loan_leads_delete_admin ON public.loan_leads
+  FOR DELETE TO authenticated USING (public.realty_is_super_admin());
+GRANT DELETE ON TABLE public.loan_leads TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

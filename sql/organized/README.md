@@ -17,6 +17,7 @@ Files are grouped by purpose into numbered subfolders for logical execution orde
 | `demo-data.sql` | SQLite | Demo agencies, properties, leads, and activity |
 | `demo-data.postgres.sql` | PostgreSQL / Supabase | Demo data for Supabase (run after schema.postgres.sql) |
 | `seed-demo-properties-babywaseem786.postgres.sql` | PostgreSQL / Supabase | Optional demo listings for agency_admin `babywaseem786@gmail.com` |
+| `seed-demo-whatsapp-rentals-babywaseem786.postgres.sql` | PostgreSQL / Supabase | Two published test rentals for that agency's WhatsApp drafts |
 
 ### `03-provisioning/` — Admin & Agency Provisioning
 | File | Database | Description |
@@ -58,11 +59,16 @@ All migration files must be applied sequentially by their filename prefix (YYYYM
 | 21 | `20261204_privacy_first_loan_intake.sql` | Agency-controlled applicant fields, Indian PIN lookup fields, and disabled loan-document uploads |
 | 22 | `20261205_sync_agency_loan_access.sql` | Synchronizes agency dashboard access with enabled loan types |
 | 23 | `20261206_restore_loan_lead_read_grants.sql` | Restores authenticated read grants required by the loan RLS policies |
+| 24 | `20261207_agency_private_property_catalog.sql` | Restricts listings and photos to the owning agency |
+| 25 | `20261208_admin_loan_crud.sql` | Allows platform-admin deletion of loan applications |
+| 26 | `20261209_whatsapp_rental_sharing.sql` | Rental fields, safe WhatsApp drafts, and test listings for two agencies |
+| 27 | `20261210_real_estate_guide_feature.sql` | Per-agency enable/disable switch for the real estate guide link |
+| 28 | `20261211_restore_agency_property_workspace_read.sql` | Restores authenticated reads for each approved agency's own property listings |
 
 ### `06-modules/` — Reusable Module Functions
 | File | Description |
 |------|-------------|
-| `01-public-catalog.sql` | Public property search function + photo access check + public service providers |
+| `01-public-catalog.sql` | Agency-scoped property search + photo access check + public service providers |
 | `02-public-enquiries.sql` | Public enquiry submission function |
 | `03-agency-map.sql` | Agency update timestamp trigger |
 
@@ -72,7 +78,7 @@ All migration files must be applied sequentially by their filename prefix (YYYYM
 2. `03-provisioning/provision-super-admin.postgres.sql`
 3. `03-provisioning/provision-demo-agency.postgres.sql`
 4. `02-seeds/demo-data.postgres.sql`
-5. `05-migrations/` — apply migration files in numeric order through the loan lead read grants migration
+5. `05-migrations/` — apply migration files in numeric order through the real estate guide feature migration
 6. `06-modules/` — apply all 3 module files
 7. `02-seeds/seed-demo-properties-babywaseem786.postgres.sql` (optional)
 

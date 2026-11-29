@@ -7,33 +7,15 @@ import { publicProperties,propertyImages } from "@/lib/public-properties";
 import { SubmitButton } from "@/components/dashboard/submit-button";
 import { submitPublicEnquiry } from "../enquiry-actions";
 import styles from "@/components/property-market.module.css";
+import { requireAgencyUser } from "@/lib/auth";
 
 export const dynamic="force-dynamic";
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  const property = (await publicProperties({ target_id: id }))[0];
-  if (!property) return { title: "Property unavailable", robots: { index: false, follow: false } };
-  const image = propertyImages(property.images)[0];
-  const title = `${property.title} | ${property.locality}, ${property.city}`;
-  const description = property.description.slice(0, 160);
-  return {
-    title,
-    description,
-    alternates: { canonical: `/properties/${property.id}` },
-    robots: { index: true, follow: true, "max-image-preview": "large" },
-    openGraph: {
-      title,
-      description,
-      url: `/properties/${property.id}`,
-      type: "article",
-      locale: "en_IN",
-      ...(image ? { images: [{ url: image, alt: `${property.title} in ${property.locality}`, width: 1600, height: 1000 }] } : {}),
-    },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
-  };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: "Agency property", robots: { index: false, follow: false } };
 }
 export default async function Detail({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{message?:string;sent?:string}>}) {
   const {id}=await params;
+  await requireAgencyUser(`/properties/${id}`);
   const query=await searchParams;
   const property=(await publicProperties({target_id:id}))[0];
   if(!property) notFound();

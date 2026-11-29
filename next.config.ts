@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  outputFileTracingIncludes: {
+    "/guide/*": ["./COMPONENT_REQUIREMENTS.md"],
+    "/sitemap.xml": ["./COMPONENT_REQUIREMENTS.md"],
+  },
   experimental: {
     agentFeedback: true,
     agentUpgrade: "security",

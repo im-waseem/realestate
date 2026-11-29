@@ -215,15 +215,15 @@ export function NewHomeLoanForm({
   const [address, setAddress] = useState("");
   const [pincodeMessage, setPincodeMessage] = useState("");
   const enabledFields = new Set(enabledFieldsByAgency[agencyId] || ["first_name", "middle_name", "mother_name", "father_name", "date_of_birth", "pincode", "applicant_address"]);
+  const pincodeEnabled = enabledFields.has("pincode");
   const enabledProducts = enabledProductsByAgency[agencyId] || [];
   const [pending, startTransition] = useTransition();
   const toast = useToast();
   const router = useRouter();
 
   useEffect(() => {
-    if (!enabledFields.has("pincode") || pincode.length !== 6) return;
+    if (!pincodeEnabled || pincode.length !== 6) return;
     let active = true;
-    setPincodeMessage("Looking up PIN code…");
     fetch(`/api/pincode/${pincode}`).then(async (response) => {
       const result = await response.json() as { city?: string; state?: string; error?: string };
       if (!response.ok) throw new Error(result.error || "PIN code lookup failed.");
@@ -235,7 +235,7 @@ export function NewHomeLoanForm({
       if (active) setPincodeMessage(error instanceof Error ? error.message : "PIN code lookup failed.");
     });
     return () => { active = false; };
-  }, [pincode, agencyId]);
+  }, [pincode, pincodeEnabled]);
 
   function submit(formData: FormData) {
     startTransition(async () => {
@@ -277,14 +277,14 @@ export function NewHomeLoanForm({
         <input type="hidden" name="customer_name" value="Applicant" />
         {enabledFields.has("first_name") && <label>First name<input name="first_name" defaultValue={sourceLead?.name.split(/\s+/)[0] || ""} maxLength={80} required /></label>}
         {enabledFields.has("middle_name") && <label>Middle name<input name="middle_name" maxLength={80} required /></label>}
-        {enabledFields.has("mother_name") && <label>Mother's name<input name="mother_name" maxLength={150} required /></label>}
-        {enabledFields.has("father_name") && <label>Father's name<input name="father_name" maxLength={150} required /></label>}
+        {enabledFields.has("mother_name") && <label>Mother&apos;s name<input name="mother_name" maxLength={150} required /></label>}
+        {enabledFields.has("father_name") && <label>Father&apos;s name<input name="father_name" maxLength={150} required /></label>}
         {enabledFields.has("date_of_birth") && <label>Date of birth<input name="date_of_birth" type="date" required /></label>}
         <label>Mobile number<input name="phone" type="tel" defaultValue={sourceLead?.phone || ""} maxLength={25} required /></label>
         <label>Email<input name="email" type="email" defaultValue={sourceLead?.email || ""} maxLength={254} required /></label>
         {enabledFields.has("pincode") && <label>PIN code<input name="pincode" value={pincode} inputMode="numeric" maxLength={6} onChange={(event) => setPincode(event.target.value.replace(/\D/g, "").slice(0, 6))} required /></label>}
         {enabledFields.has("applicant_address") && <label>Address<input name="applicant_address" value={address} onChange={(event) => setAddress(event.target.value)} maxLength={500} required /></label>}
-        {enabledFields.has("pincode") && <p className="muted" role="status">{pincodeMessage}</p>}
+        {enabledFields.has("pincode") && <p className="muted" role="status">{pincodeMessage || (pincode.length === 6 ? "Looking up PIN code…" : "")}</p>}
         <label>City / district<input name="city" value={city} onChange={(event) => setCity(event.target.value)} maxLength={100} required /></label>
         <label>Property (optional)
           <select name="property_id" value={propertyId} onChange={(event) => {

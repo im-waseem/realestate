@@ -67,6 +67,9 @@ export type Property = {
   intent: string;
   type: string;
   price: number;
+  security_deposit: number;
+  maintenance_fee: number;
+  available_from: string | null;
   beds: number;
   baths: number;
   area: number;

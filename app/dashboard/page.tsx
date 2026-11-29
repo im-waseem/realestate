@@ -25,13 +25,15 @@ import { DashboardTools } from "@/components/tools/dashboard-tools";
 import { HomeLoansBoard } from "@/components/dashboard/home-loans";
 import { LOAN_PRODUCT_IMAGES, type LoanProductType } from "@/lib/loan-products";
 import { AdminAnalyticsPanel } from "@/components/dashboard/admin-analytics";
+import { GuideWorkspace } from "@/components/guide/guide-workspace";
+import { getGuideArticles } from "@/lib/real-estate-guide";
 
 type Agency = {
   id: string;
   name: string;
   status: string;
   is_active: boolean;
-  features: { home_loans: boolean; loans: boolean; tools: boolean };
+  features: { home_loans: boolean; loans: boolean; tools: boolean; real_estate_guide: boolean };
   logo_url: string;
   contact_name: string;
   contact_email: string;
@@ -277,6 +279,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const toolsEnabled = hasAgencyFeature(user, "tools");
   const homeLoansEnabled = hasAgencyFeature(user, "home_loans");
   const loansEnabled = hasAgencyFeature(user, "loans");
+  const guideEnabled = hasAgencyFeature(user, "real_estate_guide");
+  const guideArticles = guideEnabled ? getGuideArticles() : [];
   const supabase = await createSupabaseServerClient();
   const parsedPage = Number(query.leadsPage);
   const requestedPage = Number.isSafeInteger(parsedPage) && parsedPage > 0 && parsedPage <= 1_000_000 ? parsedPage : 1;
@@ -455,9 +459,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     { label: "Overview", href: "#overview", icon: "overview" },
     ...(isSuperAdmin ? [{ label: "Agencies", href: "#agencies", icon: "agencies" }] : []),
     ...(isSuperAdmin ? [{ label: "Agency approvals", href: "/dashboard/admin/agencies", icon: "activity" }] : []),
+    ...(guideEnabled ? [{ label: "Real estate guide", href: "#guide", icon: "activity" }] : []),
     { label: "Properties", href: "#inventory", icon: "properties", count: isSuperAdmin ? pendingProperties : undefined },
     ...(!isSuperAdmin ? [{ label: "Enquiries", href: "#leads", icon: "leads", count: activeLeads }] : []),
-    ...(homeLoansEnabled ? [{ label: "Home loans", href: "#home-loans", icon: "loans" }] : []),
+    ...(homeLoansEnabled ? [{ label: isSuperAdmin ? "Agency Loan Details" : "Home loans", href: "#home-loans", icon: "loans" }] : []),
     ...(!isSuperAdmin && loansEnabled ? [{ label: "Loans", href: "/dashboard/loans", icon: "loans" }] : []),
     ...(isSuperAdmin ? [{ label: "Loans", href: "/dashboard/admin/loans", icon: "loans" }] : []),
     ...(isSuperAdmin ? [{ label: "Loan settings", href: "/dashboard/admin/loan-settings", icon: "settings" }] : []),
@@ -471,7 +476,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   ];
 
   return (
-    <WorkspaceShell theme={isSuperAdmin ? "platform" : "agency"} defaultView={isSuperAdmin ? "agencies" : "overview"} allowedViews={isSuperAdmin ? ["overview", "agencies", "inventory", "team", "loans", "analytics", ...(homeLoansEnabled ? ["home-loans"] : []), ...(toolsEnabled ? ["tools", "services"] : [])] : ["overview", "agency-details", "inventory", "leads", ...(homeLoansEnabled ? ["home-loans"] : []), ...(toolsEnabled ? ["tools", "services"] : []), "team"]}>
+    <WorkspaceShell theme={isSuperAdmin ? "platform" : "agency"} defaultView={isSuperAdmin ? "agencies" : "overview"} allowedViews={isSuperAdmin ? ["overview", "agencies", "inventory", "team", "loans", "analytics", "guide", ...(homeLoansEnabled ? ["home-loans"] : []), ...(toolsEnabled ? ["tools", "services"] : [])] : ["overview", "agency-details", "inventory", "leads", ...(guideEnabled ? ["guide"] : []), ...(homeLoansEnabled ? ["home-loans"] : []), ...(toolsEnabled ? ["tools", "services"] : []), "team"]}>
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/">
           <span className="dashboard-sidebar-brandmark">{isSuperAdmin ? "W" : agencyName?.trim().slice(0, 1).toUpperCase() || "W"}</span>
@@ -627,6 +632,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                         <h3>Feature access</h3>
                         <AgencyFeatureControl agency={agency} feature="home_loans" label="Home loans" />
                         <AgencyFeatureControl agency={agency} feature="tools" label="Tools (service providers)" />
+                        <AgencyFeatureControl agency={agency} feature="real_estate_guide" label="Real estate guide link" />
                       </section>
                     <section className="panel dashboard-agency-properties" aria-label={`${agency.name} properties`}>
                       <div className="workspace-card-heading"><div><p className="kicker">AGENCY INVENTORY</p><h3>{agency.name} properties</h3></div></div>
@@ -652,7 +658,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                         <EnquiriesTable
                           leads={agency.enquiries}
                           assignees={staff.filter((member) => member.agency_id === agency.id).map((member) => ({ id: member.id, name: member.name, agency_id: member.agency_id }))}
-                          properties={rawProperties.filter((property) => property.agency_id === agency.id).map((property) => ({ id: property.id, title: property.title, agency_id: property.agency_id }))}
+                          properties={rawProperties.filter((property) => property.agency_id === agency.id).map((property) => ({ id: property.id, agency_id: property.agency_id, status: property.status, title: property.title, intent: property.intent, price: property.price, beds: property.beds, area: property.area, locality: property.locality, city: property.city, security_deposit: property.security_deposit, maintenance_fee: property.maintenance_fee, available_from: property.available_from }))}
                           homeLoansEnabled={homeLoansEnabled}
                         />
                       ) : <p className="empty">This agency has no customer enquiries yet.</p>}
@@ -716,7 +722,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <button className="btn small">Apply filters</button>
           </form>
           {leads.length > 0 ? (
-            <EnquiriesTable leads={leads} assignees={staff.map((member) => ({ id: member.id, name: member.name, agency_id: member.agency_id }))} properties={rawProperties.map((property) => ({ id: property.id, title: property.title, agency_id: property.agency_id }))} homeLoansEnabled={homeLoansEnabled} />
+            <EnquiriesTable leads={leads} assignees={staff.map((member) => ({ id: member.id, name: member.name, agency_id: member.agency_id }))} properties={rawProperties.map((property) => ({ id: property.id, agency_id: property.agency_id, status: property.status, title: property.title, intent: property.intent, price: property.price, beds: property.beds, area: property.area, locality: property.locality, city: property.city, security_deposit: property.security_deposit, maintenance_fee: property.maintenance_fee, available_from: property.available_from }))} homeLoansEnabled={homeLoansEnabled} canShareRental />
           ) : (
             <div className="empty panel dashboard-empty-state">
               <span className="metric-icon"><SidebarIcon name="leads" /></span>
@@ -743,11 +749,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </WorkspaceSection>}
 
+        {guideEnabled && <WorkspaceSection id="guide" className="dashboard-section">
+          <div className="dashboard-section-heading">
+            <div><p className="kicker">KARNATAKA PROPERTY GUIDE</p><h2>Real estate guide</h2></div>
+            <p className="muted">Browse the guide without leaving your agency dashboard.</p>
+          </div>
+          <GuideWorkspace articles={guideArticles} />
+        </WorkspaceSection>}
+
         {homeLoansEnabled && <WorkspaceSection id="home-loans" className="dashboard-section">
           <div className="dashboard-section-heading">
             <div>
               <p className="kicker">FINANCING WORKSPACE</p>
-              <h2>Loans pipeline</h2>
+              <h2>{isSuperAdmin ? "Agency Loan Details" : "Loans pipeline"}</h2>
             </div>
             <p className="muted">{isSuperAdmin ? "Review and manage requests across every agency." : "Track each request and keep applications moving."}</p>
           </div>
