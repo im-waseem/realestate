@@ -170,6 +170,63 @@ Restores public QR agency lookup and enquiry submission for approved agencies,
 including projects that still have the legacy `active` status check. It also
 uses the current approval status when accepting new QR enquiries.
 
+34. `migrations/20261216_repair_agency_approval_permissions.sql`
+
+Restores the authenticated column privileges needed by main-admin agency
+approval, suspension, and RERA verification actions. Row access remains
+restricted by the existing agency RLS policy. Apply after the approval/RERA
+migration if the dashboard reports `permission denied for table agencies`.
+
+35. `migrations/20261217_scope_agency_directory.sql`
+
+Restricts authenticated agency users to reading their own agency record while
+preserving platform-wide reads for the main admin. It changes only the RLS
+policy and grants; no agency data is modified.
+
+36. `migrations/20261218_scope_dashboard_summary_to_agency.sql`
+
+Replaces the dashboard summary function with explicit agency-ID filters for
+inventory, enquiry, and team totals. Main admins retain platform-wide totals.
+
+37. `migrations/20261219_agency_business_cards.sql`
+
+Adds editable headline and tagline fields for the agency business card in
+profile settings.
+
+38. `migrations/20261220_agency_business_card_styles.sql`
+
+Adds agency-specific business card color and typography choices.
+
+39. `migrations/20261221_public_agency_listing_catalog.sql`
+
+Adds a public, paginated catalog that returns published listings for a single
+approved agency for sharing with clients.
+
+40. `migrations/20261222_public_agency_listing_visibility.sql`
+
+Restricts shared agency catalogs to published sale/rent listings approved for
+customer visibility and adds an admin control for approving or hiding them.
+
+41. `migrations/20261223_agency_catalog_filters.sql`
+
+Adds search, sale/rent, property-type, price, and bedroom filters to shared
+agency catalogs.
+
+42. `migrations/20261224_publish_listings_to_agency_catalog.sql`
+
+Makes published sale/rent listings appear automatically in the agency catalog.
+Draft and pending listings remain private until published.
+
+43. `migrations/20261225_public_agency_property_detail.sql`
+
+Adds editable property facts and PIN-code/nearby-place fields, plus the public
+agency property-detail projection. Exact addresses and owner contacts stay private.
+
+44. `migrations/20261226_agency_public_catalog_slug.sql`
+
+Adds stable, unique public catalog URLs for every agency and assigns slugs to
+existing and newly created agencies. Apply after the agency property-detail migration.
+
 The marketplace migration contains all three feature modules in one transaction.
 The service-provider migration adds an agency-owned directory for local trades.
 The walk-in enquiry migration makes manual lead email optional and adds source

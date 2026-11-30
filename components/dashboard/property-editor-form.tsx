@@ -2,10 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { saveProperty } from "@/app/actions";
 import { PhotoInput } from "@/components/photo-input";
+import { PropertyLocationMap } from "@/components/property-location-map";
 import { SubmitButton } from "@/components/dashboard/submit-button";
 import { useToast } from "@/components/dashboard/toaster";
 import { PROPERTY_TYPES, propertySchema, propertyStatusFromDatabase, type PropertyFormInput, type PropertyFormValues } from "@/lib/property-schema";
@@ -44,6 +45,7 @@ export function PropertyEditorForm({
     control,
     watch,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<PropertyFormInput, unknown, PropertyFormValues>({
     resolver: zodResolver(propertySchema),
@@ -59,6 +61,16 @@ export function PropertyEditorForm({
       available_from: property?.available_from ?? null,
       baths: property?.baths ?? 0,
       area: property?.area ?? 0,
+      carpet_area: property?.carpet_area ?? null,
+      super_built_up_area: property?.super_built_up_area ?? null,
+      balconies: property?.balconies ?? 0,
+      facing: (property?.facing as PropertyFormInput["facing"]) || "",
+      transaction_type: (property?.transaction_type as PropertyFormInput["transaction_type"]) || "",
+      possession_status: (property?.possession_status as PropertyFormInput["possession_status"]) || "",
+      road_width_ft: property?.road_width_ft ?? null,
+      negotiable: property?.negotiable ?? false,
+      postal_code: property?.postal_code || "",
+      nearby_places: JSON.stringify(property?.nearby_places || []),
       locality: property?.locality || "",
       city: property?.city || "",
       address: property?.address || "",
@@ -80,6 +92,50 @@ export function PropertyEditorForm({
     },
   });
   const listingIntent = watch("intent");
+  const postalCode = watch("postal_code");
+  const propertyLat = watch("lat");
+  const propertyLng = watch("lng");
+  const [locationStatus, setLocationStatus] = useState("");
+
+  useEffect(() => {
+    if (!/^\d{6}$/.test(postalCode || "")) return;
+    let active = true;
+    setValue("nearby_places", "[]", { shouldDirty: true });
+    setValue("lat", 0, { shouldDirty: true });
+    setValue("lng", 0, { shouldDirty: true });
+    setLocationStatus("Looking up PIN code and map location...");
+    fetch(`/api/pincode/${postalCode}`).then(async (response) => {
+      const result = await response.json() as { city?: string; locality?: string; state?: string; lat?: number | null; lng?: number | null; error?: string };
+      if (!response.ok) throw new Error(result.error || "PIN code lookup failed.");
+      if (!active) return;
+      if (result.city) setValue("city", result.city, { shouldDirty: true });
+      if (result.locality) setValue("locality", result.locality, { shouldDirty: true });
+      if (Number.isFinite(result.lat) && Number.isFinite(result.lng)) {
+        setValue("lat", result.lat as number, { shouldDirty: true });
+        setValue("lng", result.lng as number, { shouldDirty: true });
+      }
+      setLocationStatus(`${result.city || result.locality || postalCode}${result.state ? `, ${result.state}` : ""} · PIN location filled. Adjust the map coordinates for the exact property.`);
+    }).catch((error: unknown) => { if (active) setLocationStatus(error instanceof Error ? error.message : "PIN code lookup failed."); });
+    return () => { active = false; };
+  }, [postalCode, setValue, watch]);
+
+  useEffect(() => {
+    const lat = Number(propertyLat);
+    const lng = Number(propertyLng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return;
+    let active = true;
+    const controller = new AbortController();
+    setLocationStatus(current => current || "Finding nearby transit, parks, and services...");
+    fetch(`/api/property-nearby?lat=${lat}&lng=${lng}`, { signal: controller.signal }).then(async (response) => {
+      const result = await response.json() as { places?: unknown[]; error?: string };
+      if (!response.ok) throw new Error(result.error || "Nearby search is unavailable.");
+      if (!active) return;
+      const places = result.places || [];
+      setValue("nearby_places", JSON.stringify(places), { shouldDirty: true });
+      setLocationStatus(places.length ? `${places.length} nearby places found and ready to save.` : "No nearby places were found for this map location.");
+    }).catch((error: unknown) => { if (active && !(error instanceof DOMException && error.name === "AbortError")) { setValue("nearby_places", "[]", { shouldDirty: true }); setLocationStatus(error instanceof Error ? error.message : "Nearby search is unavailable."); } });
+    return () => { active = false; controller.abort(); };
+  }, [propertyLat, propertyLng, setValue]);
 
   async function submit(values: PropertyFormValues) {
     if (uploading) {
@@ -125,6 +181,7 @@ export function PropertyEditorForm({
           <label>Property type<select {...register("type")}>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select><FieldError>{errors.type?.message}</FieldError></label>
           <label>Looking to<select {...register("intent")}><option value="sale">Buy / sell</option><option value="rent">Rent</option><option value="lease">Lease</option></select></label>
           <label>Price (INR){" "}<input {...register("price")} type="number" min="1" max="1000000000000" step="any" /><FieldError>{errors.price?.message}</FieldError></label>
+          <label>Price flexibility<span className="property-featured-control"><input {...register("negotiable")} type="checkbox" /> Negotiable</span></label>
           <label>BHK<input {...register("beds")} type="number" min="0" max="50" /><FieldError>{errors.beds?.message}</FieldError></label>
           <label>Bathrooms<input {...register("baths")} type="number" min="0" max="50" /><FieldError>{errors.baths?.message}</FieldError></label>
           <label>Area (sqft)<input {...register("area")} type="number" min="1" max="100000000" step="any" /><FieldError>{errors.area?.message}</FieldError></label>
@@ -147,10 +204,14 @@ export function PropertyEditorForm({
         <div className="form-grid">
           <label>Locality<input {...register("locality")} maxLength={150} /><FieldError>{errors.locality?.message}</FieldError></label>
           <label>City<input {...register("city")} maxLength={100} /><FieldError>{errors.city?.message}</FieldError></label>
+          <label>PIN code<input {...register("postal_code", { setValueAs: (value) => String(value || "").replace(/\D/g, "").slice(0, 6) })} inputMode="numeric" maxLength={6} placeholder="6-digit PIN code" /><FieldError>{errors.postal_code?.message}</FieldError></label>
           <label>Exact address (private)<input {...register("address")} maxLength={500} /><FieldError>{errors.address?.message}</FieldError></label>
           <label>Latitude<input {...register("lat")} type="number" min="-90" max="90" step="any" /></label>
           <label>Longitude<input {...register("lng")} type="number" min="-180" max="180" step="any" /></label>
         </div>
+        <div className="property-editor-map"><PropertyLocationMap lat={Number(propertyLat) || null} lng={Number(propertyLng) || null} title="Property location" onSelect={(latitude, longitude) => { setValue("lat", latitude, { shouldDirty: true }); setValue("lng", longitude, { shouldDirty: true }); setLocationStatus("Map pin updated. Nearby places will refresh for this point."); }} /></div>
+        <p className="muted" role="status">{locationStatus || "Enter a PIN code to fill its locality and approximate map point. Nearby places will be found automatically."}</p>
+        <input type="hidden" {...register("nearby_places")} />
       </fieldset>
 
       <fieldset className="property-form-group">
@@ -158,8 +219,15 @@ export function PropertyEditorForm({
         <div className="form-grid">
           <label>Floor number<input {...register("floor_number")} type="number" min="0" max="200" /></label>
           <label>Total floors<input {...register("total_floors")} type="number" min="1" max="200" /></label>
+          <label>Carpet area (sqft)<input {...register("carpet_area")} type="number" min="1" step="any" placeholder="Optional" /></label>
+          <label>Super built-up area (sqft)<input {...register("super_built_up_area")} type="number" min="1" step="any" placeholder="Optional" /></label>
+          <label>Balconies<input {...register("balconies")} type="number" min="0" max="50" /></label>
           <label>Car parking spaces<input {...register("car_parking")} type="number" min="0" max="100" /></label>
           <label>Two-wheeler parking spaces<input {...register("two_wheeler_parking")} type="number" min="0" max="100" /></label>
+          <label>Facing<select {...register("facing")}><option value="">Not specified</option>{["North", "South", "East", "West", "North-East", "North-West", "South-East", "South-West"].map(value => <option key={value}>{value}</option>)}</select></label>
+          <label>Transaction<select {...register("transaction_type")}><option value="">Not specified</option><option value="resale">Resale</option><option value="new_booking">New booking</option><option value="auction">Auction</option></select></label>
+          <label>Possession<select {...register("possession_status")}><option value="">Not specified</option><option value="ready_to_move">Ready to move</option><option value="under_construction">Under construction</option><option value="within_3_months">Within 3 months</option><option value="within_6_months">Within 6 months</option><option value="within_1_year">Within 1 year</option></select></label>
+          <label>Road width (ft)<input {...register("road_width_ft")} type="number" min="1" max="1000" step="any" placeholder="Optional" /></label>
           <label>Furnishing<select {...register("furnishing")}>{furnishingOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label>Property age (years)<input {...register("age_years")} type="number" min="0" max="200" /></label>
         </div>

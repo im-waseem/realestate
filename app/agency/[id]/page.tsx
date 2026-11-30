@@ -1,28 +1,32 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { submitAgencyQrEnquiry } from "@/app/actions";
 import { AgencyQrUpdateForm } from "@/components/agency-qr-update-form";
+import { AgencyCatalogResults } from "@/components/agency-catalog-results";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { PublicProperty } from "@/lib/supabase/database.types";
+import { agencySlug } from "@/lib/agency-slug";
+import { publicAgencyByIdOrSlug } from "@/lib/public-agency";
 
 export const dynamic = "force-dynamic";
+const publicPropertyTypes = ["Apartment", "Villa", "Independent house", "Builder floor", "Penthouse", "Studio", "Plot", "Farm house", "Office", "Shop", "Showroom", "Warehouse"];
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("realty_public_agency", { target_agency_id: id });
-  const agency = data?.[0];
-  const title = agency ? `${agency.name} | Agency enquiries` : "Agency enquiry";
-  const description = agency ? `Contact ${agency.name} for property enquiries with Waseem Realty.` : "Contact a local Waseem Realty agency.";
+  const agency = await publicAgencyByIdOrSlug(id);
+  const title = agency ? `${agency.name} | Property listings` : "Agency property listings";
+  const description = agency ? `Browse current properties from ${agency.name}, view listing details, and contact the agency directly.` : "Browse local properties and contact a Waseem Realty agency.";
   return {
     title,
     description,
     ...(agency
       ? {
-          alternates: { canonical: `/agency/${agency.id}` },
+          alternates: { canonical: `/${agency.public_catalog_slug || agencySlug(agency.name)}` },
           robots: { index: true, follow: true },
-          openGraph: { title, description, url: `/agency/${agency.id}`, type: "website", ...(agency.logo_url ? { images: [{ url: agency.logo_url, alt: `${agency.name} logo`, width: 512, height: 512 }] } : {}) },
+          openGraph: { title, description, url: `/${agency.public_catalog_slug || agencySlug(agency.name)}`, type: "website", ...(agency.logo_url ? { images: [{ url: agency.logo_url, alt: `${agency.name} logo`, width: 512, height: 512 }] } : {}) },
           twitter: { card: agency.logo_url ? "summary" : "summary", title, description, ...(agency.logo_url ? { images: [agency.logo_url] } : {}) },
         }
       : { robots: { index: false, follow: false } }),
@@ -31,23 +35,41 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function AgencyQrPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ sent?: string; message?: string }>;
+  searchParams: Promise<{ sent?: string; message?: string; page?: string; q?: string; intent?: string; type?: string; min?: string; max?: string; beds?: string }>;
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
+  const page = Math.max(1, Math.min(1000, Number.parseInt(query.page || "1", 10) || 1));
+  const searchText = (query.q || "").trim().slice(0, 100);
+  const intent = query.intent === "sale" || query.intent === "rent" ? query.intent : "";
+  const propertyType = publicPropertyTypes.includes(query.type || "") ? query.type! : "";
+  const numberFilter = (value: string | undefined, fallback: number) => value && Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : fallback;
+  const minimumPrice = numberFilter(query.min, 0);
+  const maximumPrice = Math.max(minimumPrice, numberFilter(query.max, 1_000_000_000_000));
+  const minimumBeds = Math.min(50, Math.floor(numberFilter(query.beds, 0)));
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("realty_public_agency", { target_agency_id: id });
-  let agency = !error ? data?.[0] : undefined;
-  // Keep a valid QR page available when an older Supabase project still has
-  // the legacy RPC status check (`active`) after agencies moved to `approved`.
-  if (!agency) {
-    const admin = createSupabaseAdminClient();
-    const { data: approvedAgency } = await admin.from("agencies")
-      .select("id,name,phone,whatsapp,logo_url,address,lat,lng")
-      .eq("id", id)
-      .in("status", ["approved", "active"])
-      .maybeSingle();
-    agency = approvedAgency || undefined;
+  const agency = await publicAgencyByIdOrSlug(id);
+  const publicSlug = agency ? agency.public_catalog_slug || agencySlug(agency.name) : id;
+  const fontFamily = agency?.card_font === "elegant" ? "Georgia,serif" : agency?.card_font === "classic" ? "'Trebuchet MS',sans-serif" : "Arial,sans-serif";
+  const agencyThemeStyle = { "--agency-brand": agency?.card_color || "#173b30", "--agency-accent": agency?.card_accent || "#b8d9bd", "--agency-font": fontFamily, fontFamily } as CSSProperties;
+  let listings: PublicProperty[] = [];
+  let listingCount = 0;
+  let saleCount = 0;
+  let rentCount = 0;
+  let catalogLoadFailed = false;
+  if (agency) {
+    const baseArgs = { target_agency_id: agency.id, page_number: 1, search_text: searchText, property_type: propertyType, minimum_price: minimumPrice, maximum_price: maximumPrice, minimum_beds: minimumBeds };
+    const [catalogResult, saleResult, rentResult] = await Promise.all([
+      supabase.rpc("realty_public_agency_properties", { ...baseArgs, target_agency_id: agency.id, page_number: page, listing_intent: intent }),
+      supabase.rpc("realty_public_agency_properties", { ...baseArgs, listing_intent: "sale" }),
+      supabase.rpc("realty_public_agency_properties", { ...baseArgs, listing_intent: "rent" }),
+    ]);
+    catalogLoadFailed = Boolean(catalogResult.error || saleResult.error || rentResult.error);
+    listings = (catalogResult.data || []) as PublicProperty[];
+    listingCount = Number(listings[0]?.total_count || 0);
+    saleCount = Number(saleResult.data?.[0]?.total_count || 0);
+    rentCount = Number(rentResult.data?.[0]?.total_count || 0);
   }
+  const pageCount = Math.ceil(listingCount / 12);
   let qrEditsEnabled = false;
   if (agency) {
     try {
@@ -58,18 +80,53 @@ export default async function AgencyQrPage({ params, searchParams }: {
       qrEditsEnabled = false;
     }
   }
+  function catalogHref(changes: Record<string, string>) {
+    const params = new URLSearchParams();
+    for (const key of ["q", "intent", "type", "min", "max", "beds"] as const) {
+      const value = changes[key] ?? query[key] ?? "";
+      if (value) params.set(key, value);
+    }
+    if (changes.page) params.set("page", changes.page);
+    return `/${encodeURIComponent(publicSlug)}${params.size ? `?${params.toString()}` : ""}#agency-listings-title`;
+  }
 
   return (
     <main className="agency-qr-page">
       <header className="agency-qr-header"><Link href="/" className="agency-qr-brand">Waseem Realty</Link><span>Agency enquiry</span></header>
       {agency ? (
-        <div className="agency-qr-content">
+        <div className="agency-qr-content" style={agencyThemeStyle}>
           <section className="agency-qr-intro">
-            <p className="kicker">YOU FOUND YOUR LOCAL AGENCY</p>
+            <p className="kicker">YOUR LOCAL PROPERTY COLLECTION</p>
             <h1>Let’s find the right <em>place.</em></h1>
-            <p>Send your requirements to {agency.name}. Their team can follow up with you directly.</p>
+            <p>Browse {agency.name}&apos;s current listings, compare the details, and contact the agency directly when you find a fit.</p>
           </section>
-          <section className="panel agency-qr-details">
+          <section className="agency-qr-listings" aria-labelledby="agency-listings-title">
+            <div className="agency-qr-listings-heading"><div><p className="kicker">{agency.name.toUpperCase()} LISTINGS</p><h2 id="agency-listings-title">Properties</h2></div><span>{listingCount} customer-visible {listingCount === 1 ? "property" : "properties"}</span></div>
+            <nav className="agency-catalog-intents" aria-label="Filter listings by intent">
+              <Link className={!intent ? "active" : ""} href={catalogHref({ intent: "", page: "" })}>All ({saleCount + rentCount})</Link>
+              <Link className={intent === "sale" ? "active" : ""} href={catalogHref({ intent: "sale", page: "" })}>For Sale ({saleCount})</Link>
+              <Link className={intent === "rent" ? "active" : ""} href={catalogHref({ intent: "rent", page: "" })}>For Rent ({rentCount})</Link>
+            </nav>
+            <form className="agency-catalog-filters" action={`/${encodeURIComponent(publicSlug)}`}>
+              <label className="agency-catalog-search"><span aria-hidden="true">⌕</span><input type="search" name="q" defaultValue={searchText} maxLength={100} placeholder="Search properties by title or location..." /></label>
+              <details className="agency-catalog-filter-menu"><summary>☷ Filters</summary><div className="agency-catalog-filter-fields">
+                <label>Property type<select name="type" defaultValue={propertyType}><option value="">All types</option>{publicPropertyTypes.map(type => <option key={type}>{type}</option>)}</select></label>
+                <label>Minimum price<input type="number" name="min" min="0" defaultValue={query.min || ""} placeholder="No minimum" /></label>
+                <label>Maximum price<input type="number" name="max" min="0" defaultValue={query.max || ""} placeholder="No maximum" /></label>
+                <label>Bedrooms<select name="beds" defaultValue={String(minimumBeds)}><option value="0">Any</option>{[1,2,3,4,5].map(value => <option key={value}>{value}</option>)}</select></label>
+                <button className="btn small" type="submit">Apply filters</button>
+                <Link href={`/${encodeURIComponent(publicSlug)}#agency-listings-title`}>Clear</Link>
+              </div></details>
+              <input type="hidden" name="intent" value={intent} />
+              <button className="agency-catalog-search-submit" type="submit" aria-label="Search listings">Search</button>
+            </form>
+            <nav className="agency-catalog-types" aria-label="Filter listings by type">
+              {["", "Apartment", "Villa", "Plot", "Office", "Shop"].map(type => <Link key={type || "all"} className={propertyType === type ? "active" : ""} href={catalogHref({ type, page: "" })}>{type || "All"}</Link>)}
+            </nav>
+            <p className="agency-catalog-results-count">Showing {listingCount ? (page - 1) * 12 + 1 : 0}–{Math.min(page * 12, listingCount)} of {listingCount} customer-visible listings</p>
+            <AgencyCatalogResults properties={listings} agencySlug={publicSlug} theme={{ color: agency.card_color || "#173b30", accent: agency.card_accent || "#b8d9bd", font: agency.card_font || "modern" }} emptyMessage={catalogLoadFailed ? "The property catalog could not load. Please contact the agency or try again later." : "Try clearing filters, or check back when the agency publishes more customer-visible listings."} />
+            {pageCount > 1 && <nav className="agency-qr-pagination" aria-label="Listing pages">{page > 1 && <Link href={catalogHref({ page: String(page - 1) })}>← Previous</Link>}<span>Page {page} of {pageCount}</span>{page < pageCount && <Link href={catalogHref({ page: String(page + 1) })}>Next →</Link>}</nav>}
+          </section>          <section className="panel agency-qr-details">
             <p className="kicker">AGENCY DETAILS</p>
             {agency.logo_url && <Image className="agency-public-logo" src={agency.logo_url} alt={`${agency.name} logo`} width={96} height={96} unoptimized />}
             <h2>{agency.name}</h2>

@@ -3,6 +3,7 @@ import type { AgencyFeatures } from "@/lib/features";
 export type Agency = {
   id: string;
   name: string;
+  public_catalog_slug?: string;
   status: string;
   is_active: boolean;
   features?: AgencyFeatures;
@@ -29,6 +30,11 @@ export type Agency = {
   service_areas: string;
   working_hours: string;
   description: string;
+  card_title: string;
+  card_tagline: string;
+  card_color: string;
+  card_accent: string;
+  card_font: string;
   lat: number | null;
   lng: number | null;
   user_count: number;
@@ -73,6 +79,16 @@ export type Property = {
   beds: number;
   baths: number;
   area: number;
+  carpet_area: number | null;
+  super_built_up_area: number | null;
+  balconies: number;
+  facing: string;
+  transaction_type: string;
+  possession_status: string;
+  road_width_ft: number | null;
+  negotiable: boolean;
+  postal_code: string;
+  nearby_places: NearbyPlace[];
   locality: string;
   city: string;
   address: string;
@@ -86,6 +102,9 @@ export type Property = {
   images: string;
   featured: boolean;
   status: string;
+  publicly_visible: boolean;
+  publicly_visible_by: string | null;
+  publicly_visible_at: string | null;
   floor_number: number;
   total_floors: number | null;
   car_parking: number;
@@ -94,6 +113,9 @@ export type Property = {
   age_years: number | null;
   created_at?: string;
 };
+
+export type NearbyPlaceCategory = "railway" | "metro" | "bus" | "park" | "school" | "hospital" | "market";
+export type NearbyPlace = { name: string; category: NearbyPlaceCategory; distance_m: number };
 
 export type Lead = {
   id: string;

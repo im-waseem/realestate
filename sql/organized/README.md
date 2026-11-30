@@ -68,6 +68,17 @@ All migration files must be applied sequentially by their filename prefix (YYYYM
 | 30 | `20261213_restore_upload_metadata_rls.sql` | Restores agency-scoped upload metadata RLS using the app's approved-agency status |
 | 31 | `20261214_agency_qr_client_edits.sql` | Adds agency-configured QR enquiry edit windows and hashed six-digit access codes |
 | 32 | `20261215_restore_approved_agency_qr.sql` | Restores QR lookup and enquiry submission for approved agencies |
+| 33 | `20261216_repair_agency_approval_permissions.sql` | Restores main-admin agency approval and RERA update privileges |
+| 34 | `20261217_scope_agency_directory.sql` | Limits agency-directory reads to the signed-in agency; main admin retains all |
+| 35 | `20261218_scope_dashboard_summary_to_agency.sql` | Explicitly scopes dashboard inventory, enquiry, and team totals |
+| 36 | `20261219_agency_business_cards.sql` | Adds editable agency business card headline and tagline |
+| 37 | `20261220_agency_business_card_styles.sql` | Adds agency-specific business card colors and font styles |
+| 38 | `20261221_public_agency_listing_catalog.sql` | Adds a public paginated listing catalog for one approved agency |
+| 39 | `20261222_public_agency_listing_visibility.sql` | Restricts catalogs to approved public listings |
+| 40 | `20261223_agency_catalog_filters.sql` | Adds search and property filters to shared agency catalogs |
+| 41 | `20261224_publish_listings_to_agency_catalog.sql` | Automatically shows published sale/rent listings in public agency catalogs |
+| 42 | `20261225_public_agency_property_detail.sql` | Adds editable property-detail fields and secure public agency detail pages |
+| 43 | `20261226_agency_public_catalog_slug.sql` | Adds stable shareable catalog URLs for all agencies |
 
 ### `06-modules/` — Reusable Module Functions
 | File | Description |
@@ -82,7 +93,7 @@ All migration files must be applied sequentially by their filename prefix (YYYYM
 2. `03-provisioning/provision-super-admin.postgres.sql`
 3. `03-provisioning/provision-demo-agency.postgres.sql`
 4. `02-seeds/demo-data.postgres.sql`
-5. `05-migrations/` — apply migration files in numeric order through `20261215_restore_approved_agency_qr.sql`
+5. `05-migrations/` — apply migration files in numeric order through `20261226_agency_public_catalog_slug.sql`
 6. `06-modules/` — apply all 3 module files
 7. `02-seeds/seed-demo-properties-babywaseem786.postgres.sql` (optional)
 

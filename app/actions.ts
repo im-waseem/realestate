@@ -733,11 +733,20 @@ export async function saveProperty(form: FormData) {
       security_deposit: input.security_deposit, maintenance_fee: input.maintenance_fee,
       available_from: input.available_from,
       beds: input.beds, baths: input.baths, area: input.area, locality: input.locality,
+      carpet_area: input.carpet_area, super_built_up_area: input.super_built_up_area,
+      balconies: input.balconies, facing: input.facing, transaction_type: input.transaction_type,
+      possession_status: input.possession_status, road_width_ft: input.road_width_ft,
+      negotiable: input.negotiable,
+      postal_code: input.postal_code, nearby_places: JSON.parse(input.nearby_places),
       city: input.city, address: input.address, owner_name: input.owner_name,
       owner_phone: input.owner_phone, owner_email: input.owner_email, lat: input.lat, lng: input.lng,
       description: input.description, amenities: input.amenities,
       images: JSON.stringify(input.images.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)),
-      status: propertyStatusToDatabase(input.status), featured: input.featured,
+      status: propertyStatusToDatabase(input.status),
+      publicly_visible: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent"].includes(input.intent),
+      publicly_visible_by: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent"].includes(input.intent) ? user.id : null,
+      publicly_visible_at: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent"].includes(input.intent) ? new Date().toISOString() : null,
+      featured: input.featured,
       floor_number: input.floor_number, total_floors: input.total_floors,
       car_parking: input.car_parking, two_wheeler_parking: input.two_wheeler_parking,
       furnishing: input.furnishing, age_years: input.age_years,
@@ -785,7 +794,12 @@ export async function propertyStatus(form: FormData) {
     if (!property || (user.role !== "super_admin" && property.agency_id !== user.agency_id)) throw new Error("Property not found.");
     const statusValue = choice(form, "status", ["draft", "active", "sold", "rented"] as const);
     const status = propertyStatusToDatabase(statusValue);
-    const { data, error } = await supabase.from("properties").update({ status }).eq("id", id).select("id").maybeSingle();
+    const { data, error } = await supabase.from("properties").update({
+      status,
+      publicly_visible: status === "published",
+      publicly_visible_by: status === "published" ? user.id : null,
+      publicly_visible_at: status === "published" ? new Date().toISOString() : null,
+    }).eq("id", id).select("id").maybeSingle();
     throwIfError(error);
     if (!data) throw new Error("Property not found.");
     await recordActivity(property.agency_id, user.name, `${property.title}: ${status}`);
@@ -796,6 +810,56 @@ export async function propertyStatus(form: FormData) {
   revalidatePath("/dashboard");
   revalidatePath("/");
   return { ok: true, message: "Property status updated." };
+}
+
+export async function setPropertyPublicVisibility(propertyId: string, approved: boolean) {
+  const user = await requireUser();
+  if (user.role !== "super_admin") return { ok: false, message: "Only the main admin can approve customer-visible listings." };
+  try {
+    const id = propertyId.trim();
+    if (!id || id.length > 100 || typeof approved !== "boolean") throw new Error("Invalid property visibility request.");
+    const supabase = await createSupabaseServerClient();
+    const { data: property, error: propertyError } = await supabase.from("properties").select("id,agency_id,title,status").eq("id", id).maybeSingle();
+    throwIfError(propertyError);
+    if (!property) throw new Error("Property not found.");
+    if (approved && property.status !== "published") throw new Error("Publish the listing before making it visible to customers.");
+    const { error } = await supabase.rpc("realty_approve_property_visibility", { target_property_id: id, approved });
+    throwIfError(error);
+    await recordActivity(property.agency_id, user.name, `${approved ? "Approved" : "Removed"} customer visibility for ${property.title}`);
+    revalidatePath("/dashboard");
+    revalidatePath("/");
+    revalidatePath(`/agency/${encodeURIComponent(property.agency_id)}`);
+    return { ok: true, message: approved ? "Listing is now visible to customers." : "Listing hidden from customers." };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Unable to update listing visibility." };
+  }
+}
+
+export async function setAgencyPublishedListingsVisible(agencyId: string) {
+  const user = await requireUser();
+  if (user.role !== "super_admin") return { ok: false, count: 0, message: "Only the main admin can approve customer-visible listings." };
+  try {
+    const id = agencyId.trim();
+    if (!id || id.length > 100) throw new Error("Invalid agency.");
+    const admin = createSupabaseAdminClient();
+    const { data: agency, error: agencyError } = await admin.from("agencies").select("id,name").eq("id", id).maybeSingle();
+    throwIfError(agencyError);
+    if (!agency) throw new Error("Agency not found.");
+    const { data: updated, error } = await admin.from("properties").update({
+      publicly_visible: true,
+      publicly_visible_by: user.id,
+      publicly_visible_at: new Date().toISOString(),
+    }).eq("agency_id", id).eq("status", "published").in("intent", ["sale", "rent"]).eq("publicly_visible", false).select("id");
+    throwIfError(error);
+    const count = updated?.length || 0;
+    if (count) await recordActivity(id, user.name, `Approved ${count} published ${count === 1 ? "listing" : "listings"} for customer visibility`);
+    revalidatePath("/dashboard");
+    revalidatePath("/");
+    revalidatePath(`/agency/${encodeURIComponent(id)}`);
+    return { ok: true, count, message: count ? `${count} published sale/rent ${count === 1 ? "listing is" : "listings are"} now visible to customers.` : "There are no hidden published sale/rent listings to approve." };
+  } catch (error) {
+    return { ok: false, count: 0, message: error instanceof Error ? error.message : "Unable to approve agency listings." };
+  }
 }
 
 export async function deleteProperty(form: FormData) {
@@ -858,6 +922,12 @@ export async function updateAgencyProfile(form: FormData) {
     const serviceAreas = optionalField(form, "service_areas", 1000);
     const workingHours = optionalField(form, "working_hours", 300);
     const description = optionalField(form, "description", 2000);
+    const cardTitle = optionalField(form, "card_title", 80);
+    const cardTagline = optionalField(form, "card_tagline", 160);
+    const cardColor = optionalField(form, "card_color", 7) || "#173b30";
+    const cardAccent = optionalField(form, "card_accent", 7) || "#b8d9bd";
+    const cardFont = choice(form, "card_font", ["modern", "elegant", "classic"] as const);
+    if (!/^#[0-9a-fA-F]{6}$/.test(cardColor) || !/^#[0-9a-fA-F]{6}$/.test(cardAccent)) throw new Error("Choose valid business card colors.");
     const logoUrl = optionalField(form, "logo_url", 1000);
     if (logoUrl && !/^\/media\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(logoUrl)) {
       let parsedLogo: URL;
@@ -885,6 +955,11 @@ export async function updateAgencyProfile(form: FormData) {
       service_areas: serviceAreas,
       working_hours: workingHours,
       description,
+      card_title: cardTitle,
+      card_tagline: cardTagline,
+      card_color: cardColor.toLowerCase(),
+      card_accent: cardAccent.toLowerCase(),
+      card_font: cardFont,
       logo_url: logoUrl,
       lat,
       lng,

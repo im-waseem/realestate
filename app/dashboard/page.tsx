@@ -19,6 +19,7 @@ import { Notice } from "@/components/platform";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { EnquiriesTable } from "@/components/dashboard/enquiries-table";
 import { AgencyLeadQr } from "@/components/dashboard/agency-lead-qr";
+import { AgencyCatalogLink } from "@/components/dashboard/agency-catalog-link";
 import { AgencyQrSecuritySettings } from "@/components/dashboard/agency-qr-security-settings";
 import enquiryStyles from "@/components/dashboard/enquiry-item.module.css";
 import { hasAgencyFeature, type AgencyFeature } from "@/lib/features";
@@ -32,6 +33,7 @@ import { getGuideArticles } from "@/lib/real-estate-guide";
 type Agency = {
   id: string;
   name: string;
+  public_catalog_slug: string;
   status: string;
   is_active: boolean;
   features: { home_loans: boolean; loans: boolean; tools: boolean; real_estate_guide: boolean };
@@ -175,7 +177,7 @@ function AgencyDetails({
     : undefined;
 
   return (
-    <div className="agency-details-card">
+    <div className={`agency-details-card${editable ? " is-editable" : ""}`}>
       <div className="agency-details-copy">
         {agency.logo_url && <Image className="agency-logo-preview" src={agency.logo_url} alt={`${agency.name} logo`} width={72} height={72} unoptimized />}
         <h3>{agency.name}</h3>
@@ -301,19 +303,32 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       .select("*", { count: "exact" })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
+      if (!isSuperAdmin) leadsQuery = leadsQuery.eq("agency_id", user.agency_id || "");
       if (enquiryStatus) leadsQuery = leadsQuery.eq("status", enquiryStatus);
       if (enquirySearch) leadsQuery = leadsQuery.ilike("name", `%${enquirySearch}%`);
       if (assignedTo) leadsQuery = leadsQuery.eq("assigned_to", assignedTo);
       if (propertyId) leadsQuery = leadsQuery.eq("property_id", propertyId);
       return leadsQuery.range((requestedPage - 1) * ENQUIRIES_PER_PAGE, requestedPage * ENQUIRIES_PER_PAGE - 1);
     })(),
-    supabase.from("leads").select("id", { count: "exact", head: true }),
+    (() => {
+      const countQuery = supabase.from("leads").select("id", { count: "exact", head: true });
+      return isSuperAdmin ? countQuery : countQuery.eq("agency_id", user.agency_id || "");
+    })(),
     supabase.rpc("realty_dashboard_summary", {}),
-    supabase.from("profiles").select("id,name,email,role,agency_id,is_active").neq("role", "super_admin").order("name"),
-    supabase.from("leads").select("id", { count: "exact", head: true }).gte("created_at", sevenDaysAgo),
+    (() => {
+      const staffQuery = supabase.from("profiles").select("id,name,email,role,agency_id,is_active").neq("role", "super_admin").order("name");
+      return isSuperAdmin ? staffQuery : staffQuery.eq("agency_id", user.agency_id || "");
+    })(),
+    (() => {
+      const recentQuery = supabase.from("leads").select("id", { count: "exact", head: true }).gte("created_at", sevenDaysAgo);
+      return isSuperAdmin ? recentQuery : recentQuery.eq("agency_id", user.agency_id || "");
+    })(),
   ]);
   const serviceProviderResult = toolsEnabled
-    ? await supabase.from("service_providers").select("*").order("category").order("name")
+    ? await (() => {
+        const providersQuery = supabase.from("service_providers").select("*").order("category").order("name");
+        return isSuperAdmin ? providersQuery : providersQuery.eq("agency_id", user.agency_id || "");
+      })()
     : null;
   const rawProperties = supabaseData(propertyResult.data, propertyResult.error, "Unable to load properties");
   const rawLeads = supabaseData(leadResult.data, leadResult.error, "Unable to load enquiries");
@@ -431,7 +446,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       ]
     : [{ id: user.agency_id || "", name: agencyDetails?.name || "Your agency", providers: serviceProviders }];
   const loanLeadResult = homeLoansEnabled
-    ? await supabase.from("loan_leads").select("*").order("created_at", { ascending: false })
+    ? await (() => {
+        const loanQuery = supabase.from("loan_leads").select("*").order("created_at", { ascending: false });
+        return isSuperAdmin ? loanQuery : loanQuery.eq("agency_id", user.agency_id || "");
+      })()
     : null;
   const loanLeads = loanLeadResult
     ? supabaseData(loanLeadResult.data, loanLeadResult.error, "Unable to load home-loan leads") as LoanLead[]
@@ -580,7 +598,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             })}
           </article>
         </div>
-        {!isSuperAdmin && agencyDetails && <AgencyLeadQr agencyId={agencyDetails.id} agencyName={agencyDetails.name} />}
+        {!isSuperAdmin && agencyDetails && <AgencyLeadQr agencyId={agencyDetails.id} agencyName={agencyDetails.name} publicSlug={agencyDetails.public_catalog_slug} />}
         <article className="panel workspace-get-started"><div><p className="kicker">{isSuperAdmin ? "BUILT FOR YOUR PLATFORM" : "MAKE YOUR NEXT MOVE"}</p><h2>{isSuperAdmin ? "Every workspace. One clear view." : "More time for clients. Less time searching."}</h2><p className="muted">{isSuperAdmin ? "Use the navigation to manage agencies, properties, customer enquiries and account access separately." : "Add a listing, record a customer enquiry, or update your business profile. Each task has its own space."}</p></div><div><Link className="btn" href="/dashboard/properties/new">+ Create listing</Link><Link className="btn workspace-secondary" href="/dashboard/leads/new">+ Add enquiry</Link></div></article>
         </WorkspaceSection>
 
@@ -629,6 +647,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               <SearchableCollection label="Find an agency" items={agencies.map((agency) => ({ id: agency.id, search: `${agency.name} ${agency.phone} ${agency.status}`, content: (
                 <details className="agency-row workspace-agency" key={agency.id} open={isSuperAdmin && query.openAgency === agency.id}><summary><span className="workspace-agency-avatar">{agency.name.slice(0, 1).toUpperCase()}</span><span><strong>{agency.name}</strong><small>{agency.user_count} people · {agency.property_count} properties · {agency.lead_count} enquiries ({agency.open_lead_count} open, {agency.closed_lead_count} closed, {agency.lost_lead_count} lost) · {agencyLoanProducts.filter((item) => item.agency_id === agency.id && item.enabled).length} loan types enabled</small></span><span className={`badge ${agency.status}`}>{agency.status}</span><span className="workspace-expand">Manage ↗</span></summary>
                   <div className="dashboard-agency-detail">
+                    <AgencyCatalogLink agencyId={agency.id} agencyName={agency.name} status={agency.status} />
                     <AgencyDetails agency={agency} editable superAdmin primaryContact={agencyAdminsById.get(agency.id)} />
                       <section className="panel agency-feature-controls" aria-label={`${agency.name} feature access`}>
                         <h3>Feature access</h3>
@@ -638,7 +657,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                       </section>
                     <section className="panel dashboard-agency-properties" aria-label={`${agency.name} properties`}>
                       <div className="workspace-card-heading"><div><p className="kicker">AGENCY INVENTORY</p><h3>{agency.name} properties</h3></div></div>
-                      <AgencyPropertyList properties={rawProperties.filter((property) => property.agency_id === agency.id).slice(0, 8)} />
+                      <AgencyPropertyList properties={rawProperties.filter((property) => property.agency_id === agency.id)} />
                     </section>
                     <section className="panel dashboard-agency-properties" aria-label={`${agency.name} service providers`}>
                       <div className="workspace-card-heading"><div><p className="kicker">SERVICE DIRECTORY</p><h3>{agency.name} service providers</h3></div></div>

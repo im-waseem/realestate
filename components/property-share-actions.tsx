@@ -65,7 +65,7 @@ function detailsText(property: ShareableProperty, origin = "") {
   const lat = property.map_lat ?? property.lat;
   const lng = property.map_lng ?? property.lng;
   if (lat !== null && lat !== undefined && lng !== null && lng !== undefined) {
-    details.push(`Map: https://maps.google.com/?q=${lat},${lng}`);
+    details.push(`Map: https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`);
   }
 
   if (property.images) {

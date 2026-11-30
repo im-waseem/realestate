@@ -14,6 +14,17 @@ const imageUrlIsAllowed = (value: string) => {
   try { return new URL(value).protocol === "https:"; } catch { return false; }
 };
 
+const nearbyPlacesAreValid = (value: string) => {
+  try {
+    const places = JSON.parse(value) as unknown;
+    return Array.isArray(places) && places.length <= 50 && places.every((place) =>
+      place && typeof place.name === "string" && place.name.length <= 180 &&
+      ["railway", "metro", "bus", "park", "school", "hospital", "market"].includes(place.category) &&
+      Number.isInteger(place.distance_m) && place.distance_m >= 0 && place.distance_m <= 50000,
+    );
+  } catch { return false; }
+};
+
 export const propertySchema = z.object({
   title: z.string().trim().min(2, "Title must be at least 2 characters.").max(150),
   description: z.string().trim().min(1, "Add a property description.").max(5000),
@@ -27,6 +38,16 @@ export const propertySchema = z.object({
     z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable()),
   baths: z.coerce.number().int().min(0).max(50),
   area: z.coerce.number().min(1).max(1e8),
+  carpet_area: optionalNumber(1, 1e8),
+  super_built_up_area: optionalNumber(1, 1e8),
+  balconies: z.coerce.number().int().min(0).max(50),
+  facing: z.enum(["", "North", "South", "East", "West", "North-East", "North-West", "South-East", "South-West"]),
+  transaction_type: z.enum(["", "resale", "new_booking", "auction"]),
+  possession_status: z.enum(["", "ready_to_move", "under_construction", "within_3_months", "within_6_months", "within_1_year"]),
+  road_width_ft: optionalNumber(1, 1000),
+  negotiable: z.preprocess((value) => value === true || value === "on", z.boolean()),
+  postal_code: z.string().trim().regex(/^$|^[1-9][0-9]{5}$/, "Enter a valid 6-digit Indian PIN code."),
+  nearby_places: z.string().max(30000).refine(nearbyPlacesAreValid, "Nearby places data is invalid. Please look up the PIN code again."),
   locality: z.string().trim().min(1).max(150),
   city: z.string().trim().min(1).max(100),
   address: z.string().trim().min(1).max(500),

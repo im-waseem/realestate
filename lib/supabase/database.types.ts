@@ -8,6 +8,7 @@ type Table<Row> = {
 export type Agency = {
   id: string;
   name: string;
+  public_catalog_slug: string;
   status: string;
   is_active: boolean;
   features: { home_loans: boolean; loans: boolean; tools: boolean; real_estate_guide: boolean };
@@ -34,6 +35,11 @@ export type Agency = {
   service_areas: string;
   working_hours: string;
   description: string;
+  card_title: string;
+  card_tagline: string;
+  card_color: string;
+  card_accent: string;
+  card_font: string;
   lat: number | null;
   lng: number | null;
   created_at: string;
@@ -62,6 +68,16 @@ export type Property = {
   beds: number;
   baths: number;
   area: number;
+  carpet_area: number | null;
+  super_built_up_area: number | null;
+  balconies: number;
+  facing: string;
+  transaction_type: string;
+  possession_status: string;
+  road_width_ft: number | null;
+  negotiable: boolean;
+  postal_code: string;
+  nearby_places: { name: string; category: "railway" | "metro" | "bus" | "park" | "school" | "hospital" | "market"; distance_m: number }[];
   locality: string;
   city: string;
   address: string;
@@ -75,6 +91,9 @@ export type Property = {
   images: string;
   featured: boolean;
   status: string;
+  publicly_visible: boolean;
+  publicly_visible_by: string | null;
+  publicly_visible_at: string | null;
   floor_number: number;
   total_floors: number | null;
   car_parking: number;
@@ -245,6 +264,9 @@ export interface Database {
         Args: { search_text?: string; listing_intent?: string; property_type?: string; minimum_price?: number; maximum_price?: number; minimum_beds?: number; page_number?: number; target_id?: string };
         Returns: PublicProperty[];
       };
+      realty_public_agency_properties: { Args: { target_agency_id: string; page_number?: number; search_text?: string; listing_intent?: string; property_type?: string; minimum_price?: number; maximum_price?: number; minimum_beds?: number }; Returns: PublicProperty[] };
+      realty_public_agency_property_details: { Args: { target_agency_id: string; target_property_id: string }; Returns: PublicAgencyPropertyDetail[] };
+      realty_approve_property_visibility: { Args: { target_property_id: string; approved: boolean }; Returns: undefined };
       realty_public_photo_allowed: { Args: { photo_name: string }; Returns: boolean };
       realty_public_agency: { Args: { target_agency_id: string }; Returns: { id: string; name: string; phone: string; whatsapp: string; logo_url: string; address: string; lat: number | null; lng: number | null }[] };
       realty_submit_public_enquiry: { Args: { target_id: string; customer_name: string; customer_phone: string; customer_email: string; customer_message: string }; Returns: undefined };
@@ -285,3 +307,4 @@ export interface Database {
 }
 
 export type PublicProperty = Pick<Property, "id" | "title" | "intent" | "type" | "price" | "beds" | "baths" | "area" | "locality" | "city" | "description" | "amenities" | "images" | "floor_number" | "total_floors" | "car_parking" | "two_wheeler_parking" | "furnishing" | "age_years"> & { map_lat: number; map_lng: number; agency_name: string; total_count: number };
+export type PublicAgencyPropertyDetail = Pick<Property, "id" | "title" | "intent" | "type" | "price" | "negotiable" | "security_deposit" | "maintenance_fee" | "available_from" | "beds" | "baths" | "area" | "carpet_area" | "super_built_up_area" | "balconies" | "facing" | "transaction_type" | "possession_status" | "road_width_ft" | "postal_code" | "locality" | "city" | "description" | "amenities" | "images" | "floor_number" | "total_floors" | "car_parking" | "two_wheeler_parking" | "furnishing" | "age_years" | "nearby_places"> & { map_lat: number; map_lng: number; agency_name: string; agency_phone: string; agency_whatsapp: string };

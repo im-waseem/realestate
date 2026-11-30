@@ -36,6 +36,7 @@ export default async function Editor({ params, searchParams }: {
 
   return <DashboardRouteShell user={user} title="Properties"><main className={`workspace editor property-editor-page ${isAdmin ? "platform-workspace" : "agency-workspace"}`}>
       <p className="kicker">PROPERTY MANAGEMENT</p>
+      <Link className="btn small workspace-secondary property-editor-back" href={isAdmin ? "/dashboard#inventory" : "/dashboard/properties"}>← Back to properties</Link>
       <h1>{property ? "Edit" : "Add a"} <em>property.</em></h1>
       <p className="muted">{isAdmin ? "Manage listings for any agency." : "Manage properties in your agency workspace."}</p>
       <p className="property-import-prompt">Working from a spreadsheet? <Link href="/dashboard/import?kind=properties">Import listings from Excel</Link>.</p>

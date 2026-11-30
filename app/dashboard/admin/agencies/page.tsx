@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { decideAgencyApproval, logout, updateAgencyFeature, verifyAgencyRera } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
+import { AgencyCatalogLink } from "@/components/dashboard/agency-catalog-link";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { supabaseData } from "@/lib/supabase/results";
@@ -19,7 +20,7 @@ export default async function AdminAgenciesPage({ searchParams }: { searchParams
   const activeStatus = statuses.includes(query.status as ApprovalStatus) ? query.status as ApprovalStatus : "pending";
   const admin = createSupabaseAdminClient();
   const result = await admin.from("agencies")
-    .select("id,name,status,contact_name,contact_email,phone,rera_agent_number,rera_state,rera_certificate_path,rera_verified,features,rejection_reason,created_at")
+    .select("id,name,public_catalog_slug,status,contact_name,contact_email,phone,rera_agent_number,rera_state,rera_certificate_path,rera_verified,features,rejection_reason,created_at")
     .eq("status", activeStatus)
     .order("created_at", { ascending: false });
   const agencies = supabaseData(result.data, result.error, "Unable to load agency applications.");
@@ -65,6 +66,7 @@ export default async function AdminAgenciesPage({ searchParams }: { searchParams
                 <div><p className="kicker">{agency.status.toUpperCase()} · REGISTERED {new Date(agency.created_at).toLocaleDateString("en-IN")}</p><h2>{agency.name}</h2></div>
                 <span className={`badge ${agency.status}`}>{agency.status}</span>
               </div>
+              <AgencyCatalogLink agencyId={agency.id} agencyName={agency.name} publicSlug={agency.public_catalog_slug} status={agency.status} />
               <div className="form-grid">
                 <p><strong>Contact</strong><br />{agency.contact_name || "—"}</p>
                 <p><strong>Email</strong><br /><a href={`mailto:${agency.contact_email}`}>{agency.contact_email}</a></p>

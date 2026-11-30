@@ -13,6 +13,15 @@ export type PropertyDetails = {
   beds: number;
   baths: number;
   area: number;
+  carpet_area?: number | null;
+  super_built_up_area?: number | null;
+  balconies?: number | null;
+  facing?: string | null;
+  transaction_type?: string | null;
+  possession_status?: string | null;
+  road_width_ft?: number | null;
+  postal_code?: string | null;
+  negotiable?: boolean;
   locality: string;
   city: string;
   description?: string | null;
@@ -79,6 +88,15 @@ export function PropertyDetailsDialog({ property, onClose }: { property: Propert
           <div><dt>Bedrooms</dt><dd>{property.beds}</dd></div>
           <div><dt>Bathrooms</dt><dd>{property.baths}</dd></div>
           <div><dt>Area</dt><dd>{property.area.toLocaleString("en-IN")} sq ft</dd></div>
+          {property.carpet_area && <div><dt>Carpet area</dt><dd>{property.carpet_area.toLocaleString("en-IN")} sq ft</dd></div>}
+          {property.super_built_up_area && <div><dt>Super built-up area</dt><dd>{property.super_built_up_area.toLocaleString("en-IN")} sq ft</dd></div>}
+          {property.balconies !== undefined && property.balconies !== null && <div><dt>Balconies</dt><dd>{property.balconies}</dd></div>}
+          {property.facing && <div><dt>Facing</dt><dd>{property.facing}</dd></div>}
+          {property.transaction_type && <div><dt>Transaction</dt><dd>{property.transaction_type.replaceAll("_", " ")}</dd></div>}
+          {property.possession_status && <div><dt>Possession</dt><dd>{property.possession_status.replaceAll("_", " ")}</dd></div>}
+          {property.road_width_ft && <div><dt>Road width</dt><dd>{property.road_width_ft} ft</dd></div>}
+          {property.postal_code && <div><dt>PIN code</dt><dd>{property.postal_code}</dd></div>}
+          {property.negotiable && <div><dt>Price</dt><dd>Negotiable</dd></div>}
           {property.furnishing && <div><dt>Furnishing</dt><dd>{property.furnishing.replaceAll("_", " ")}</dd></div>}
           {property.floor_number !== undefined && property.floor_number !== null && <div><dt>Floor</dt><dd>{property.floor_number === 0 ? "Ground" : property.floor_number}{property.total_floors ? ` of ${property.total_floors}` : ""}</dd></div>}
           {property.car_parking !== undefined && property.car_parking !== null && <div><dt>Car parking</dt><dd>{property.car_parking}</dd></div>}

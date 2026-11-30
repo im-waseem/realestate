@@ -1,0 +1,23 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import styles from "./agency-property-detail.module.css";
+
+export function AgencyPropertyGallery({ title, images }: { title: string; images: string[] }) {
+  const [showAll, setShowAll] = useState(false);
+  if (!images.length) return <div className={styles.galleryEmpty}>Property photos will be added soon.</div>;
+  const visibleImages = showAll ? images : images.slice(0, 5);
+  return <section aria-label={`${title} photos`}>
+    <div className={`${styles.gallery} ${visibleImages.length === 1 ? styles.gallerySingle : ""}`}>
+      {visibleImages.slice(0, 5).map((src, index) => <div className={`${styles.photo} ${index === 0 ? styles.photoMain : ""}`} key={`${src}-${index}`}>
+        <Image src={src} alt={`${title}, photo ${index + 1}`} fill sizes={index === 0 ? "(max-width:700px) 100vw, 55vw" : "(max-width:700px) 50vw, 25vw"} priority={index === 0} />
+        {index === 4 && images.length > 5 && !showAll && <button type="button" className={styles.showPhotos} onClick={() => setShowAll(true)}><span aria-hidden="true">▦</span> Show all {images.length} photos</button>}
+      </div>)}
+    </div>
+    {showAll && <div className={styles.extraPhotos}>
+      {images.slice(5).map((src, index) => <div className={styles.photo} key={`${src}-extra-${index}`}><Image src={src} alt={`${title}, photo ${index + 6}`} fill sizes="(max-width:700px) 50vw, 25vw" /></div>)}
+      <button type="button" className={styles.showLess} onClick={() => setShowAll(false)}>Show fewer photos</button>
+    </div>}
+  </section>;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { updateAgencyProfile } from "@/app/actions";
 import { SubmitButton } from "./submit-button";
 import styles from "./agency-profile-editor.module.css";
@@ -32,6 +32,12 @@ export function AgencyProfileEditor({ agency, superAdmin = false }: { agency: Ag
   const [logoUrl, setLogoUrl] = useState(agency.logo_url || "");
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [logoMessage, setLogoMessage] = useState("");
+  const [cardTitle, setCardTitle] = useState(agency.card_title || "");
+  const [cardTagline, setCardTagline] = useState(agency.card_tagline || "");
+  const [cardColor, setCardColor] = useState(agency.card_color || "#173b30");
+  const [cardAccent, setCardAccent] = useState(agency.card_accent || "#b8d9bd");
+  const [cardFont, setCardFont] = useState(agency.card_font || "modern");
+  const cardFonts = { modern: "Arial, sans-serif", elegant: "Georgia, serif", classic: "'Trebuchet MS', sans-serif" };
   const valid = lat !== "" && lng !== "" && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) && Math.abs(Number(lat)) <= 85 && Math.abs(Number(lng)) <= 180;
   const center = project(valid ? Number(lat) : 22, valid ? Number(lng) : 79, zoom);
   function selectLocation(latitude: number, longitude: number) { setLat(latitude.toFixed(6)); setLng(longitude.toFixed(6)); setConfirmed(true); setMessage("Pin selected. Save to update your agency office location."); }
@@ -84,6 +90,22 @@ export function AgencyProfileEditor({ agency, superAdmin = false }: { agency: Ag
     <label className={styles.wide}>Areas served<input name="service_areas" defaultValue={agency.service_areas || ""} maxLength={1000} placeholder="e.g. Whitefield, Sarjapur Road, East Bengaluru" /></label>
     <label className={styles.wide}>Working hours<input name="working_hours" defaultValue={agency.working_hours || ""} maxLength={300} placeholder="e.g. Monday–Saturday, 9:30 AM–6:00 PM" /></label>
     <label className={styles.wide}>About the agency<textarea name="description" defaultValue={agency.description || ""} maxLength={2000} rows={4} placeholder="A short introduction to your agency and the services you offer." /></label>
+    <section className={`${styles.businessCard} ${styles.wide}`} aria-labelledby="business-card-heading">
+      <div className={styles.cardCopy}><p className="kicker">YOUR BUSINESS CARD <span className={styles.livePill}><i /> LIVE PREVIEW</span></p><h3 id="business-card-heading">Make your first impression yours.</h3><p>Personalize the details, palette, and type style. Your preview updates as you edit.</p>
+        <label>Card headline<input name="card_title" value={cardTitle} onChange={event => setCardTitle(event.target.value)} maxLength={80} placeholder="Property, made personal" /></label>
+        <label>Short introduction<input name="card_tagline" value={cardTagline} onChange={event => setCardTagline(event.target.value)} maxLength={160} placeholder="Local expertise. Thoughtful service." /></label>
+        <div className={styles.styleControls}>
+          <label>Card color<span className={styles.colorControl}><input aria-label="Card background color" type="color" name="card_color" value={cardColor} onChange={event => setCardColor(event.target.value)} /><code>{cardColor.toUpperCase()}</code></span></label>
+          <label>Accent color<span className={styles.colorControl}><input aria-label="Card accent color" type="color" name="card_accent" value={cardAccent} onChange={event => setCardAccent(event.target.value)} /><code>{cardAccent.toUpperCase()}</code></span></label>
+        </div>
+        <label>Typography<select name="card_font" value={cardFont} onChange={event => setCardFont(event.target.value)}><option value="modern">Modern sans</option><option value="elegant">Elegant serif</option><option value="classic">Friendly classic</option></select></label>
+      </div>
+      <article className={`${styles.cardPreview} ${styles[`font_${cardFont}`]}`} aria-label="Business card preview" style={{ "--card-color": cardColor, "--card-accent": cardAccent } as CSSProperties}>
+        <div className={styles.cardTop}>{logoUrl ? <Image src={logoUrl} alt="" width={44} height={44} unoptimized className={styles.cardLogo} /> : <span className={styles.cardMark}>{agency.name.slice(0, 1).toUpperCase()}</span>}<span>REAL ESTATE <b>•</b> {city || "YOUR CITY"}</span></div>
+        <div><p className={styles.cardEyebrow}>YOUR PROPERTY PARTNER</p><h4>{cardTitle || agency.name}</h4><p className={styles.cardTagline}>{cardTagline || agency.description || "Local knowledge, personal service, and a better move."}</p></div>
+        <div className={styles.cardContacts}><span>{agency.contact_name || "Agency contact"}</span><span>{agency.phone}</span><span>{agency.contact_email || "Business email"}</span><span>{[city, stateName].filter(Boolean).join(", ") || "Your city"}</span></div>
+      </article>
+    </section>
     <div className={styles.wide}><button type="button" className="btn workspace-secondary" disabled={searching || address.trim().length < 3} onClick={findAddress}>{searching ? "Finding address…" : "Find address on map"}</button><p className="muted">Click the map to place the pin. Use + / − to zoom, or arrow keys to adjust the pin.</p></div>
     {results.length > 0 && <ul className={styles.results}>{results.map(result => <li key={`${result.lat},${result.lon}`}><button type="button" onClick={() => { setAddress(result.display_name.slice(0,500)); selectLocation(Number(result.lat),Number(result.lon)); setZoom(15); setResults([]); }}>{result.display_name}</button></li>)}</ul>}
     <div className={styles.map} role="button" tabIndex={0} aria-label="Office location map. Click to place a pin or use arrow keys to adjust it."
