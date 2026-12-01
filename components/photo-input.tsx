@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 
 export function PhotoInput({
   initial,
@@ -19,6 +20,7 @@ export function PhotoInput({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const value = controlledValue ?? internalValue;
+  const images = value.split(/\r?\n/).map((image) => image.trim()).filter(Boolean).slice(0, 12);
 
   function updateValue(nextValue: string) {
     setInternalValue(nextValue);
@@ -75,10 +77,21 @@ export function PhotoInput({
       {busy && <p role="status">Uploading photos… Wait for uploads to finish before saving.</p>}
       {message && <p role="alert">{message}</p>}
       <label>
-        Photo URLs
+        Photo URLs (one per line)
         <textarea name="images" value={value} onChange={(event) => updateValue(event.target.value)} required maxLength={6000} />
-        <small>Uploaded photos appear here. You can also paste HTTPS image URLs, one per line.</small>
+        <small>Add up to 12 links. Paste one HTTPS image URL per line; previews appear below.</small>
       </label>
+      {images.length > 0 && <div className="property-photo-previews" aria-label={`${images.length} property photo${images.length === 1 ? "" : "s"}`}>
+        {images.map((image, index) => (
+          <figure key={`${image}-${index}`}>
+            <Image src={image} alt={`Property photo ${index + 1}`} width={240} height={160} unoptimized />
+            <figcaption>
+              <span>Photo {index + 1}</span>
+              <button type="button" onClick={() => updateValue(images.filter((_, imageIndex) => imageIndex !== index).join("\n"))} aria-label={`Remove photo ${index + 1}`}>Remove</button>
+            </figcaption>
+          </figure>
+        ))}
+      </div>}
       <input type="hidden" name="uploading" value={busy ? "yes" : "no"} />
     </div>
   );

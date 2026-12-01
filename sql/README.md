@@ -227,6 +227,12 @@ agency property-detail projection. Exact addresses and owner contacts stay priva
 Adds stable, unique public catalog URLs for every agency and assigns slugs to
 existing and newly created agencies. Apply after the agency property-detail migration.
 
+45. `migrations/20261227_property_photo_array_limit.sql`
+
+Enforces the existing maximum of 12 property photos in the database. Photo URLs
+continue to be stored as an array in the existing `properties.images` column;
+no data conversion is needed. Apply after the public catalog slug migration.
+
 The marketplace migration contains all three feature modules in one transaction.
 The service-provider migration adds an agency-owned directory for local trades.
 The walk-in enquiry migration makes manual lead email optional and adds source

@@ -51,6 +51,11 @@ type Agency = {
   service_areas: string;
   working_hours: string;
   description: string;
+  card_title: string;
+  card_tagline: string;
+  card_color: string;
+  card_accent: string;
+  card_font: string;
   lat: number | null;
   lng: number | null;
   user_count: number;
