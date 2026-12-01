@@ -54,7 +54,11 @@ $$;
 REVOKE ALL ON FUNCTION public.realty_public_agency_properties(TEXT,INTEGER,TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.realty_public_agency_properties(TEXT,INTEGER,TEXT,TEXT,TEXT,DOUBLE PRECISION,DOUBLE PRECISION,INTEGER) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.realty_public_agency_property_details(
+-- The existing deployment may have a different OUT-column row type, which
+-- PostgreSQL does not allow CREATE OR REPLACE to change. Drop this exact RPC
+-- signature before recreating it with the current public projection.
+DROP FUNCTION IF EXISTS public.realty_public_agency_property_details(TEXT, TEXT);
+CREATE FUNCTION public.realty_public_agency_property_details(
   target_agency_id TEXT,
   target_property_id TEXT
 ) RETURNS TABLE (
