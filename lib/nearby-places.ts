@@ -8,6 +8,9 @@ type OSMElement = {
 };
 
 export const OVERPASS_ENDPOINTS = [
+  // Asia mirror first: property locations are Indian and this regional mirror
+  // returned data when both global public endpoints were unavailable.
+  "https://ovp.dresel.systems/api-as/interpreter",
   "https://overpass.private.coffee/api/interpreter",
   "https://overpass-api.de/api/interpreter",
 ];
