@@ -6,6 +6,11 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
+-- Keep the seed usable on databases that have not yet applied the catalog-slug
+-- upgrade separately.
+ALTER TABLE public.agencies
+  ADD COLUMN IF NOT EXISTS public_catalog_slug TEXT NOT NULL DEFAULT '';
+
 INSERT INTO public.agencies (
   id, name, public_catalog_slug, status, is_active, features,
   contact_name, contact_email, phone, whatsapp, website, address, city,
