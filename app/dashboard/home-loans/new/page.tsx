@@ -42,12 +42,21 @@ export default async function NewHomeLoanPage({
       const propertiesQuery = supabase.from("properties").select("id,title,city,agency_id").order("title");
       return isAdmin ? propertiesQuery : propertiesQuery.eq("agency_id", user.agency_id || "");
     })(),
-    supabase.from("profiles").select("id,name,agency_id").eq("is_active", true).in("role", ["agency_admin", "agent"]),
+    (() => {
+      const profilesQuery = supabase.from("profiles").select("id,name,agency_id").eq("is_active", true).in("role", ["agency_admin", "agent"]);
+      return isAdmin ? profilesQuery : profilesQuery.eq("agency_id", user.agency_id || "");
+    })(),
     isAdmin ? supabase.from("agencies").select("id,name").order("name") : Promise.resolve({ data: [], error: null }),
-    supabase.from("agency_loan_products").select("agency_id,loan_type,enabled").eq("enabled", true),
+    (() => {
+      const productsQuery = supabase.from("agency_loan_products").select("agency_id,loan_type,enabled").eq("enabled", true);
+      return isAdmin ? productsQuery : productsQuery.eq("agency_id", user.agency_id || "");
+    })(),
     supabase.from("loan_types").select("code,name,is_active").eq("is_active", true).order("sort_order"),
     supabase.from("lenders").select("name,lender_type").eq("is_active", true).order("name"),
-    supabase.from("agency_loan_field_settings").select("agency_id,enabled_fields"),
+    (() => {
+      const settingsQuery = supabase.from("agency_loan_field_settings").select("agency_id,enabled_fields");
+      return isAdmin ? settingsQuery : settingsQuery.eq("agency_id", user.agency_id || "");
+    })(),
   ]);
   const properties = supabaseData(propertiesResult.data, propertiesResult.error, "Unable to load properties");
   const profiles = supabaseData(profilesResult.data, profilesResult.error, "Unable to load agency assignees");

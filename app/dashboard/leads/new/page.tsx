@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createLead } from "@/app/actions";
-import { PlatformHeader, Notice } from "@/components/platform";
+import { Notice } from "@/components/platform";
+import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
 import type { Metadata } from "next";
@@ -32,9 +33,8 @@ export default async function NewLead({ searchParams }: { searchParams: Promise<
   if (user.role !== "super_admin" && !user.agency_id) notFound();
 
   return (
-    <>
-      <PlatformHeader />
-      <main className="workspace editor">
+    <DashboardRouteShell user={user} title="Enquiries">
+      <main className="workspace dashboard lead-create-page">
         <p className="kicker">CUSTOMER REQUIREMENTS</p>
         <h1>Every enquiry.<br /><em>A new possibility.</em></h1>
         <p className="muted">Record a client’s needs whether they visit the office, call, or find you online.</p>
@@ -59,6 +59,6 @@ export default async function NewLead({ searchParams }: { searchParams: Promise<
           <button className="btn">Save customer requirement →</button>
         </form>
       </main>
-    </>
+    </DashboardRouteShell>
   );
 }

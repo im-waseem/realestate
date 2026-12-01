@@ -15,13 +15,22 @@ export default async function HomeLoansPage() {
   const isAdmin = user.role === "super_admin";
 
   const [leadsResult, propertiesResult, profilesResult, agenciesResult] = await Promise.all([
-    supabase.from("loan_leads").select("*").order("created_at", { ascending: false }),
+    (() => {
+      const leadsQuery = supabase.from("loan_leads").select("*").order("created_at", { ascending: false });
+      return isAdmin ? leadsQuery : leadsQuery.eq("agency_id", user.agency_id || "");
+    })(),
     (() => {
       const propertiesQuery = supabase.from("properties").select("id,title,agency_id");
       return isAdmin ? propertiesQuery : propertiesQuery.eq("agency_id", user.agency_id || "");
     })(),
-    supabase.from("profiles").select("id,name,agency_id").eq("is_active", true).in("role", ["agency_admin", "agent"]),
-    supabase.from("agencies").select("id,name"),
+    (() => {
+      const profilesQuery = supabase.from("profiles").select("id,name,agency_id").eq("is_active", true).in("role", ["agency_admin", "agent"]);
+      return isAdmin ? profilesQuery : profilesQuery.eq("agency_id", user.agency_id || "");
+    })(),
+    (() => {
+      const agenciesQuery = supabase.from("agencies").select("id,name");
+      return isAdmin ? agenciesQuery : agenciesQuery.eq("id", user.agency_id || "");
+    })(),
   ]);
   const leads = supabaseData(leadsResult.data, leadsResult.error, "Unable to load home-loan leads") as LoanLead[];
   const properties = supabaseData(propertiesResult.data, propertiesResult.error, "Unable to load linked properties");
