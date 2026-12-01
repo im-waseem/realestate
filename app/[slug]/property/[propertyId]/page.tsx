@@ -111,7 +111,6 @@ export default async function AgencyPropertyDetailPage({ params, searchParams }:
         </div>
         <div className={styles.priceBar}>
           <div className={styles.priceBlock}><span className={styles.priceLabel}>Total price</span><span className={styles.price}>{money(property.price)}{property.intent === "rent" && <small> / month</small>}{property.negotiable && <small className={styles.negotiable}>✓ Negotiable</small>}</span></div>
-          {property.area > 0 && <div className={styles.priceBlock}><span className={styles.priceLabel}>Price per sq ft</span><span className={styles.price}>{money(Math.round(property.price / property.area))}</span></div>}
         </div>
       </section>
 
