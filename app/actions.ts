@@ -81,6 +81,51 @@ function throwIfError(error: { message: string } | null) {
 }
 
 const loanOptionalText = z.string().trim().max(100).transform((value) => value || null);
+const propertyDealSchema = z.object({
+  id: z.string().trim().optional().default(""),
+  agency_id: z.string().trim().min(1).max(100),
+  property_id: z.string().trim().max(100).optional().default(""),
+  property_title: z.string().trim().max(180).default(""),
+  customer_name: z.string().trim().max(120).default(""),
+  deal_type: z.enum(["buy", "sell", "rent", "lease"]),
+  source: z.enum(["website", "walk_in", "referral", "social_media", "agent", "other"]),
+  source_detail: z.string().trim().max(180).default(""),
+  deal_value: z.coerce.number().finite().min(0).max(1e12),
+  commission_percent: z.coerce.number().finite().min(0).max(100),
+  payment_method: z.enum(["cash", "upi", "cheque", "bank_transfer", "other"]),
+  commission_paid: z.coerce.number().finite().min(0).max(1e12),
+  status: z.enum(["open", "closed", "cancelled"]),
+  deal_date: z.string().date(),
+}).refine((value) => Boolean(value.property_id || value.property_title), {
+  path: ["property_title"],
+  message: "Select a property or enter a name for this manual deal.",
+});
+
+async function removeUnreferencedPropertyPhotos(imagesValue: string, agencyId: string, propertyId: string) {
+  let paths: string[] = [];
+  try {
+    const images: unknown = JSON.parse(imagesValue || "[]");
+    if (Array.isArray(images)) paths = images.filter((image): image is string => typeof image === "string" && /^\/media\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(image));
+  } catch { return; }
+  const names = [...new Set(paths.map((path) => path.slice("/media/".length)))];
+  if (!names.length) return;
+  const admin = createSupabaseAdminClient();
+  const [{ data: otherProperties }, { data: agency }] = await Promise.all([
+    admin.from("properties").select("images").eq("agency_id", agencyId).neq("id", propertyId),
+    admin.from("agencies").select("logo_url").eq("id", agencyId).maybeSingle(),
+  ]);
+  const referenced = new Set<string>();
+  for (const property of otherProperties || []) {
+    try {
+      const images: unknown = JSON.parse(property.images || "[]");
+      if (Array.isArray(images)) for (const image of images) if (typeof image === "string") referenced.add(image);
+    } catch { /* Ignore malformed legacy photo data while preserving known files. */ }
+  }
+  const deletable = names.filter((name) => !referenced.has(`/media/${name}`) && agency?.logo_url !== `/media/${name}`);
+  if (!deletable.length) return;
+  const { error: storageError } = await admin.storage.from("property-photos").remove(deletable);
+  if (!storageError) await admin.from("uploads").delete().eq("agency_id", agencyId).in("name", deletable);
+}
 const agencyRegistrationSchema = z.object({
   name: z.string().trim().min(1).max(100),
   agency: z.string().trim().min(2).max(150),
@@ -751,6 +796,14 @@ export async function saveProperty(form: FormData) {
       car_parking: input.car_parking, two_wheeler_parking: input.two_wheeler_parking,
       furnishing: input.furnishing, age_years: input.age_years,
     };
+    const submittedImages = values.images;
+    const propertyClosed = values.status === "sold" || values.status === "rented";
+    if (propertyClosed) {
+      values.images = "[]";
+      values.publicly_visible = false;
+      values.publicly_visible_by = null;
+      values.publicly_visible_at = null;
+    }
     if (form.get("uploading") === "yes") return { ok: false, message: "Wait for photo uploads to finish before saving." };
     if (values.owner_phone) {
       const admin = createSupabaseAdminClient();
@@ -773,6 +826,9 @@ export async function saveProperty(form: FormData) {
       id = randomUUID();
       const { error } = await supabase.from("properties").insert({ ...values, id, agency_id: agencyId });
       throwIfError(error);
+    }
+    if (propertyClosed) {
+      try { await removeUnreferencedPropertyPhotos(existing?.images || submittedImages, agencyId, id); } catch { /* The property is already hidden and photo URLs have been cleared. */ }
     }
     await recordActivity(agencyId, user.name, `${existing ? "Updated" : "Created"} property: ${values.title}`);
   } catch (error) {
@@ -799,9 +855,13 @@ export async function propertyStatus(form: FormData) {
       publicly_visible: status === "published",
       publicly_visible_by: status === "published" ? user.id : null,
       publicly_visible_at: status === "published" ? new Date().toISOString() : null,
+      ...(status === "sold" || status === "rented" ? { images: "[]" } : {}),
     }).eq("id", id).select("id").maybeSingle();
     throwIfError(error);
     if (!data) throw new Error("Property not found.");
+    if (status === "sold" || status === "rented") {
+      try { await removeUnreferencedPropertyPhotos(property.images, property.agency_id, id); } catch { /* The property is already hidden and photo URLs have been cleared. */ }
+    }
     await recordActivity(property.agency_id, user.name, `${property.title}: ${status}`);
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Unable to update property." };
@@ -891,6 +951,119 @@ export async function deleteProperty(form: FormData) {
   revalidatePath("/dashboard/properties");
   revalidatePath("/");
   return { ok: true, message: "Property deleted." };
+}
+
+export async function savePropertyDeal(form: FormData) {
+  const user = await requireUser();
+  try {
+    const parsed = propertyDealSchema.safeParse({
+      id: String(form.get("id") || ""),
+      agency_id: String(form.get("agency_id") || ""),
+      property_id: String(form.get("property_id") || ""),
+      property_title: String(form.get("property_title") || ""),
+      customer_name: String(form.get("customer_name") || ""),
+      deal_type: String(form.get("deal_type") || ""),
+      source: String(form.get("source") || ""),
+      source_detail: String(form.get("source_detail") || ""),
+      deal_value: form.get("deal_value"),
+      commission_percent: form.get("commission_percent"),
+      payment_method: String(form.get("payment_method") || "cash"),
+      commission_paid: form.get("commission_paid"),
+      status: String(form.get("status") || "closed"),
+      deal_date: String(form.get("deal_date") || ""),
+    });
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Check the deal details.");
+    const input = parsed.data;
+    const commissionAmount = Math.round((input.deal_value * input.commission_percent / 100 + Number.EPSILON) * 100) / 100;
+    const commissionPaid = z.coerce.number().finite().min(0).max(1e12).safeParse(form.get("commission_paid"));
+    if (!commissionPaid.success || commissionPaid.data > commissionAmount) throw new Error("Commission received cannot exceed the calculated commission amount.");
+    const supabase = await createSupabaseServerClient();
+    const existingResult = input.id
+      ? await supabase.from("property_deals").select("id,agency_id,property_id").eq("id", input.id).maybeSingle()
+      : { data: null, error: null };
+    throwIfError(existingResult.error);
+    if (input.id && !existingResult.data) throw new Error("Deal record not found.");
+    if (existingResult.data && user.role !== "super_admin" && existingResult.data.agency_id !== user.agency_id) throw new Error("Deal record not found.");
+
+    const agencyId = user.role === "super_admin" ? input.agency_id : user.agency_id;
+    if (!agencyId || (existingResult.data && user.role === "super_admin" && input.agency_id !== existingResult.data.agency_id)) {
+      throw new Error("Choose the agency that owns this deal record.");
+    }
+    let linkedProperty: { id: string; title: string; agency_id: string; images: string; status: string } | null = null;
+    if (input.property_id) {
+      const propertyResult = await supabase.from("properties").select("id,title,agency_id,images,status").eq("id", input.property_id).maybeSingle();
+      throwIfError(propertyResult.error);
+      linkedProperty = propertyResult.data;
+      if (!linkedProperty || linkedProperty.agency_id !== agencyId) throw new Error("Select a property from the chosen agency.");
+    }
+    const closedAt = input.status === "closed" ? `${input.deal_date}T12:00:00.000Z` : null;
+    const values = {
+      agency_id: agencyId,
+      property_id: linkedProperty?.id || null,
+      property_title: linkedProperty?.title || input.property_title,
+      customer_name: input.customer_name,
+      deal_type: input.deal_type,
+      source: input.source,
+      source_detail: input.source_detail,
+      deal_value: input.deal_value,
+      commission_percent: input.commission_percent,
+      commission_amount: commissionAmount,
+      commission_paid: commissionPaid.data,
+      payment_method: input.payment_method,
+      status: input.status,
+      deal_date: input.deal_date,
+      closed_at: closedAt,
+      ...(!existingResult.data ? { created_by: user.id } : {}),
+    };
+    const writeResult = input.id
+      ? await supabase.from("property_deals").update(values).eq("id", input.id).select("id").maybeSingle()
+      : await supabase.from("property_deals").insert(values).select("id").maybeSingle();
+    throwIfError(writeResult.error);
+    if (!writeResult.data) throw new Error("Unable to save the deal record.");
+
+    let message = input.id ? "Deal record updated." : "Deal record saved.";
+    if (input.status === "closed" && linkedProperty) {
+      const finalStatus = input.deal_type === "rent" || input.deal_type === "lease" ? "rented" : "sold";
+      const propertyUpdate = await supabase.from("properties").update({
+        status: finalStatus,
+        publicly_visible: false,
+        publicly_visible_by: null,
+        publicly_visible_at: null,
+        images: "[]",
+      }).eq("id", linkedProperty.id).eq("agency_id", agencyId).select("id").maybeSingle();
+      if (propertyUpdate.error || !propertyUpdate.data) {
+        message += " The deal is saved, but the property could not be closed; update its listing status manually.";
+      } else {
+        try { await removeUnreferencedPropertyPhotos(linkedProperty.images, agencyId, linkedProperty.id); } catch { /* The property photo links are cleared regardless. */ }
+        message += ` The listing is now ${finalStatus} and hidden from the website.`;
+      }
+    }
+    await recordActivity(agencyId, user.name, `${input.status === "closed" ? "Closed" : "Updated"} ${input.deal_type} deal: ${values.property_title}`);
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/properties");
+    revalidatePath("/");
+    revalidatePath(`/agency/${encodeURIComponent(agencyId)}`);
+    return { ok: true, message };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Unable to save the deal." };
+  }
+}
+
+export async function deletePropertyDeal(form: FormData) {
+  const user = await requireUser();
+  try {
+    const id = field(form, "id", 100);
+    const supabase = await createSupabaseServerClient();
+    let query = supabase.from("property_deals").delete().eq("id", id);
+    if (user.role !== "super_admin") query = query.eq("agency_id", user.agency_id || "");
+    const { data, error } = await query.select("id").maybeSingle();
+    throwIfError(error);
+    if (!data) throw new Error("Deal record not found.");
+    revalidatePath("/dashboard");
+    return { ok: true, message: "Deal record deleted." };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Unable to delete the deal." };
+  }
 }
 
 export async function updateAgencyProfile(form: FormData) {

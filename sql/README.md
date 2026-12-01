@@ -240,6 +240,14 @@ Ensures property PIN codes and automatically fetched nearby-place details are
 stored with each listing, with database validation for both fields. Apply after
 the five-photo limit migration.
 
+47. `migrations/20261229_property_deal_management.sql`
+
+Adds agency-scoped buy, sell, rent, and lease deal records with source details,
+percentage-based commission calculation, payment method tracking, and secure admin reporting. It restores
+property editor column updates for authenticated workspaces and automatically
+hides sold/rented listings while clearing their photo links. Apply after the
+PIN and nearby-place migration.
+
 The marketplace migration contains all three feature modules in one transaction.
 The service-provider migration adds an agency-owned directory for local trades.
 The walk-in enquiry migration makes manual lead email optional and adds source

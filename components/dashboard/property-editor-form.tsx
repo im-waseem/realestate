@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { saveProperty } from "@/app/actions";
+import { propertyImages } from "@/lib/property-images";
 import { PhotoInput } from "@/components/photo-input";
 import { PropertyLocationMap } from "@/components/property-location-map";
 import { SubmitButton } from "@/components/dashboard/submit-button";
@@ -80,7 +81,7 @@ export function PropertyEditorForm({
       lat: property?.lat ?? 0,
       lng: property?.lng ?? 0,
       amenities: property?.amenities || "",
-      images: property?.images ? (JSON.parse(property.images) as string[]).join("\n") : "",
+      images: propertyImages(property?.images).join("\n"),
       status: propertyStatusFromDatabase(property?.status || "pending"),
       featured: property?.featured ?? false,
       floor_number: property?.floor_number ?? 0,

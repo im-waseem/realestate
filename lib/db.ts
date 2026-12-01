@@ -114,6 +114,28 @@ export type Property = {
   created_at?: string;
 };
 
+export type PropertyDeal = {
+  id: string;
+  agency_id: string;
+  property_id: string | null;
+  property_title: string;
+  customer_name: string;
+  deal_type: "buy" | "sell" | "rent" | "lease";
+  source: "website" | "walk_in" | "referral" | "social_media" | "agent" | "other";
+  source_detail: string;
+  deal_value: number;
+  commission_percent: number;
+  commission_amount: number;
+  commission_paid: number;
+  payment_method: "cash" | "upi" | "cheque" | "bank_transfer" | "other";
+  status: "open" | "closed" | "cancelled";
+  deal_date: string;
+  closed_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type NearbyPlaceCategory = "railway" | "metro" | "bus" | "park" | "school" | "hospital" | "market";
 export type NearbyPlace = { name: string; category: NearbyPlaceCategory; distance_m: number };
 

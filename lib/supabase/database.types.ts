@@ -224,6 +224,14 @@ export type CommissionRule = {
   is_active: boolean; created_at: string; updated_at: string;
 };
 export type LoanLeadHistory = { id: string; loan_lead_id: string; agency_id: string; actor_id: string | null; actor_name: string; event_type: string; from_status: string | null; to_status: string | null; remark: string; created_at: string };
+export type PropertyDeal = {
+  id: string; agency_id: string; property_id: string | null; property_title: string; customer_name: string;
+  deal_type: "buy" | "sell" | "rent" | "lease"; source: "website" | "walk_in" | "referral" | "social_media" | "agent" | "other";
+  source_detail: string; deal_value: number; commission_percent: number; commission_amount: number; commission_paid: number;
+  payment_method: "cash" | "upi" | "cheque" | "bank_transfer" | "other";
+  status: "open" | "closed" | "cancelled"; deal_date: string; closed_at: string | null;
+  created_by: string | null; created_at: string; updated_at: string;
+};
 
 export interface Database {
   public: {
@@ -231,6 +239,7 @@ export interface Database {
       agencies: Table<Agency>;
       profiles: Table<Profile>;
       properties: Table<Property>;
+      property_deals: Table<PropertyDeal>;
       leads: Table<Lead>;
       loan_leads: Table<LoanLead>;
       loan_documents: Table<LoanDocument>;
