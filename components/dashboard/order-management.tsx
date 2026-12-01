@@ -110,12 +110,19 @@ export function OrderManagement({ orders, properties, agencies, isAdmin, agencyI
   const publishedCount = properties.filter((property) => property.status === "published" && (!isAdmin || !agencyFilter || property.agency_id === agencyFilter)).length;
   const sourceSummary = new Map<string, number>();
   for (const order of closedOrders) sourceSummary.set(order.source, (sourceSummary.get(order.source) || 0) + Number(order.commission_amount));
-  const agencySummary = new Map<string, { name: string; deals: number; earned: number; paid: number }>();
-  for (const order of closedOrders) {
-    const row = agencySummary.get(order.agency_id) || { name: order.agency_name || agencies.find((agency) => agency.id === order.agency_id)?.name || "Agency", deals: 0, earned: 0, paid: 0 };
+  const agencySummary = new Map<string, { name: string; deals: number; closed: number; earned: number; paid: number }>();
+  for (const agency of agencies) {
+    if (agencyFilter && agency.id !== agencyFilter) continue;
+    agencySummary.set(agency.id, { name: agency.name, deals: 0, closed: 0, earned: 0, paid: 0 });
+  }
+  for (const order of periodOrders) {
+    const row = agencySummary.get(order.agency_id) || { name: order.agency_name || agencies.find((agency) => agency.id === order.agency_id)?.name || "Agency", deals: 0, closed: 0, earned: 0, paid: 0 };
     row.deals += 1;
-    row.earned += Number(order.commission_amount);
-    row.paid += Number(order.commission_paid);
+    if (order.status === "closed") {
+      row.closed += 1;
+      row.earned += Number(order.commission_amount);
+      row.paid += Number(order.commission_paid);
+    }
     agencySummary.set(order.agency_id, row);
   }
 
@@ -146,8 +153,8 @@ export function OrderManagement({ orders, properties, agencies, isAdmin, agencyI
       <article><small>Commission received</small><strong>{money(commissionPaid)}</strong><span>{money(Math.max(0, commissionEarned - commissionPaid))} outstanding</span></article>
     </div>
 
-    {isAdmin && <section className="panel order-agency-report"><div className="workspace-card-heading"><div><p className="kicker">AGENCY PERFORMANCE</p><h3>Commission by agency</h3></div><span className="muted">Selected reporting period</span></div>
-      {agencySummary.size ? <div className="table-wrap"><table><thead><tr><th>Agency</th><th>Closed deals</th><th>Commission earned</th><th>Commission received</th></tr></thead><tbody>{[...agencySummary.values()].sort((a, b) => b.earned - a.earned).map((row) => <tr key={row.name}><td><strong>{row.name}</strong></td><td>{row.deals}</td><td>{money(row.earned)}</td><td>{money(row.paid)}</td></tr>)}</tbody></table></div> : <p className="empty">No closed deals recorded in this period.</p>}
+    {isAdmin && <section className="panel order-agency-report"><div className="workspace-card-heading"><div><p className="kicker">AGENCY PERFORMANCE</p><h3>Commission by agency</h3></div><span className="muted">{closedOrders.length ? `${new Set(closedOrders.map((order) => order.agency_id)).size} of ${agencySummary.size} agencies received commission in this period` : `No agencies received commission in this period · ${agencySummary.size} agencies listed`}</span></div>
+      {agencySummary.size ? <div className="table-wrap"><table><thead><tr><th>Agency</th><th>Deals</th><th>Closed deals</th><th>Commission earned</th><th>Commission received</th></tr></thead><tbody>{[...agencySummary.entries()].sort((a, b) => b[1].earned - a[1].earned || a[1].name.localeCompare(b[1].name)).map(([id, row]) => <tr key={id}><td><strong>{row.name}</strong></td><td>{row.deals}</td><td>{row.closed}</td><td>{money(row.earned)}</td><td>{money(row.paid)}</td></tr>)}</tbody></table></div> : <p className="empty">No agencies match this selection.</p>}
     </section>}
 
     <section className="panel order-source-report"><div className="workspace-card-heading"><div><p className="kicker">LEAD SOURCES</p><h3>Commission by source</h3></div></div>
