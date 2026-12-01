@@ -192,15 +192,15 @@ SELECT set_config('request.jwt.claim.sub', 'd3e00000-0000-4000-8000-000000000001
 SELECT set_config('request.jwt.claim.role', 'authenticated', TRUE);
 
 INSERT INTO public.loan_leads (
-  id, agency_id, created_by, loan_type, customer_name, phone, email, city,
+  id, agency_id, created_by, loan_type, first_name, middle_name, customer_name, phone, email, city,
   employment_type, monthly_income, loan_amount, tenure_months, property_id,
   preferred_lender_id, preferred_bank, notes, consent, status
 )
 VALUES
-  ('d3e00000-0000-4000-8000-000000000101', 'demo-showcase-agency', 'd3e00000-0000-4000-8000-000000000001', 'home_loan', 'Aarav Mehta', '+91 90000 40001', 'aarav.mehta@example.com', 'Bengaluru', 'salaried', 185000, 9800000, 240, 'demo-property-01', NULL, 'HDFC Bank', 'Demo home-loan application for the Whitefield listing.', TRUE, 'draft'),
-  ('d3e00000-0000-4000-8000-000000000102', 'demo-showcase-agency', 'd3e00000-0000-4000-8000-000000000001', 'home_loan', 'Diya Nair', '+91 90000 40002', 'diya.nair@example.com', 'Bengaluru', 'self_employed', 230000, 16500000, 240, 'demo-property-02', NULL, 'ICICI Bank', 'Demo home-loan application for the Sarjapur villa.', TRUE, 'draft'),
-  ('d3e00000-0000-4000-8000-000000000103', 'demo-showcase-agency', 'd3e00000-0000-4000-8000-000000000001', 'business_loan', 'Kabir Shah', '+91 90000 40003', 'kabir.shah@example.com', 'Pune', 'business_owner', 310000, 2500000, 60, NULL, NULL, 'Axis Bank', 'Sample business expansion loan enquiry.', TRUE, 'draft'),
-  ('d3e00000-0000-4000-8000-000000000104', 'demo-showcase-agency', 'd3e00000-0000-4000-8000-000000000001', 'personal_loan', 'Mira Rao', '+91 90000 40004', 'mira.rao@example.com', 'Hyderabad', 'salaried', 125000, 900000, 48, NULL, NULL, 'SBI', 'Sample personal loan enquiry.', TRUE, 'draft');
+  ('d3e00000-0000-4000-8000-000000000101', 'demo-showcase-agency', 'd3e00000-0000-4000-8000-000000000001', 'home_loan', 'Aarav Mehta', '', 'Aarav Mehta', '+91 90000 40001', 'aarav.mehta@example.com', 'Bengaluru', 'salaried', 185000, 9800000, 240, 'demo-property-01', NULL, 'HDFC Bank', 'Demo home-loan application for the Whitefield listing.', TRUE, 'draft'),
+  ('d3e00000-0000-4000-8000-000000000102', 'demo-showcase-agency', 'd3e00000-0000-4000-8000-000000000001', 'home_loan', 'Diya Nair', '', 'Diya Nair', '+91 90000 40002', 'diya.nair@example.com', 'Bengaluru', 'self_employed', 230000, 16500000, 240, 'demo-property-02', NULL, 'ICICI Bank', 'Demo home-loan application for the Sarjapur villa.', TRUE, 'draft'),
+  ('d3e00000-0000-4000-8000-000000000103', 'demo-showcase-agency', 'd3e00000-0000-4000-8000-000000000001', 'business_loan', 'Kabir Shah', '', 'Kabir Shah', '+91 90000 40003', 'kabir.shah@example.com', 'Pune', 'business_owner', 310000, 2500000, 60, NULL, NULL, 'Axis Bank', 'Sample business expansion loan enquiry.', TRUE, 'draft'),
+  ('d3e00000-0000-4000-8000-000000000104', 'demo-showcase-agency', 'd3e00000-0000-4000-8000-000000000001', 'personal_loan', 'Mira Rao', '', 'Mira Rao', '+91 90000 40004', 'mira.rao@example.com', 'Hyderabad', 'salaried', 125000, 900000, 48, NULL, NULL, 'SBI', 'Sample personal loan enquiry.', TRUE, 'draft');
 
 UPDATE public.loan_leads
 SET status = 'submitted_to_admin'
