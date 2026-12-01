@@ -254,6 +254,13 @@ Publishes approved, published lease listings in agency catalogs, restores
 visibility for existing published leases, and allows their attached images to
 be served publicly. Apply after the property deal management migration.
 
+49. `migrations/20261231_publish_active_listings.sql`
+
+Makes published sale, rent, and lease properties visible in the public catalog
+for approved agencies, including existing published inventory that was hidden
+by the old visibility flag. A trigger keeps future publish and intent updates
+visible automatically. Apply after the public lease catalog migration.
+
 The marketplace migration contains all three feature modules in one transaction.
 The service-provider migration adds an agency-owned directory for local trades.
 The walk-in enquiry migration makes manual lead email optional and adds source
