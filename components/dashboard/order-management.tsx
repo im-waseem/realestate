@@ -105,23 +105,25 @@ export function OrderManagement({ orders, properties, agencies, isAdmin, agencyI
   const scopedOrders = orders.filter((order) => !isAdmin || !agencyFilter || order.agency_id === agencyFilter);
   const periodOrders = scopedOrders.filter((order) => order.deal_date >= startDate && order.status !== "cancelled");
   const closedOrders = periodOrders.filter((order) => order.status === "closed");
+  const commissionAmount = periodOrders.reduce((sum, order) => sum + Number(order.commission_amount), 0);
   const commissionEarned = closedOrders.reduce((sum, order) => sum + Number(order.commission_amount), 0);
-  const commissionPaid = closedOrders.reduce((sum, order) => sum + Number(order.commission_paid), 0);
+  const commissionPaid = periodOrders.reduce((sum, order) => sum + Number(order.commission_paid), 0);
   const publishedCount = properties.filter((property) => property.status === "published" && (!isAdmin || !agencyFilter || property.agency_id === agencyFilter)).length;
   const sourceSummary = new Map<string, number>();
-  for (const order of closedOrders) sourceSummary.set(order.source, (sourceSummary.get(order.source) || 0) + Number(order.commission_amount));
-  const agencySummary = new Map<string, { name: string; deals: number; closed: number; earned: number; paid: number }>();
+  for (const order of periodOrders) sourceSummary.set(order.source, (sourceSummary.get(order.source) || 0) + Number(order.commission_amount));
+  const agencySummary = new Map<string, { name: string; deals: number; closed: number; amount: number; earned: number; paid: number }>();
   for (const agency of agencies) {
     if (agencyFilter && agency.id !== agencyFilter) continue;
-    agencySummary.set(agency.id, { name: agency.name, deals: 0, closed: 0, earned: 0, paid: 0 });
+    agencySummary.set(agency.id, { name: agency.name, deals: 0, closed: 0, amount: 0, earned: 0, paid: 0 });
   }
   for (const order of periodOrders) {
-    const row = agencySummary.get(order.agency_id) || { name: order.agency_name || agencies.find((agency) => agency.id === order.agency_id)?.name || "Agency", deals: 0, closed: 0, earned: 0, paid: 0 };
+    const row = agencySummary.get(order.agency_id) || { name: order.agency_name || agencies.find((agency) => agency.id === order.agency_id)?.name || "Agency", deals: 0, closed: 0, amount: 0, earned: 0, paid: 0 };
     row.deals += 1;
+    row.amount += Number(order.commission_amount);
+    row.paid += Number(order.commission_paid);
     if (order.status === "closed") {
       row.closed += 1;
       row.earned += Number(order.commission_amount);
-      row.paid += Number(order.commission_paid);
     }
     agencySummary.set(order.agency_id, row);
   }
@@ -149,16 +151,17 @@ export function OrderManagement({ orders, properties, agencies, isAdmin, agencyI
     <div className="order-kpis">
       <article><small>Published listings</small><strong>{publishedCount}</strong><span>Live inventory for this selection</span></article>
       <article><small>Deals in period</small><strong>{periodOrders.length}</strong><span>{closedOrders.length} closed</span></article>
+      <article><small>Commission amount</small><strong>{money(commissionAmount)}</strong><span>Includes deals in progress</span></article>
       <article><small>Commission earned</small><strong>{money(commissionEarned)}</strong><span>Closed deals only</span></article>
-      <article><small>Commission received</small><strong>{money(commissionPaid)}</strong><span>{money(Math.max(0, commissionEarned - commissionPaid))} outstanding</span></article>
+      <article><small>Commission received</small><strong>{money(commissionPaid)}</strong><span>{money(Math.max(0, commissionAmount - commissionPaid))} outstanding</span></article>
     </div>
 
-    {isAdmin && <section className="panel order-agency-report"><div className="workspace-card-heading"><div><p className="kicker">AGENCY PERFORMANCE</p><h3>Commission by agency</h3></div><span className="muted">{closedOrders.length ? `${new Set(closedOrders.map((order) => order.agency_id)).size} of ${agencySummary.size} agencies received commission in this period` : `No agencies received commission in this period · ${agencySummary.size} agencies listed`}</span></div>
-      {agencySummary.size ? <div className="table-wrap"><table><thead><tr><th>Agency</th><th>Deals</th><th>Closed deals</th><th>Commission earned</th><th>Commission received</th></tr></thead><tbody>{[...agencySummary.entries()].sort((a, b) => b[1].earned - a[1].earned || a[1].name.localeCompare(b[1].name)).map(([id, row]) => <tr key={id}><td><strong>{row.name}</strong></td><td>{row.deals}</td><td>{row.closed}</td><td>{money(row.earned)}</td><td>{money(row.paid)}</td></tr>)}</tbody></table></div> : <p className="empty">No agencies match this selection.</p>}
+    {isAdmin && <section className="panel order-agency-report"><div className="workspace-card-heading"><div><p className="kicker">AGENCY PERFORMANCE</p><h3>Commission by agency</h3></div><span className="muted">{new Set(periodOrders.filter((order) => Number(order.commission_paid) > 0).map((order) => order.agency_id)).size} of {agencySummary.size} agencies received commission in this period</span></div>
+      {agencySummary.size ? <div className="table-wrap"><table><thead><tr><th>Agency</th><th>Deals</th><th>Closed deals</th><th>Commission amount</th><th>Commission earned</th><th>Commission received</th></tr></thead><tbody>{[...agencySummary.entries()].sort((a, b) => b[1].amount - a[1].amount || a[1].name.localeCompare(b[1].name)).map(([id, row]) => <tr key={id}><td><strong>{row.name}</strong></td><td>{row.deals}</td><td>{row.closed}</td><td>{money(row.amount)}</td><td>{money(row.earned)}</td><td>{money(row.paid)}</td></tr>)}</tbody></table></div> : <p className="empty">No agencies match this selection.</p>}
     </section>}
 
-    <section className="panel order-source-report"><div className="workspace-card-heading"><div><p className="kicker">LEAD SOURCES</p><h3>Commission by source</h3></div></div>
-      {sourceSummary.size ? <ul>{[...sourceSummary.entries()].sort((a, b) => b[1] - a[1]).map(([source, amount]) => <li key={source}><span>{sources.find(([value]) => value === source)?.[1] || source}</span><strong>{money(amount)}</strong></li>)}</ul> : <p className="empty">No closed deal commissions to report yet.</p>}
+    <section className="panel order-source-report"><div className="workspace-card-heading"><div><p className="kicker">LEAD SOURCES</p><h3>Commission amount by source</h3></div></div>
+      {sourceSummary.size ? <ul>{[...sourceSummary.entries()].sort((a, b) => b[1] - a[1]).map(([source, amount]) => <li key={source}><span>{sources.find(([value]) => value === source)?.[1] || source}</span><strong>{money(amount)}</strong></li>)}</ul> : <p className="empty">No commission amounts are recorded in this period.</p>}
     </section>
 
     <details className="panel order-add" open={orders.length === 0}><summary><strong>+ Record a deal</strong><small>For manually closed listings, select the property or enter its name.</small></summary>
