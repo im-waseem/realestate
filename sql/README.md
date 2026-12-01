@@ -229,9 +229,16 @@ existing and newly created agencies. Apply after the agency property-detail migr
 
 45. `migrations/20261227_property_photo_array_limit.sql`
 
-Enforces the existing maximum of 12 property photos in the database. Photo URLs
-continue to be stored as an array in the existing `properties.images` column;
+Enforces a maximum of five property photos in the database when a photo array
+is inserted or changed. Existing listings with more than five photos remain
+intact until edited. Photo URLs stay in the existing `properties.images` array;
 no data conversion is needed. Apply after the public catalog slug migration.
+
+46. `migrations/20261228_property_pin_nearby_details.sql`
+
+Ensures property PIN codes and automatically fetched nearby-place details are
+stored with each listing, with database validation for both fields. Apply after
+the five-photo limit migration.
 
 The marketplace migration contains all three feature modules in one transaction.
 The service-provider migration adds an agency-owned directory for local trades.

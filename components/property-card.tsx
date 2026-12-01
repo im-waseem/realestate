@@ -25,7 +25,7 @@ export function PropertyCard({ property, agencySlug }: { property: PublicPropert
   const [detailsOpen, setDetailsOpen] = useState(false);
   const image = propertyImages(property.images)[0];
   const detailHref = agencySlug ? `/${encodeURIComponent(agencySlug)}/property/${encodeURIComponent(property.id)}` : "";
-  const photoContent = <>{image ? <Image src={image} alt={property.title} fill sizes="(max-width:650px) 100vw, (max-width:1100px) 50vw, 33vw" /> : <span className={styles.photoPlaceholder}>Photos coming soon</span>}<span className={styles.intent}><CardIcon name="home" />For {property.intent === "sale" ? "sale" : property.intent}</span></>;
+  const photoContent = <>{image ? <Image src={image} alt={property.title} fill sizes="(max-width:650px) 100vw, (max-width:1100px) 50vw, 33vw" unoptimized={image.startsWith("https://")} /> : <span className={styles.photoPlaceholder}>Photos coming soon</span>}<span className={styles.intent}><CardIcon name="home" />For {property.intent === "sale" ? "sale" : property.intent}</span></>;
   return <article className={styles.card}>
     {agencySlug ? <Link href={detailHref} className={`${styles.photo} ${styles.photoTrigger}`} aria-label={`View ${property.title}`}>{photoContent}</Link> : <button type="button" className={`${styles.photo} ${styles.photoTrigger}`} onClick={() => setDetailsOpen(true)} aria-label={`View ${property.title}`}>{photoContent}</button>}
     <div className={styles.cardBody}>

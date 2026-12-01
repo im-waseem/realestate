@@ -20,7 +20,7 @@ export function PhotoInput({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const value = controlledValue ?? internalValue;
-  const images = value.split(/\r?\n/).map((image) => image.trim()).filter(Boolean).slice(0, 12);
+  const images = value.split(/\r?\n/).map((image) => image.trim()).filter(Boolean);
 
   function updateValue(nextValue: string) {
     setInternalValue(nextValue);
@@ -35,8 +35,8 @@ export function PhotoInput({
       || form?.querySelector<HTMLSelectElement>('select[name="agency_id"]')?.value
       || form?.querySelector<HTMLInputElement>('input[name="agency_id"]')?.value;
     const current = value.split("\n").filter(Boolean);
-    if (current.length + files.length > 12) {
-      setMessage("Choose up to 12 photos in total.");
+    if (current.length + files.length > 5) {
+      setMessage("Choose up to 5 photos in total.");
       input.value = "";
       return;
     }
@@ -72,14 +72,14 @@ export function PhotoInput({
       <label>
         Upload property photos
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={uploadFiles} />
-        <small>JPEG, PNG, or WebP. Up to 5 MB each, 12 images total.</small>
+        <small>JPEG, PNG, or WebP. Up to 5 MB each, 5 images total.</small>
       </label>
       {busy && <p role="status">Uploading photos… Wait for uploads to finish before saving.</p>}
       {message && <p role="alert">{message}</p>}
       <label>
         Photo URLs (one per line)
-        <textarea name="images" value={value} onChange={(event) => updateValue(event.target.value)} required maxLength={6000} />
-        <small>Add up to 12 links. Paste one HTTPS image URL per line; previews appear below.</small>
+        <textarea name="images" value={value} onChange={(event) => updateValue(event.target.value)} maxLength={6000} />
+        <small>Add up to 5 links. Paste one HTTPS image URL per line; previews appear below. These photos appear on the public listing when it is published.</small>
       </label>
       {images.length > 0 && <div className="property-photo-previews" aria-label={`${images.length} property photo${images.length === 1 ? "" : "s"}`}>
         {images.map((image, index) => (

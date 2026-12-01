@@ -8,10 +8,10 @@ import { PropertyDetailsDialog, type PropertyDetails } from "@/components/proper
 
 export type Home = {
   id: string; name: string; location: string; price: number;
-  beds: number; baths: number; area: number; image: string | null; type: string;
+  beds: number; baths: number; area: number; image: string | null; images?: string; type: string;
   intent?: string; status?: string; workspaceHref?: string;
   floorNumber: number; totalFloors: number | null; carParking: number; twoWheelerParking: number;
-  description?: string; amenities?: string; furnishing?: string; ageYears?: number | null;
+  description?: string; amenities?: string; furnishing?: string; ageYears?: number | null; postalCode?: string;
   securityDeposit?: number | null; maintenanceFee?: number | null; availableFrom?: string | null;
   lat?: number | null; lng?: number | null; address?: string; ownerName?: string; ownerPhone?: string; ownerEmail?: string;
 };
@@ -48,6 +48,7 @@ function PropertyCard({ home, agencyWorkspace = false }: { home: Home; agencyWor
     area: home.area,
     locality: home.location.split(",")[0] || home.location,
     city: home.location.split(",").slice(1).join(",").trim(),
+    postal_code: home.postalCode,
     description: home.description,
     amenities: home.amenities,
     furnishing: home.furnishing,
@@ -59,7 +60,7 @@ function PropertyCard({ home, agencyWorkspace = false }: { home: Home; agencyWor
     security_deposit: home.securityDeposit,
     maintenance_fee: home.maintenanceFee,
     available_from: home.availableFrom,
-    images: home.image ? JSON.stringify([home.image]) : "[]",
+    images: home.images || (home.image ? JSON.stringify([home.image]) : "[]"),
     status: home.status,
     lat: home.lat,
     lng: home.lng,
@@ -73,7 +74,7 @@ function PropertyCard({ home, agencyWorkspace = false }: { home: Home; agencyWor
     <article className="home-card">
       <div className="home-card-visual">
         <button type="button" className="home-card-image home-card-image-button" onClick={() => setDetailsOpen(true)} aria-label={`View ${home.name}`}>
-          {home.image && !imageFailed ? <Image src={home.image} alt={home.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw" onError={() => setImageFailed(true)} /> : <span className="photo-unavailable"><Icon name="home" size={36} /><span>Photos coming soon</span></span>}
+          {home.image && !imageFailed ? <Image src={home.image} alt={home.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw" unoptimized={home.image.startsWith("https://")} onError={() => setImageFailed(true)} /> : <span className="photo-unavailable"><Icon name="home" size={36} /><span>Photos coming soon</span></span>}
         </button>
         <span className="home-card-tag">{agencyWorkspace ? home.status : `For ${home.intent || "sale"}`}</span>
       </div>

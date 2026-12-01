@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import { PropertyShareActions } from "@/components/property-share-actions";
+import { propertyImages } from "@/lib/property-images";
 import styles from "./property-details-dialog.module.css";
 
 export type PropertyDetails = {
@@ -59,6 +61,7 @@ export function PropertyDetailsDialog({ property, onClose }: { property: Propert
   const dialog = useRef<HTMLDialogElement>(null);
   const lat = property.map_lat ?? property.lat;
   const lng = property.map_lng ?? property.lng;
+  const images = propertyImages(property.images || "");
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
@@ -81,6 +84,11 @@ export function PropertyDetailsDialog({ property, onClose }: { property: Propert
         <button type="button" className={styles.close} onClick={() => dialog.current?.close()} aria-label="Close property details">×</button>
       </header>
       <div className={styles.content}>
+        {images.length > 0 && <div className={styles.photoGallery} aria-label="Property photos">
+          {images.map((image, index) => <div key={`${image}-${index}`}>
+            <Image src={image} alt={`${property.title}, photo ${index + 1}`} fill sizes="(max-width: 700px) 90vw, 800px" unoptimized={image.startsWith("https://")} />
+          </div>)}
+        </div>}
         <p className={styles.price}>{money(property.price)}{property.intent === "rent" ? <small> / month</small> : null}</p>
         {!property.publicView && <PropertyShareActions property={property} />}
         <dl className={styles.facts}>

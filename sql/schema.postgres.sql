@@ -131,7 +131,12 @@ CREATE TABLE IF NOT EXISTS public.properties (
   lng DOUBLE PRECISION NOT NULL CHECK (lng BETWEEN -180 AND 180),
   description TEXT NOT NULL,
   amenities TEXT NOT NULL DEFAULT '',
-  images TEXT NOT NULL DEFAULT '[]',
+  images TEXT NOT NULL DEFAULT '[]' CHECK (
+    CASE WHEN jsonb_typeof(images::jsonb) = 'array'
+      THEN jsonb_array_length(images::jsonb) <= 5
+      ELSE FALSE
+    END
+  ),
   featured BOOLEAN NOT NULL DEFAULT FALSE,
   publicly_visible BOOLEAN NOT NULL DEFAULT FALSE,
   publicly_visible_by UUID REFERENCES public.profiles(id),

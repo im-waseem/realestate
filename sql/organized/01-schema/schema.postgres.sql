@@ -103,7 +103,12 @@ CREATE TABLE IF NOT EXISTS public.properties (
   lng DOUBLE PRECISION NOT NULL CHECK (lng BETWEEN -180 AND 180),
   description TEXT NOT NULL,
   amenities TEXT NOT NULL DEFAULT '',
-  images TEXT NOT NULL DEFAULT '[]',
+  images TEXT NOT NULL DEFAULT '[]' CHECK (
+    CASE WHEN jsonb_typeof(images::jsonb) = 'array'
+      THEN jsonb_array_length(images::jsonb) <= 5
+      ELSE FALSE
+    END
+  ),
   featured BOOLEAN NOT NULL DEFAULT FALSE,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'published', 'rejected', 'sold', 'rented', 'withdrawn')),
   floor_number INTEGER NOT NULL DEFAULT 0 CHECK (floor_number BETWEEN 0 AND 200),

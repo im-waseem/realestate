@@ -58,8 +58,8 @@ export const propertySchema = z.object({
   lng: z.coerce.number().min(-180).max(180),
   amenities: z.string().max(1000),
   images: z.string().max(6000)
-    .refine((value) => value.split(/\r?\n/).filter(Boolean).length <= 12, "Use up to 12 images.")
-    .refine((value) => value.split(/\r?\n/).filter(Boolean).every(imageUrlIsAllowed), "Images must be uploaded photos or HTTPS URLs."),
+    .refine((value) => value.split(/\r?\n/).map((image) => image.trim()).filter(Boolean).length <= 5, "Use up to 5 images.")
+    .refine((value) => value.split(/\r?\n/).map((image) => image.trim()).filter(Boolean).every(imageUrlIsAllowed), "Images must be uploaded photos or HTTPS URLs."),
   status: z.enum(["draft", "active", "sold", "rented"]),
   featured: z.preprocess((value) => value === true || value === "on", z.boolean()),
   floor_number: z.coerce.number().int().min(0).max(200),

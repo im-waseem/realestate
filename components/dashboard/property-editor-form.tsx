@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { saveProperty } from "@/app/actions";
 import { PhotoInput } from "@/components/photo-input";
@@ -93,18 +93,33 @@ export function PropertyEditorForm({
   });
   const listingIntent = watch("intent");
   const postalCode = watch("postal_code");
+  const nearbyPlacesValue = watch("nearby_places");
   const propertyLat = watch("lat");
   const propertyLng = watch("lng");
   const [locationStatus, setLocationStatus] = useState("");
+  const [pinLookupBusy, setPinLookupBusy] = useState(false);
+  const [nearbyLookupBusy, setNearbyLookupBusy] = useState(false);
+  const lastHandledPostalCode = useRef<string | null>(null);
+  const pinLookupInProgress = useRef(false);
 
   useEffect(() => {
-    if (!/^\d{6}$/.test(postalCode || "")) return;
+    const currentPostalCode = postalCode || "";
+    if (lastHandledPostalCode.current === currentPostalCode) return;
+    lastHandledPostalCode.current = currentPostalCode;
+    if (!/^\d{6}$/.test(currentPostalCode)) {
+      setPinLookupBusy(false);
+      return;
+    }
+    const hasSavedCoordinates = property && (property.lat !== 0 || property.lng !== 0);
+    if (property?.postal_code === currentPostalCode && hasSavedCoordinates) return;
     let active = true;
     setValue("nearby_places", "[]", { shouldDirty: true });
     setValue("lat", 0, { shouldDirty: true });
     setValue("lng", 0, { shouldDirty: true });
+    pinLookupInProgress.current = true;
+    setPinLookupBusy(true);
     setLocationStatus("Looking up PIN code and map location...");
-    fetch(`/api/pincode/${postalCode}`).then(async (response) => {
+    fetch(`/api/pincode/${currentPostalCode}`).then(async (response) => {
       const result = await response.json() as { city?: string; locality?: string; state?: string; lat?: number | null; lng?: number | null; error?: string };
       if (!response.ok) throw new Error(result.error || "PIN code lookup failed.");
       if (!active) return;
@@ -113,18 +128,41 @@ export function PropertyEditorForm({
       if (Number.isFinite(result.lat) && Number.isFinite(result.lng)) {
         setValue("lat", result.lat as number, { shouldDirty: true });
         setValue("lng", result.lng as number, { shouldDirty: true });
+      } else {
+        setLocationStatus("PIN code found. Enter or choose the exact property location on the map to find nearby places.");
+        return;
       }
       setLocationStatus(`${result.city || result.locality || postalCode}${result.state ? `, ${result.state}` : ""} · PIN location filled. Adjust the map coordinates for the exact property.`);
-    }).catch((error: unknown) => { if (active) setLocationStatus(error instanceof Error ? error.message : "PIN code lookup failed."); });
-    return () => { active = false; };
-  }, [postalCode, setValue, watch]);
+    }).catch((error: unknown) => { if (active) setLocationStatus(error instanceof Error ? error.message : "PIN code lookup failed. You can still enter the location manually."); })
+      .finally(() => {
+        if (active) {
+          pinLookupInProgress.current = false;
+          setPinLookupBusy(false);
+        }
+      });
+    return () => { active = false; pinLookupInProgress.current = false; };
+  }, [postalCode, property, setValue]);
 
   useEffect(() => {
+    if (pinLookupBusy || pinLookupInProgress.current) return;
+    let savedPlaces: unknown[] = [];
+    try {
+      const parsed = JSON.parse(nearbyPlacesValue || "[]") as unknown;
+      if (Array.isArray(parsed)) savedPlaces = parsed;
+    } catch { /* A fresh lookup will replace invalid stored nearby data. */ }
+    if (savedPlaces.length) {
+      setNearbyLookupBusy(false);
+      return;
+    }
     const lat = Number(propertyLat);
     const lng = Number(propertyLng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) {
+      setNearbyLookupBusy(false);
+      return;
+    }
     let active = true;
     const controller = new AbortController();
+    setNearbyLookupBusy(true);
     setLocationStatus(current => current || "Finding nearby transit, parks, and services...");
     fetch(`/api/property-nearby?lat=${lat}&lng=${lng}`, { signal: controller.signal }).then(async (response) => {
       const result = await response.json() as { places?: unknown[]; error?: string };
@@ -133,13 +171,18 @@ export function PropertyEditorForm({
       const places = result.places || [];
       setValue("nearby_places", JSON.stringify(places), { shouldDirty: true });
       setLocationStatus(places.length ? `${places.length} nearby places found and ready to save.` : "No nearby places were found for this map location.");
-    }).catch((error: unknown) => { if (active && !(error instanceof DOMException && error.name === "AbortError")) { setValue("nearby_places", "[]", { shouldDirty: true }); setLocationStatus(error instanceof Error ? error.message : "Nearby search is unavailable."); } });
+    }).catch((error: unknown) => { if (active && !(error instanceof DOMException && error.name === "AbortError")) { setValue("nearby_places", "[]", { shouldDirty: true }); setLocationStatus(error instanceof Error ? error.message : "Nearby search is unavailable."); } })
+      .finally(() => { if (active) setNearbyLookupBusy(false); });
     return () => { active = false; controller.abort(); };
-  }, [propertyLat, propertyLng, setValue]);
+  }, [nearbyPlacesValue, pinLookupBusy, propertyLat, propertyLng, setValue]);
 
   async function submit(values: PropertyFormValues) {
     if (uploading) {
       toast("Wait for photo uploads to finish before saving.", "error");
+      return;
+    }
+    if (pinLookupBusy || nearbyLookupBusy) {
+      toast("Wait for the PIN and nearby-place lookups to finish before saving.", "error");
       return;
     }
     if (isAdmin && !selectedAgencyId) {
@@ -209,8 +252,8 @@ export function PropertyEditorForm({
           <label>Latitude<input {...register("lat")} type="number" min="-90" max="90" step="any" /></label>
           <label>Longitude<input {...register("lng")} type="number" min="-180" max="180" step="any" /></label>
         </div>
-        <div className="property-editor-map"><PropertyLocationMap lat={Number(propertyLat) || null} lng={Number(propertyLng) || null} title="Property location" onSelect={(latitude, longitude) => { setValue("lat", latitude, { shouldDirty: true }); setValue("lng", longitude, { shouldDirty: true }); setLocationStatus("Map pin updated. Nearby places will refresh for this point."); }} /></div>
-        <p className="muted" role="status">{locationStatus || "Enter a PIN code to fill its locality and approximate map point. Nearby places will be found automatically."}</p>
+        <div className="property-editor-map"><PropertyLocationMap lat={Number(propertyLat) || null} lng={Number(propertyLng) || null} title="Property location" onSelect={(latitude, longitude) => { setValue("nearby_places", "[]", { shouldDirty: true }); setValue("lat", latitude, { shouldDirty: true }); setValue("lng", longitude, { shouldDirty: true }); setLocationStatus("Map pin updated. Nearby places will refresh for this point."); }} /></div>
+        <p className="muted" role="status">{locationStatus || "Enter a PIN code to fill its locality and approximate map point. Nearby places will be found automatically and saved with the listing."}</p>
         <input type="hidden" {...register("nearby_places")} />
       </fieldset>
 
@@ -250,7 +293,7 @@ export function PropertyEditorForm({
         <FieldError>{errors.images?.message}</FieldError>
       </div>
       {errors.total_floors?.message && <FieldError>{errors.total_floors.message}</FieldError>}
-      <div className="property-editor-wide property-editor-actions"><SubmitButton className="btn" pendingLabel="Saving property…" disabled={uploading || isSubmitting}>
+      <div className="property-editor-wide property-editor-actions"><SubmitButton className="btn" pendingLabel="Saving property…" disabled={uploading || isSubmitting || pinLookupBusy || nearbyLookupBusy}>
         {property ? "Save property" : "Create property"}
       </SubmitButton></div>
     </form>

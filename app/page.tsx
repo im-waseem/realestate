@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
 import type { Property } from "@/lib/db";
+import { propertyImages } from "@/lib/property-images";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -12,16 +13,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { title: "Waseem Realty | Good homes. Good people.", description: "A private workspace for local real estate agencies.", url: "/", type: "website" },
 };
-
-function coverImage(value: string): string | null {
-  try {
-    const images: unknown = JSON.parse(value);
-    if (!Array.isArray(images)) return null;
-    return images.find((image): image is string => typeof image === "string" && (/^https:\/\//.test(image) || /^\/media\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(image) || /^\/images\/(interior|architecture)\.jpg$/.test(image))) ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export default async function HomePage() {
   const user = await currentUser();
@@ -39,7 +30,9 @@ export default async function HomePage() {
     agency = supabaseData(agencyResult.data, agencyResult.error, "Unable to load agency profile") ?? undefined;
     properties = supabaseData(propertyResult.data, propertyResult.error, "Unable to load agency properties");
   }
-  const homes: Home[] = properties.map((property) => ({
+  const homes: Home[] = properties.map((property) => {
+    const images = propertyImages(property.images);
+    return ({
     id: property.id,
     name: property.title,
     location: `${property.locality}, ${property.city}`,
@@ -47,7 +40,8 @@ export default async function HomePage() {
     beds: property.beds,
     baths: property.baths,
     area: property.area,
-    image: coverImage(property.images),
+    image: images[0] ?? null,
+    images: JSON.stringify(images),
     type: property.type,
     intent: property.intent,
     status: property.status,
@@ -60,13 +54,15 @@ export default async function HomePage() {
     amenities: property.amenities,
     furnishing: property.furnishing,
     ageYears: property.age_years,
+    postalCode: property.postal_code,
     lat: property.lat,
     lng: property.lng,
     address: property.address,
     ownerName: property.owner_name,
     ownerPhone: property.owner_phone,
     ownerEmail: property.owner_email,
-  }));
+    });
+  });
   return (
     <HomeClient
       homes={homes}

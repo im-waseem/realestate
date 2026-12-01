@@ -1,22 +1,34 @@
--- Keep property photos as the JSON text array already used by the application,
--- and enforce the same 12-photo limit at the database boundary.
+-- Keep property photos in the existing JSON text array and enforce a
+-- five-photo maximum when that array is inserted or changed. Existing listings
+-- with more than five photos are left intact until an editor updates them.
 BEGIN;
 
-ALTER TABLE public.properties
-  DROP CONSTRAINT IF EXISTS properties_images_array_limit;
+CREATE OR REPLACE FUNCTION public.realty_enforce_property_photo_limit()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+DECLARE
+  photo_count INTEGER;
+BEGIN
+  IF COALESCE(jsonb_typeof(NEW.images::jsonb), '') <> 'array' THEN
+    RAISE EXCEPTION 'Property photos must be stored as a JSON array.'
+      USING ERRCODE = 'check_violation';
+  END IF;
 
-ALTER TABLE public.properties
-  ADD CONSTRAINT properties_images_array_limit
-  CHECK (
-    CASE
-      WHEN jsonb_typeof(images::jsonb) = 'array'
-        THEN jsonb_array_length(images::jsonb) <= 12
-      ELSE false
-    END
-  ) NOT VALID;
+  photo_count := jsonb_array_length(NEW.images::jsonb);
+  IF photo_count > 5 THEN
+    RAISE EXCEPTION 'A property can have at most 5 photos.'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END
+$function$;
 
-ALTER TABLE public.properties
-  VALIDATE CONSTRAINT properties_images_array_limit;
+DROP TRIGGER IF EXISTS properties_photo_limit ON public.properties;
+CREATE TRIGGER properties_photo_limit
+  BEFORE INSERT OR UPDATE OF images ON public.properties
+  FOR EACH ROW EXECUTE FUNCTION public.realty_enforce_property_photo_limit();
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;
