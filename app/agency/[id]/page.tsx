@@ -40,7 +40,7 @@ export default async function AgencyQrPage({ params, searchParams }: {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const page = Math.max(1, Math.min(1000, Number.parseInt(query.page || "1", 10) || 1));
   const searchText = (query.q || "").trim().slice(0, 100);
-  const intent = query.intent === "sale" || query.intent === "rent" ? query.intent : "";
+  const intent = query.intent === "sale" || query.intent === "rent" || query.intent === "lease" ? query.intent : "";
   const propertyType = publicPropertyTypes.includes(query.type || "") ? query.type! : "";
   const numberFilter = (value: string | undefined, fallback: number) => value && Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : fallback;
   const minimumPrice = numberFilter(query.min, 0);
@@ -55,19 +55,22 @@ export default async function AgencyQrPage({ params, searchParams }: {
   let listingCount = 0;
   let saleCount = 0;
   let rentCount = 0;
+  let leaseCount = 0;
   let catalogLoadFailed = false;
   if (agency) {
     const baseArgs = { target_agency_id: agency.id, page_number: 1, search_text: searchText, property_type: propertyType, minimum_price: minimumPrice, maximum_price: maximumPrice, minimum_beds: minimumBeds };
-    const [catalogResult, saleResult, rentResult] = await Promise.all([
+    const [catalogResult, saleResult, rentResult, leaseResult] = await Promise.all([
       supabase.rpc("realty_public_agency_properties", { ...baseArgs, target_agency_id: agency.id, page_number: page, listing_intent: intent }),
       supabase.rpc("realty_public_agency_properties", { ...baseArgs, listing_intent: "sale" }),
       supabase.rpc("realty_public_agency_properties", { ...baseArgs, listing_intent: "rent" }),
+      supabase.rpc("realty_public_agency_properties", { ...baseArgs, listing_intent: "lease" }),
     ]);
-    catalogLoadFailed = Boolean(catalogResult.error || saleResult.error || rentResult.error);
+    catalogLoadFailed = Boolean(catalogResult.error || saleResult.error || rentResult.error || leaseResult.error);
     listings = (catalogResult.data || []) as PublicProperty[];
     listingCount = Number(listings[0]?.total_count || 0);
     saleCount = Number(saleResult.data?.[0]?.total_count || 0);
     rentCount = Number(rentResult.data?.[0]?.total_count || 0);
+    leaseCount = Number(leaseResult.data?.[0]?.total_count || 0);
   }
   const pageCount = Math.ceil(listingCount / 12);
   let qrEditsEnabled = false;
@@ -103,9 +106,10 @@ export default async function AgencyQrPage({ params, searchParams }: {
           <section className="agency-qr-listings" aria-labelledby="agency-listings-title">
             <div className="agency-qr-listings-heading"><div><p className="kicker">{agency.name.toUpperCase()} LISTINGS</p><h2 id="agency-listings-title">Properties</h2></div><span>{listingCount} customer-visible {listingCount === 1 ? "property" : "properties"}</span></div>
             <nav className="agency-catalog-intents" aria-label="Filter listings by intent">
-              <Link className={!intent ? "active" : ""} href={catalogHref({ intent: "", page: "" })}>All ({saleCount + rentCount})</Link>
+              <Link className={!intent ? "active" : ""} href={catalogHref({ intent: "", page: "" })}>All ({saleCount + rentCount + leaseCount})</Link>
               <Link className={intent === "sale" ? "active" : ""} href={catalogHref({ intent: "sale", page: "" })}>For Sale ({saleCount})</Link>
               <Link className={intent === "rent" ? "active" : ""} href={catalogHref({ intent: "rent", page: "" })}>For Rent ({rentCount})</Link>
+              <Link className={intent === "lease" ? "active" : ""} href={catalogHref({ intent: "lease", page: "" })}>For Lease ({leaseCount})</Link>
             </nav>
             <form className="agency-catalog-filters" action={`/${encodeURIComponent(publicSlug)}`}>
               <label className="agency-catalog-search"><span aria-hidden="true">⌕</span><input type="search" name="q" defaultValue={searchText} maxLength={100} placeholder="Search properties by title or location..." /></label>

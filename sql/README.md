@@ -248,6 +248,12 @@ property editor column updates for authenticated workspaces and automatically
 hides sold/rented listings while clearing their photo links. Apply after the
 PIN and nearby-place migration.
 
+48. `migrations/20261230_public_lease_catalog_photos.sql`
+
+Publishes approved, published lease listings in agency catalogs, restores
+visibility for existing published leases, and allows their attached images to
+be served publicly. Apply after the property deal management migration.
+
 The marketplace migration contains all three feature modules in one transaction.
 The service-provider migration adds an agency-owned directory for local trades.
 The walk-in enquiry migration makes manual lead email optional and adds source

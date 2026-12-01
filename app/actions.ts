@@ -788,9 +788,9 @@ export async function saveProperty(form: FormData) {
       description: input.description, amenities: input.amenities,
       images: JSON.stringify(input.images.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)),
       status: propertyStatusToDatabase(input.status),
-      publicly_visible: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent"].includes(input.intent),
-      publicly_visible_by: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent"].includes(input.intent) ? user.id : null,
-      publicly_visible_at: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent"].includes(input.intent) ? new Date().toISOString() : null,
+      publicly_visible: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent", "lease"].includes(input.intent),
+      publicly_visible_by: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent", "lease"].includes(input.intent) ? user.id : null,
+      publicly_visible_at: propertyStatusToDatabase(input.status) === "published" && ["sale", "rent", "lease"].includes(input.intent) ? new Date().toISOString() : null,
       featured: input.featured,
       floor_number: input.floor_number, total_floors: input.total_floors,
       car_parking: input.car_parking, two_wheeler_parking: input.two_wheeler_parking,
@@ -909,14 +909,14 @@ export async function setAgencyPublishedListingsVisible(agencyId: string) {
       publicly_visible: true,
       publicly_visible_by: user.id,
       publicly_visible_at: new Date().toISOString(),
-    }).eq("agency_id", id).eq("status", "published").in("intent", ["sale", "rent"]).eq("publicly_visible", false).select("id");
+    }).eq("agency_id", id).eq("status", "published").in("intent", ["sale", "rent", "lease"]).eq("publicly_visible", false).select("id");
     throwIfError(error);
     const count = updated?.length || 0;
     if (count) await recordActivity(id, user.name, `Approved ${count} published ${count === 1 ? "listing" : "listings"} for customer visibility`);
     revalidatePath("/dashboard");
     revalidatePath("/");
     revalidatePath(`/agency/${encodeURIComponent(id)}`);
-    return { ok: true, count, message: count ? `${count} published sale/rent ${count === 1 ? "listing is" : "listings are"} now visible to customers.` : "There are no hidden published sale/rent listings to approve." };
+    return { ok: true, count, message: count ? `${count} published ${count === 1 ? "listing is" : "listings are"} now visible to customers.` : "There are no hidden published listings to approve." };
   } catch (error) {
     return { ok: false, count: 0, message: error instanceof Error ? error.message : "Unable to approve agency listings." };
   }
