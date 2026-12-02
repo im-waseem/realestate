@@ -18,3 +18,17 @@ export function clearDemoSession() {
   try { window.localStorage.removeItem(DEMO_SESSION_STORAGE_KEY); return true; }
   catch { return false; }
 }
+
+export function isDemoSessionValid() {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(DEMO_SESSION_STORAGE_KEY);
+    if (!raw) return false;
+    const session = JSON.parse(raw) as { authenticated?: unknown; expiresAt?: unknown };
+    return session.authenticated === true
+      && typeof session.expiresAt === "number"
+      && session.expiresAt > Date.now();
+  } catch {
+    return false;
+  }
+}

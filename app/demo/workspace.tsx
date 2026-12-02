@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { DemoAgencyProfile, DemoEnquiry, DemoProperty, DemoTeamMember, DemoWorkspaceData } from "@/lib/demo/types";
-import { clearDemoSession, createBrowserRepository } from "@/lib/data/browser-repository";
+import { clearDemoSession, createBrowserRepository, isDemoSessionValid } from "@/lib/data/browser-repository";
 import { clearDemoWorkspaceStorage } from "@/lib/data/local-storage-adapter";
 import { logout } from "@/app/actions";
 import styles from "./workspace.module.css";
@@ -46,6 +46,20 @@ export function DemoWorkspace() {
   useEffect(() => {
     void repository.loadWorkspace().then(setData).catch(() => setNotice("Browser storage is unavailable. Enable site storage to use the demo."));
   }, [repository]);
+
+  useEffect(() => {
+    const verifySession = () => {
+      if (!isDemoSessionValid()) window.location.replace("/login?toast=logout");
+    };
+    const verifyOnRestore = (event: PageTransitionEvent) => { if (event.persisted) verifySession(); };
+    verifySession();
+    window.addEventListener("pageshow", verifyOnRestore);
+    window.addEventListener("storage", verifySession);
+    return () => {
+      window.removeEventListener("pageshow", verifyOnRestore);
+      window.removeEventListener("storage", verifySession);
+    };
+  }, []);
 
   async function save(next: DemoWorkspaceData, message = "Saved on this device for 24 hours.") {
     try { await repository.saveWorkspace(next); setData(next); setNotice(message); }

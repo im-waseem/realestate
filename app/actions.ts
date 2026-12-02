@@ -344,7 +344,14 @@ export async function startDemoSession(form: FormData) {
 export async function logout() {
   if (DEMO_MODE) {
     const cookieStore = await cookies();
-    cookieStore.delete(DEMO_SESSION_COOKIE);
+    cookieStore.set(DEMO_SESSION_COOKIE, "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+      expires: new Date(0),
+    });
     redirect("/login?toast=logout");
   }
   const supabase = await createSupabaseServerClient();
