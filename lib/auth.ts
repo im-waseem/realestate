@@ -5,7 +5,7 @@ import { hasAgencyFeature, normalizeAgencyFeatures, type AgencyFeature } from "@
 import { DEMO_MODE } from "@/lib/demo/config";
 
 export async function currentUser(): Promise<User | undefined> {
-  if (DEMO_MODE) redirect("/dashboard");
+  if (DEMO_MODE) return undefined;
   const supabase = await createSupabaseServerClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError && authError.name !== "AuthSessionMissingError") {
@@ -76,6 +76,7 @@ export async function requireAgencyFeature(feature: AgencyFeature) {
 }
 
 export async function requireUser() {
+  if (DEMO_MODE) redirect("/dashboard");
   const user = await currentUser();
   if (!user) redirect("/no-access");
   if (user.role !== "super_admin" && user.agency_status !== "approved") {
@@ -85,6 +86,7 @@ export async function requireUser() {
 }
 
 export async function requireAgencyUser(nextPath = "/properties") {
+  if (DEMO_MODE) redirect("/dashboard");
   const user = await currentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   if (user.role !== "super_admin" && user.agency_status !== "approved") {

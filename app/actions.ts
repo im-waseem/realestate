@@ -354,9 +354,26 @@ export async function logout() {
     });
     redirect("/login?toast=logout");
   }
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signOut();
-  throwIfError(error);
+  const cookieStore = await cookies();
+  const authCookieNames = cookieStore.getAll()
+    .map(({ name }) => name)
+    .filter((name) => name.startsWith("sb-") || name === "supabase-auth-token");
+  try {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut();
+  } catch {
+    // Expiring the browser session still logs the user out if Supabase is unavailable.
+  }
+  for (const name of authCookieNames) {
+    cookieStore.set(name, "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+      expires: new Date(0),
+    });
+  }
   redirect("/login?toast=logout");
 }
 

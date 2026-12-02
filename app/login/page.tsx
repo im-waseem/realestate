@@ -24,10 +24,13 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <p className="muted">Sign in to your agency or administrator account.</p>
           <Notice message={query.message} />
           <DemoAwareLoginForm nextPath={query.next || "/dashboard"} demoMode={DEMO_MODE} />
-          <p className="muted">New agency? <Link href="/register">Request an account</Link></p>
-          <p className="muted">
-            <Link href="/forgot-password">Forgot password?</Link>
-          </p>
+          <div className="auth-links">
+            <div className="auth-register-prompt">
+              <span>New to Waseem Realty?</span>
+              <Link href="/register">Request an agency workspace <span aria-hidden="true">→</span></Link>
+            </div>
+            <Link className="auth-forgot-link" href="/forgot-password">Forgot password?</Link>
+          </div>
         </section>
       </main>
     </>
