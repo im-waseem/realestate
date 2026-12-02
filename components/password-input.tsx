@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 
-export function PasswordInput({ name, autoComplete, required = false, maxLength }: {
+export function PasswordInput({ name, autoComplete, required = false, maxLength, showToggle = true }: {
   name: string;
   autoComplete?: string;
   required?: boolean;
   maxLength?: number;
+  showToggle?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -19,7 +20,7 @@ export function PasswordInput({ name, autoComplete, required = false, maxLength 
         required={required}
         maxLength={maxLength}
       />
-      <button
+      {showToggle && <button
         className="password-visibility"
         type="button"
         aria-label={visible ? "Hide password" : "Show password"}
@@ -36,7 +37,7 @@ export function PasswordInput({ name, autoComplete, required = false, maxLength 
             <path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.7" />
           </svg>
         )}
-      </button>
+      </button>}
     </span>
   );
 }

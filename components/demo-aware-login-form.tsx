@@ -47,7 +47,7 @@ export function DemoAwareLoginForm({ nextPath, demoMode }: { nextPath: string; d
       <label>Password
         {demoMode
           ? <input name="password" type="password" autoComplete="current-password" required maxLength={128} />
-          : <PasswordInput name="password" autoComplete="current-password" required maxLength={128} />}
+          : <PasswordInput name="password" autoComplete="current-password" required maxLength={128} showToggle={false} />}
       </label>
       {message && <p className="demo-auth-error" role="alert">{message}</p>}
       <button className="btn" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
