@@ -1,6 +1,7 @@
 import { createDemoSeed } from "@/lib/demo/seed";
 import type { DemoEnquiry, DemoProperty, DemoTeamMember, DemoWorkspaceData } from "@/lib/demo/types";
 import type { CrudRepository, RealtyRepository } from "./contracts";
+import { DEMO_AUTH_ACTIVITY_STORAGE_KEY } from "@/lib/demo/config";
 
 export const DEMO_WORKSPACE_STORAGE_KEY = "waseem_demo_v1_workspace";
 
@@ -29,7 +30,11 @@ function save(data: DemoWorkspaceData) {
 
 export function clearDemoWorkspaceStorage() {
   if (typeof window === "undefined") return false;
-  try { window.localStorage.removeItem(DEMO_WORKSPACE_STORAGE_KEY); return true; }
+  try {
+    window.localStorage.removeItem(DEMO_WORKSPACE_STORAGE_KEY);
+    window.localStorage.removeItem(DEMO_AUTH_ACTIVITY_STORAGE_KEY);
+    return true;
+  }
   catch { return false; }
 }
 

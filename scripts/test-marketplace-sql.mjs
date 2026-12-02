@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
  GRANT USAGE ON SCHEMA auth TO authenticated; GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
  CREATE TABLE storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  CREATE TABLE storage.objects(id uuid primary key,bucket_id text,name text); ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;`);
- const schema=fs.readFileSync('sql/schema.postgres.sql','utf8').replace(/^\uFEFF/, '');
+ const schema=fs.readFileSync('sql/schema/postgres.sql','utf8').replace(/^\uFEFF/, '');
  const migration=fs.readFileSync('sql/migrations/20261101_dashboard_summary.sql','utf8');
  // Simulate an existing installation before applying the marketplace upgrade twice.
  const marker=schema.indexOf('-- Curated public projection only.');
@@ -40,7 +40,7 @@ import assert from 'node:assert/strict';
  const homeLoans=fs.readFileSync('sql/migrations/20261126_home_loans.sql','utf8');
  await db.exec(homeLoans); await db.exec(homeLoans);
  await db.exec(`INSERT INTO auth.users VALUES ('00000000-0000-0000-0000-000000000001','demo.admin@example.com'),('00000000-0000-0000-0000-000000000002','agency1@example.com'),('00000000-0000-0000-0000-000000000003','agency2@example.com');`);
- await db.exec(fs.readFileSync('sql/demo-data.postgres.sql','utf8'));
+ await db.exec(fs.readFileSync('sql/seeds/demo-data.postgres.sql','utf8'));
  async function summary(id){await db.exec(`RESET ROLE; SET request.jwt.claim.sub='${id}'; SET ROLE authenticated;`); return (await db.query('SELECT * FROM public.realty_dashboard_summary()')).rows[0];}
  const admin=await summary('00000000-0000-0000-0000-000000000001');
  const agency1=await summary('00000000-0000-0000-0000-000000000002');

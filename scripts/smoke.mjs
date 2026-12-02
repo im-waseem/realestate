@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const base = "http://localhost:3117";
-const postgresSchema = readFileSync("sql/schema.postgres.sql", "utf8");
+const postgresSchema = readFileSync("sql/schema/postgres.sql", "utf8");
 assert.match(postgresSchema, /ALTER TABLE public\.leads ENABLE ROW LEVEL SECURITY/);
 assert.match(postgresSchema, /CREATE POLICY leads_read_workspace[\s\S]*?realty_is_super_admin\(\)[\s\S]*?realty_current_agency_id\(\)/);
 assert.match(postgresSchema, /CREATE POLICY leads_insert_enquiry[\s\S]*?realty_is_super_admin\(\)/);

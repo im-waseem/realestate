@@ -1,6 +1,7 @@
 ﻿import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./auth-shell.css";
 import { ToasterProvider } from "@/components/dashboard/toaster";
 import { ActionToast } from "@/components/dashboard/action-toast";
 import { Analytics } from "@vercel/analytics/next";

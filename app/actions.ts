@@ -14,8 +14,9 @@ import type { Property } from "@/lib/db";
 import { propertySchema, propertyStatusToDatabase } from "@/lib/property-schema";
 import { hasAgencyFeature, normalizeAgencyFeatures } from "@/lib/features";
 import { canAgencyEditLoanLead } from "@/lib/loan-leads/access";
-import { isDemoCredentials } from "@/lib/demo-auth";
+import { getDemoRole, isDemoCredentials } from "@/lib/demo-auth";
 import { DEMO_MODE, DEMO_SESSION_COOKIE } from "@/lib/demo/config";
+import { SESSION_ONLY_COOKIE } from "@/lib/auth/session";
 import { z } from "zod";
 
 function field(form: FormData, key: string, max = 500) {
@@ -137,6 +138,16 @@ const agencyRegistrationSchema = z.object({
   rera_agent_number: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9/-]+$/),
   rera_state: z.string().trim().min(2).max(100),
   certificate: z.instanceof(File),
+});
+const agencyAccessRequestSchema = z.object({
+  agency: z.string().trim().min(2).max(150),
+  owner: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
+  phone: z.string().trim().regex(/^[+\d ()-]{7,25}$/),
+  city: z.string().trim().min(2).max(100),
+  rera_number: z.string().trim().max(100).regex(/^[A-Za-z0-9/-]*$/).optional().default(""),
+  message: z.string().trim().max(600).optional().default(""),
+  consent: z.literal("yes"),
 });
 const agencyDecisionSchema = z.object({
   agency_id: z.string().trim().min(1).max(100),
@@ -280,6 +291,212 @@ async function recordActivity(agencyId: string | null, actor: string, action: st
   throwIfError(error);
 }
 
+async function inviteAgencyOwnerAfterApproval(agency: { id: string; name: string; contact_name: string; contact_email: string }) {
+  if (!agency.contact_email) throw new Error("The agency request has no owner email address.");
+  const admin = createSupabaseAdminClient();
+  const { data: existingOwner, error: ownerError } = await admin.from("profiles")
+    .select("id").eq("agency_id", agency.id).eq("role", "agency_admin").limit(1).maybeSingle();
+  throwIfError(ownerError);
+  if (existingOwner) return false;
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(agency.contact_email, {
+    data: { full_name: agency.contact_name || agency.name },
+    ...(siteUrl ? { redirectTo: `${siteUrl}/invite/accept` } : {}),
+  });
+  throwIfError(inviteError);
+  if (!inviteData.user) throw new Error("Supabase did not return an invited owner account.");
+
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: inviteData.user.id,
+    name: agency.contact_name || agency.name,
+    email: agency.contact_email,
+    role: "agency_admin",
+    agency_id: agency.id,
+    is_active: true,
+  });
+  if (profileError) {
+    await admin.auth.admin.deleteUser(inviteData.user.id);
+    throw new Error(profileError.message);
+  }
+  return true;
+}
+
+export async function signInFromAuthShell(form: FormData) {
+  const emailAddress = String(form.get("email") || "").trim().toLowerCase();
+  const password = String(form.get("password") || "");
+  const nextPath = safeReturnPath(form.get("next"));
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress) || emailAddress.length > 254 || !password || password.length > 128) {
+    return { ok: false as const, message: "Enter a valid email and password." };
+  }
+
+  if (DEMO_MODE) {
+    const demoRole = getDemoRole(emailAddress, password);
+    if (!demoRole) {
+      return { ok: false as const, message: "Email or password is incorrect." };
+    }
+    const cookieStore = await cookies();
+    cookieStore.set(DEMO_SESSION_COOKIE, `${demoRole}:${randomUUID()}`, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 24 * 60 * 60,
+    });
+    return { ok: true as const, redirectTo: "/dashboard?toast=login", demoRole };
+  }
+
+  const remember = form.get("remember") === "on";
+  const cookieStore = await cookies();
+  if (remember) {
+    cookieStore.set(SESSION_ONLY_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0) });
+  } else {
+    cookieStore.set(SESSION_ONLY_COOKIE, "1", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
+  }
+
+  let supabase: Awaited<ReturnType<typeof createSupabaseServerClient>> | undefined;
+  try {
+    const clientIp = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rateKey = createHash("sha256").update(`auth-login:${clientIp}:${emailAddress}`).digest("hex");
+    const admin = createSupabaseAdminClient();
+    const { data: allowed, error: rateLimitError } = await admin.rpc("realty_take_rate_limit", {
+      target_key: rateKey,
+      max_attempts: 8,
+      window_seconds: 900,
+    });
+    throwIfError(rateLimitError);
+    if (!allowed) {
+      cookieStore.set(SESSION_ONLY_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0) });
+      return { ok: false as const, message: "Too many sign-in attempts. Wait 15 minutes or reset your password." };
+    }
+    supabase = await createSupabaseServerClient({ sessionOnly: !remember });
+    const { data: authResult, error: authError } = await supabase.auth.signInWithPassword({ email: emailAddress, password });
+    if (authError || !authResult.user) {
+      return { ok: false as const, message: "Email or password is incorrect." };
+    }
+
+    const { data: profile, error: profileError } = await supabase.from("profiles")
+      .select("id,name,email,role,agency_id,is_active")
+      .eq("id", authResult.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile || !profile.is_active || !["super_admin", "agency_admin", "agent"].includes(profile.role)) {
+      await supabase.auth.signOut();
+      return { ok: false as const, message: profile ? "This account is inactive. Contact your administrator." : "Your sign-in is valid, but no workspace account is linked yet. Contact the main administrator." };
+    }
+
+    if (profile.agency_id) {
+      const { data: agency, error: agencyError } = await supabase.from("agencies")
+        .select("status,is_active,rejection_reason")
+        .eq("id", profile.agency_id)
+        .maybeSingle();
+      if (agencyError) throw agencyError;
+      if (!agency) {
+        await supabase.auth.signOut();
+        return { ok: false as const, message: "Your agency workspace could not be found. Contact the main administrator." };
+      }
+      if (agency.status === "pending") {
+        await supabase.auth.signOut();
+        return { ok: false as const, message: "Your agency request is pending approval. We’ll email you when access is ready." };
+      }
+      if (agency.status === "rejected") {
+        await supabase.auth.signOut();
+        const reason = agency.rejection_reason?.trim();
+        return { ok: false as const, message: reason ? `Your agency request was not approved: ${reason}` : "Your agency request was not approved. Contact the main administrator for next steps." };
+      }
+      if (agency.status === "suspended" || !agency.is_active) {
+        await supabase.auth.signOut();
+        return { ok: false as const, message: "This agency workspace is suspended or disabled. Contact the main administrator." };
+      }
+      if (agency.status !== "approved") {
+        await supabase.auth.signOut();
+        return { ok: false as const, message: "This agency workspace is not available yet. Contact the main administrator." };
+      }
+    }
+
+    const [path, hash] = nextPath.split("#", 2);
+    const separator = path.includes("?") ? "&" : "?";
+    return { ok: true as const, redirectTo: `${path}${separator}toast=login${hash ? `#${hash}` : ""}` };
+  } catch {
+    if (supabase) {
+      try { await supabase.auth.signOut(); } catch { /* Ignore best-effort auth cleanup. */ }
+    }
+    cookieStore.set(SESSION_ONLY_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0) });
+    return { ok: false as const, message: "We couldn’t sign you in right now. Please try again." };
+  }
+}
+
+export async function submitAgencyAccessRequest(form: FormData) {
+  const parsed = agencyAccessRequestSchema.safeParse({
+    agency: form.get("agency"), owner: form.get("owner"), email: form.get("email"), phone: form.get("phone"),
+    city: form.get("city"), rera_number: form.get("rera_number"), message: form.get("message"), consent: form.get("consent"),
+  });
+  if (!parsed.success) return { ok: false as const, message: parsed.error.issues[0]?.message || "Check the request details and try again." };
+  if (DEMO_MODE) return { ok: true as const };
+
+  try {
+    const admin = createSupabaseAdminClient();
+    const clientIp = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rateKey = createHash("sha256").update(`agency-request:${clientIp}`).digest("hex");
+    const { data: allowed, error: rateError } = await admin.rpc("realty_take_rate_limit", { target_key: rateKey, max_attempts: 5, window_seconds: 3600 });
+    throwIfError(rateError);
+    if (!allowed) return { ok: false as const, message: "Too many requests. Please try again later." };
+
+    const { data: existing, error: existingError } = await admin.from("agencies")
+      .select("id").ilike("contact_email", parsed.data.email).eq("status", "pending").limit(1).maybeSingle();
+    throwIfError(existingError);
+    if (existing) return { ok: true as const };
+
+    const { error } = await admin.from("agencies").insert({
+      id: randomUUID(), name: parsed.data.agency, status: "pending", is_active: false,
+      contact_name: parsed.data.owner, contact_email: parsed.data.email, phone: parsed.data.phone,
+      city: parsed.data.city, rera_agent_number: parsed.data.rera_number, rera_state: "",
+      description: parsed.data.message,
+    });
+    throwIfError(error);
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const, message: "We couldn’t submit your request right now. Please try again." };
+  }
+}
+
+const PASSWORD_RESET_NEUTRAL_MESSAGE = "If this email exists, we've sent a reset link.";
+
+export async function sendAuthPasswordReset(emailValue: string) {
+  const parsed = z.string().trim().email().max(254).safeParse(emailValue);
+  if (!parsed.success || DEMO_MODE) return { ok: true as const, message: PASSWORD_RESET_NEUTRAL_MESSAGE };
+  try {
+    const supabase = await createSupabaseServerClient();
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app";
+    await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${origin}/reset-password` });
+  } catch {
+    // Keep the same response for unknown addresses and delivery/configuration errors.
+  }
+  return { ok: true as const, message: PASSWORD_RESET_NEUTRAL_MESSAGE };
+}
+
+export async function completeAuthPasswordReset(input: { code?: string; accessToken?: string; refreshToken?: string; password: string }) {
+  if (DEMO_MODE) return { ok: false as const, message: "Password reset is unavailable in the browser-only demo." };
+  const parsed = z.object({
+    code: z.string().max(2048).optional(), accessToken: z.string().max(4096).optional(), refreshToken: z.string().max(4096).optional(),
+    password: z.string().min(12).max(128),
+  }).safeParse(input);
+  if (!parsed.success) return { ok: false as const, message: "Use a password with at least 12 characters." };
+  const { code, accessToken, refreshToken, password } = parsed.data;
+  if (!code && (!accessToken || !refreshToken)) return { ok: false as const, message: "This reset link is invalid or expired. Request a new one." };
+  try {
+    const supabase = await createSupabaseServerClient({ sessionOnly: true });
+    const { error: sessionError } = code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : await supabase.auth.setSession({ access_token: accessToken!, refresh_token: refreshToken! });
+    if (sessionError) return { ok: false as const, message: "This reset link is invalid or expired. Request a new one." };
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return { ok: false as const, message: "We couldn’t update your password. Please request a new reset link." };
+    await supabase.auth.signOut();
+    const cookieStore = await cookies();
+    cookieStore.set(SESSION_ONLY_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0) });
+    return { ok: true as const, message: "Your password has been updated. Sign in with your new password." };
+  } catch {
+    return { ok: false as const, message: "This reset link is invalid or expired. Request a new one." };
+  }
+}
+
 export async function login(form: FormData) {
   const nextPath = safeReturnPath(form.get("next"));
   if (DEMO_MODE) {
@@ -352,6 +569,7 @@ export async function logout() {
       maxAge: 0,
       expires: new Date(0),
     });
+    cookieStore.set(SESSION_ONLY_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0) });
     redirect("/login?toast=logout");
   }
   const cookieStore = await cookies();
@@ -374,6 +592,7 @@ export async function logout() {
       expires: new Date(0),
     });
   }
+  cookieStore.set(SESSION_ONLY_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0, expires: new Date(0) });
   redirect("/login?toast=logout");
 }
 
@@ -557,9 +776,10 @@ export async function decideAgencyApproval(form: FormData) {
   const { agency_id: agencyId, decision, reason } = parsed.data;
   if (decision === "reject" && !reason) fail("/dashboard/admin/agencies", new Error("A reason is required when rejecting an agency."));
 
+  let approvalNotice: string | undefined;
   try {
     const supabase = await createSupabaseServerClient();
-    const { data: agency, error: agencyError } = await supabase.from("agencies").select("id,name,status").eq("id", agencyId).maybeSingle();
+    const { data: agency, error: agencyError } = await supabase.from("agencies").select("id,name,status,contact_name,contact_email").eq("id", agencyId).maybeSingle();
     throwIfError(agencyError);
     if (!agency) throw new Error("Agency not found.");
     if (decision === "approve" && !["pending", "rejected"].includes(agency.status)) throw new Error("Only pending or rejected agencies can be approved.");
@@ -575,12 +795,23 @@ export async function decideAgencyApproval(form: FormData) {
     const { error } = await supabase.from("agencies").update(values).eq("id", agencyId);
     throwIfError(error);
     await recordActivity(agencyId, user.name, `${decision} agency ${agency.name}${decision === "reject" ? `: ${reason}` : ""}`);
+    if (decision === "approve") {
+      try {
+        const invited = await inviteAgencyOwnerAfterApproval(agency);
+        approvalNotice = invited
+          ? "Agency approved. The owner setup email has been sent."
+          : "Agency approved. The existing agency owner can now sign in.";
+      } catch {
+        approvalNotice = "Agency approved, but the owner setup email could not be sent. Check the owner email and invite the owner manually.";
+      }
+    }
   } catch (error) {
     fail("/dashboard/admin/agencies", error);
   }
   revalidatePath("/dashboard/admin/agencies");
   revalidatePath("/dashboard");
   revalidatePath("/");
+  if (approvalNotice) redirect(`/dashboard/admin/agencies?status=approved&message=${encodeURIComponent(approvalNotice)}`);
 }
 
 export async function verifyAgencyRera(form: FormData) {
@@ -1496,7 +1727,7 @@ export async function deleteAgency(form: FormData) {
         .from("property-photos")
         .remove((uploads ?? []).map((upload) => upload.name));
       if (storageError) {
-        throw new Error(`Unable to remove agency photos. Run the latest sql/schema.postgres.sql, then retry. ${storageError.message}`);
+        throw new Error(`Unable to remove agency photos. Run the latest sql/schema/postgres.sql, then retry. ${storageError.message}`);
       }
     }
     const { data: loanDocuments, error: loanDocumentsError } = await admin

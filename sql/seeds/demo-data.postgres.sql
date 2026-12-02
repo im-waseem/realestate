@@ -1,4 +1,4 @@
--- Supabase/PostgreSQL demo fixtures. Run after schema.postgres.sql.
+-- Supabase/PostgreSQL demo fixtures. Run after schema/postgres.sql.
 -- Create these demo identities in Supabase Auth first (no passwords are stored here):
 -- demo.admin@example.com, agency1@example.com, agency2@example.com.
 -- Safe to rerun. All agency/property/enquiry data below is fictional.

@@ -31,7 +31,7 @@ back/forward. Transitions respect the device's reduced-motion preference.
    `sql/migrations/20261101_dashboard_summary.sql` as `postgres` **before
    starting this version of the dashboard**. It adds a summary function and
    indexes; it does not delete or rewrite existing records, roles or policies.
-3. For a new project, run the complete `sql/schema.postgres.sql` instead. It
+3. For a new project, run the complete `sql/schema/postgres.sql` instead. It
    includes the same upgrade. Do not run the legacy SQLite schema.
 4. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
    server-only `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` or your environment's

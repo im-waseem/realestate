@@ -7,7 +7,7 @@ admin, agency admin and agent workspaces. Use Node.js **22.13 or later**.
 
 1. Create/configure a Supabase project (Auth, PostgreSQL and private Storage).
 2. Follow [SQL installation](sql/README.md). New databases use
-   `sql/schema.postgres.sql`; existing databases apply the migrations in order.
+   `sql/schema/postgres.sql`; existing databases apply the migrations in order.
 3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
    server-only `SUPABASE_SERVICE_ROLE_KEY` securely in `.env.local` or deployment
   settings. Set `NEXT_PUBLIC_SITE_URL` to the deployed site origin if QR codes
@@ -46,7 +46,7 @@ removed from the dashboard UI.
 
 ## SQL files
 
-- `sql/schema.postgres.sql`: complete schema for a new Supabase installation.
+- `sql/schema/postgres.sql`: complete schema for a new Supabase installation.
 - `sql/migrations/20261101_dashboard_summary.sql`: existing dashboard upgrade.
 - `sql/migrations/20261102_marketplace_and_agency_map.sql`: combined marketplace,
   enquiry and agency-map upgrade for an existing database.
@@ -68,7 +68,7 @@ removed from the dashboard UI.
   30 properties, 30 customer enquiries, and 30 service providers per agency.
 - `sql/modules/`: separate feature SQL files for review; use the combined
   migration to install atomically.
-- `sql/provision-super-admin.postgres.sql`: edit the example email and run for
+- `sql/provisioning/super-admin.postgres.sql`: edit the example email and run for
   an existing Supabase Auth account to grant platform-admin access.
 
 Legacy SQLite scripts are not used by this application. Do not run them for

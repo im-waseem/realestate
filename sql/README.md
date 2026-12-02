@@ -3,31 +3,40 @@
 Run SQL using the Supabase SQL editor as `postgres`. Never put service-role keys
 inside SQL or commit them. These files do not create Auth passwords.
 
+## Folder layout
+
+- `schema/`: canonical PostgreSQL and SQLite schemas.
+- `migrations/`: ordered upgrades for existing Supabase projects.
+- `modules/`: feature SQL modules for review; prefer the combined migrations.
+- `seeds/`: optional local or Supabase sample data.
+- `provisioning/`: one-time Supabase profile and agency setup.
+- `fixes/`: targeted repair scripts for existing databases.
+
 ## New database
 
-Run **`schema.postgres.sql`** once. This is the complete, current PostgreSQL
+Run **`schema/postgres.sql`** once. This is the complete, current PostgreSQL
 schema: agency roles, private workspaces, storage, summaries, agency-scoped
 property catalogues, public agency QR enquiries, office-map updates, and agency caps of 30 properties,
 30 enquiries, and 30 service providers. No other migration is needed afterward.
 
 To add sample listings to the agency attached to `babywaseem786@gmail.com`,
-run `seed-demo-properties-babywaseem786.postgres.sql` after that Auth user has
+run `seeds/demo-properties-babywaseem786.postgres.sql` after that Auth user has
 an `agency_admin` profile. The six Bengaluru examples are marked `pending` and
 use placeholder descriptions and local sample photos; review and replace their
 details before publishing.
 
 To test WhatsApp rental drafts for that agency, apply
 `migrations/20261209_whatsapp_rental_sharing.sql`, then run
-`seed-demo-whatsapp-rentals-babywaseem786.postgres.sql` in the Supabase SQL
+`seeds/whatsapp-rentals-babywaseem786.postgres.sql` in the Supabase SQL
 Editor as `postgres`. It creates two published demo rentals with no owner
 contacts. This seed is for Baby Waseem Agency; a different signed-in agency will
 not see those rows.
 
 For an existing Auth account, optionally edit the email in
-`provision-super-admin.postgres.sql` and run it to grant platform-admin access.
+`provisioning/super-admin.postgres.sql` and run it to grant platform-admin access.
 Demo data is optional and belongs in a test project, not your production data.
 
-For a single test agency login, run `provision-demo-agency.postgres.sql`. It
+For a single test agency login, run `provisioning/demo-agency.postgres.sql`. It
 creates the approved `Demo Agency One` workspace. If `demoagency1@gmail.com` is
 not in Auth yet, it prints a notice; create or invite the user in Supabase Auth,
 then rerun the SQL to grant agency-admin access. Set the password in Supabase
@@ -61,8 +70,15 @@ Apply these in order (skip a migration already applied):
 14. `migrations/20261124_agency_uploads_hardening.sql`
 15. `migrations/20261125_agency_feature_flags.sql`
 16. `migrations/20261126_home_loans.sql`
-17. `migrations/20261129_agency_record_limits.sql`
-18. **`migrations/20261130_agency_loan_products.sql`**
+17. `migrations/20261127_property_public_visibility.sql`
+
+Adds approval-controlled public visibility for property listings and public service providers. Apply after the home-loans migration.
+
+18. `migrations/20261128_agency_enable_disable.sql`
+
+Adds the agency enable/disable flag and synchronizes it with existing agency statuses. Apply after the public-visibility migration.
+19. `migrations/20261129_agency_record_limits.sql`
+20. **`migrations/20261130_agency_loan_products.sql`**
 
 The loan-products migration adds Personal, Business, Home, LAP, and Education
 loan switches per agency, enables only Home Loan by default where the earlier
@@ -70,57 +86,57 @@ home-loans feature was already enabled, and keeps new agency product switches
 off until the platform admin enables them. It also adds the database guard for
 disabled products. Apply it before using the updated loan dashboard.
 
-19. `migrations/20261201_agencies_approval_rera_features.sql`
+21. `migrations/20261201_agencies_approval_rera_features.sql`
 
 The approval migration changes legacy `active` agency statuses to `approved`,
 adds approval and RERA metadata, and creates the private 5 MB certificate bucket.
 Apply it after the loan-products migration.
 
-20. `migrations/20261202_loan_masters.sql`
+22. `migrations/20261202_loan_masters.sql`
 
 Adds editable loan types and lenders plus platform-only commission rules. Agency
 accounts can select active loan types and active lenders through RLS, while
 commission rules remain unreadable to agency roles. Apply after the agency
 approval migration.
 
-21. `migrations/20261203_loan_leads.sql`
+23. `migrations/20261203_loan_leads.sql`
 
 Adds the feature-gated agency loan application workflow, status timeline,
 admin-only review fields, and admin summary views. Agency access is limited to
 the signed-in approved agency; submitted requests become read-only. Apply after
 the loan-masters migration.
 
-22. `migrations/20261204_privacy_first_loan_intake.sql`
+24. `migrations/20261204_privacy_first_loan_intake.sql`
 
 Adds per-agency controls for applicant names, date of birth, PIN code, and
 address; exposes enabled fields to platform admins as agencies save requests;
 and disables new loan-document uploads. Existing document rows
 are retained. Apply after the loan-leads migration.
 
-23. `migrations/20261205_sync_agency_loan_access.sql`
+25. `migrations/20261205_sync_agency_loan_access.sql`
 
 Keeps an agency's Loans dashboard access synchronized with its enabled loan
 types, including existing agencies whose product switches were already on.
 Apply after the privacy-first loan intake migration.
 
-24. `migrations/20261206_restore_loan_lead_read_grants.sql`
+26. `migrations/20261206_restore_loan_lead_read_grants.sql`
 
 Reasserts authenticated SELECT privileges needed by the agency-scoped RLS
 policies after a missing table grant caused `permission denied for table
 loan_leads`. Apply after the agency loan access migration.
 
-25. `migrations/20261207_agency_private_property_catalog.sql`
+27. `migrations/20261207_agency_private_property_catalog.sql`
 
 Restricts property catalogue results and listing photos to signed-in members of
 the owning agency, removes anonymous access to the property catalogue RPC, and
 keeps agency QR logos public.
 
-26. `migrations/20261208_admin_loan_crud.sql`
+28. `migrations/20261208_admin_loan_crud.sql`
 
 Allows platform admins to delete loan applications through an explicit
 admin-only RLS policy. Deleting an application cascades its database history.
 
-27. `migrations/20261209_whatsapp_rental_sharing.sql`
+29. `migrations/20261209_whatsapp_rental_sharing.sql`
 
 Adds structured security deposit, monthly maintenance, and availability-date
 fields to agency properties for reviewed WhatsApp rental drafts. It also creates
@@ -130,19 +146,19 @@ two published demo rentals for `babywaseem786@gmail.com` and two for the
 migration is safe and can add the test listings if the earlier run happened
 before the agency accounts were created.
 
-28. `migrations/20261210_real_estate_guide_feature.sql`
+30. `migrations/20261210_real_estate_guide_feature.sql`
 
 Adds the default-off `real_estate_guide` agency feature and enables the platform
 admin to show or hide the guide link for each workspace. Apply after the rental
 sharing migration.
 
-29. `migrations/20261211_restore_agency_property_workspace_read.sql`
+31. `migrations/20261211_restore_agency_property_workspace_read.sql`
 
 Restores the authenticated property-table read grant and agency-scoped workspace
 read policy. Agency admins and agents can read listings for their own approved
 agency; platform admins retain cross-agency access.
 
-30. `migrations/20261212_sumaira_property_workspace.sql`
+32. `migrations/20261212_sumaira_property_workspace.sql`
 
 Reasserts the private agency property read policy and adds up to ten clearly
 marked, pending demo listings for the agency linked to
@@ -150,97 +166,97 @@ marked, pending demo listings for the agency linked to
 respects the agency's 30-property limit; apply in Supabase SQL Editor as
 `postgres` after migration 29.
 
-31. `migrations/20261213_restore_upload_metadata_rls.sql`
+33. `migrations/20261213_restore_upload_metadata_rls.sql`
 
 Restores the authenticated, agency-scoped read and insert policies for photo
 upload metadata and aligns the active-agency helper with the application's
 `approved` status. Apply after migration 30 if photo upload reports an RLS
 policy error.
 
-32. `migrations/20261214_agency_qr_client_edits.sql`
+34. `migrations/20261214_agency_qr_client_edits.sql`
 
 Adds agency-controlled 1- or 2-day QR enquiry edit windows and stores hashed
 six-digit client edit codes. Agency admins generate and manually share codes;
 customers can update their QR enquiry through the agency QR page until the
 window expires. Apply in Supabase SQL Editor as `postgres` after migration 31.
 
-33. `migrations/20261215_restore_approved_agency_qr.sql`
+35. `migrations/20261215_restore_approved_agency_qr.sql`
 
 Restores public QR agency lookup and enquiry submission for approved agencies,
 including projects that still have the legacy `active` status check. It also
 uses the current approval status when accepting new QR enquiries.
 
-34. `migrations/20261216_repair_agency_approval_permissions.sql`
+36. `migrations/20261216_repair_agency_approval_permissions.sql`
 
 Restores the authenticated column privileges needed by main-admin agency
 approval, suspension, and RERA verification actions. Row access remains
 restricted by the existing agency RLS policy. Apply after the approval/RERA
 migration if the dashboard reports `permission denied for table agencies`.
 
-35. `migrations/20261217_scope_agency_directory.sql`
+37. `migrations/20261217_scope_agency_directory.sql`
 
 Restricts authenticated agency users to reading their own agency record while
 preserving platform-wide reads for the main admin. It changes only the RLS
 policy and grants; no agency data is modified.
 
-36. `migrations/20261218_scope_dashboard_summary_to_agency.sql`
+38. `migrations/20261218_scope_dashboard_summary_to_agency.sql`
 
 Replaces the dashboard summary function with explicit agency-ID filters for
 inventory, enquiry, and team totals. Main admins retain platform-wide totals.
 
-37. `migrations/20261219_agency_business_cards.sql`
+39. `migrations/20261219_agency_business_cards.sql`
 
 Adds editable headline and tagline fields for the agency business card in
 profile settings.
 
-38. `migrations/20261220_agency_business_card_styles.sql`
+40. `migrations/20261220_agency_business_card_styles.sql`
 
 Adds agency-specific business card color and typography choices.
 
-39. `migrations/20261221_public_agency_listing_catalog.sql`
+41. `migrations/20261221_public_agency_listing_catalog.sql`
 
 Adds a public, paginated catalog that returns published listings for a single
 approved agency for sharing with clients.
 
-40. `migrations/20261222_public_agency_listing_visibility.sql`
+42. `migrations/20261222_public_agency_listing_visibility.sql`
 
 Restricts shared agency catalogs to published sale/rent listings approved for
 customer visibility and adds an admin control for approving or hiding them.
 
-41. `migrations/20261223_agency_catalog_filters.sql`
+43. `migrations/20261223_agency_catalog_filters.sql`
 
 Adds search, sale/rent, property-type, price, and bedroom filters to shared
 agency catalogs.
 
-42. `migrations/20261224_publish_listings_to_agency_catalog.sql`
+44. `migrations/20261224_publish_listings_to_agency_catalog.sql`
 
 Makes published sale/rent listings appear automatically in the agency catalog.
 Draft and pending listings remain private until published.
 
-43. `migrations/20261225_public_agency_property_detail.sql`
+45. `migrations/20261225_public_agency_property_detail.sql`
 
 Adds editable property facts and PIN-code/nearby-place fields, plus the public
 agency property-detail projection. Exact addresses and owner contacts stay private.
 
-44. `migrations/20261226_agency_public_catalog_slug.sql`
+46. `migrations/20261226_agency_public_catalog_slug.sql`
 
 Adds stable, unique public catalog URLs for every agency and assigns slugs to
 existing and newly created agencies. Apply after the agency property-detail migration.
 
-45. `migrations/20261227_property_photo_array_limit.sql`
+47. `migrations/20261227_property_photo_array_limit.sql`
 
 Enforces a maximum of five property photos in the database when a photo array
 is inserted or changed. Existing listings with more than five photos remain
 intact until edited. Photo URLs stay in the existing `properties.images` array;
 no data conversion is needed. Apply after the public catalog slug migration.
 
-46. `migrations/20261228_property_pin_nearby_details.sql`
+48. `migrations/20261228_property_pin_nearby_details.sql`
 
 Ensures property PIN codes and automatically fetched nearby-place details are
 stored with each listing, with database validation for both fields. Apply after
 the five-photo limit migration.
 
-47. `migrations/20261229_property_deal_management.sql`
+49. `migrations/20261229_property_deal_management.sql`
 
 Adds agency-scoped buy, sell, rent, and lease deal records with source details,
 percentage-based commission calculation, payment method tracking, and secure admin reporting. It restores
@@ -248,13 +264,13 @@ property editor column updates for authenticated workspaces and automatically
 hides sold/rented listings while clearing their photo links. Apply after the
 PIN and nearby-place migration.
 
-48. `migrations/20261230_public_lease_catalog_photos.sql`
+50. `migrations/20261230_public_lease_catalog_photos.sql`
 
 Publishes approved, published lease listings in agency catalogs, restores
 visibility for existing published leases, and allows their attached images to
 be served publicly. Apply after the property deal management migration.
 
-49. `migrations/20261231_publish_active_listings.sql`
+51. `migrations/20261231_publish_active_listings.sql`
 
 Makes published sale, rent, and lease properties visible in the public catalog
 for approved agencies, including existing published inventory that was hidden
@@ -301,7 +317,7 @@ For reviewing each feature independently:
   address/latitude/longitude columns store the office location together.
 
 Prefer the combined migration when installing. Do not run the legacy SQLite
-files (`schema.sql`, `demo-data.sql`) for this Supabase application.
+files (`schema/sqlite.sql`, `seeds/demo-data.sqlite.sql`) for this Supabase application.
 
 `migrations/20261125_agency_feature_flags.sql` adds the default-off
 `agencies.features` JSONB flags (`home_loans` and `tools`), restricts changing

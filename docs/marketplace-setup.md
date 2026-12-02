@@ -26,7 +26,7 @@ are retained for administration; the dashboard no longer queries/displays them.
 See [SQL installation](../sql/README.md). For an existing installation, first
 apply the dashboard summary migration if needed, then run
 `sql/migrations/20261102_marketplace_and_agency_map.sql` in the Supabase SQL editor.
-For a fresh database, use `sql/schema.postgres.sql` instead. The three feature
+For a fresh database, use `sql/schema/postgres.sql` instead. The three feature
 modules are also provided separately under `sql/modules` for review.
 
 **Visibility change:** all `published` sale/rent/lease properties from `active`

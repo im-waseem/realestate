@@ -1,31 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState, type ChangeEventHandler } from "react";
 
-export function PasswordInput({ name, autoComplete, required = false, maxLength, showToggle = true }: {
+export function PasswordInput({ name, autoComplete, required = false, maxLength, showToggle = true, id, value, onChange, onBlur, error }: {
   name: string;
   autoComplete?: string;
   required?: boolean;
   maxLength?: number;
   showToggle?: boolean;
+  id?: string;
+  value?: string;
+  onChange?: ChangeEventHandler<HTMLInputElement>;
+  onBlur?: ChangeEventHandler<HTMLInputElement>;
+  error?: string;
 }) {
   const [visible, setVisible] = useState(false);
+  const generatedId = useId();
+  const inputId = id || generatedId;
   return (
     <span className="password-field">
       <input
-        id="login-password"
+        id={inputId}
         name={name}
         type={visible ? "text" : "password"}
+        placeholder=" "
         autoComplete={autoComplete}
         required={required}
         maxLength={maxLength}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${inputId}-error` : undefined}
       />
       {showToggle && <button
         className="password-visibility"
         type="button"
         aria-label={visible ? "Hide password" : "Show password"}
         aria-pressed={visible}
-        aria-controls="login-password"
+        aria-controls={inputId}
         onClick={() => setVisible((current) => !current)}
       >
         {visible ? (
