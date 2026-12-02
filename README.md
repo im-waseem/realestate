@@ -85,6 +85,17 @@ Configure `ADMIN_NAME`, `ADMIN_EMAIL`, and optional `DEMO_AGENCY_1_NAME`,
 `DEMO_AGENCY_1_EMAIL` (also `_2_`). New invitees accept the Supabase invitation
 and set their own password. Keep demo data in a development project.
 
+## Demo deployment
+
+Create a second Vercel project from this repository (or deploy a dedicated
+`demo` branch) and set `NEXT_PUBLIC_DEMO_MODE=true`. The demo build does not
+need database environment variables. The flag selects a browser-local sample
+workspace with fictional data; production deployments should leave the flag
+unset or set it to `false` and retain their existing environment configuration.
+See `.env.demo.example` for the demo-only setting.
+Set `NEXT_PUBLIC_BUSINESS_EMAIL` to a monitored public inbox before enabling
+the contact form; submissions open the visitor's email app with the form filled in.
+
 ## Checks
 
 ```sh

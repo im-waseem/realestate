@@ -2,8 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { User } from "@/lib/db";
 import { hasAgencyFeature, normalizeAgencyFeatures, type AgencyFeature } from "@/lib/features";
+import { DEMO_MODE } from "@/lib/demo/config";
 
 export async function currentUser(): Promise<User | undefined> {
+  if (DEMO_MODE) redirect("/dashboard");
   const supabase = await createSupabaseServerClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError && authError.name !== "AuthSessionMissingError") {

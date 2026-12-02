@@ -2,7 +2,7 @@
 
 import styles from "./property-share-actions.module.css";
 import { useToast } from "@/components/dashboard/toaster";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 type ShareableProperty = {
   id?: string;
@@ -85,8 +85,7 @@ function detailsText(property: ShareableProperty, origin = "") {
 
 export function PropertyShareActions({ property, compact = false }: { property: ShareableProperty; compact?: boolean }) {
   const toast = useToast();
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "");
   const text = detailsText(property, origin);
   const subject = `${property.title} | Waseem Realty`;
 

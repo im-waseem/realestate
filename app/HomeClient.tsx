@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { logout } from "@/app/actions";
 import { PropertyDetailsDialog, type PropertyDetails } from "@/components/property-details-dialog";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { clearDemoSession } from "@/lib/data/browser-repository";
 
 export type Home = {
   id: string; name: string; location: string; price: number;
@@ -119,10 +121,25 @@ export default function HomeClient({
   canEditAgency?: boolean;
   realEstateGuideEnabled?: boolean;
 }) {
+  const businessEmail = process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "hello@waseemrealty.com";
   const [menuOpen, setMenuOpen] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const visible = homes.slice(0, 6);
+
+  function submitContact(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const subject = `Waseem Realty workspace enquiry - ${String(form.get("agency") || "Agency")}`;
+    const body = [
+      `Name: ${String(form.get("name") || "")}`,
+      `Agency: ${String(form.get("agency") || "")}`,
+      `Email: ${String(form.get("email") || "")}`,
+      "",
+      String(form.get("message") || ""),
+    ].join("\n");
+    window.location.href = `mailto:${businessEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
 
   useEffect(() => {
     const root = pageRef.current;
@@ -146,7 +163,7 @@ export default function HomeClient({
     <div className="realty-home" ref={pageRef} id="top">
       <a href="#main-content" className="skip-link">Skip to content</a>
       <header className="home-header">
-        <Link href="/" className="home-brand" aria-label={`${agencyName || "Waseem Realty"} home`}><span className="home-monogram">{agencyName ? `${agencyName.trim().slice(0, 1).toLowerCase()}.` : "w."}</span><span>{agencyName || "WASEEM"}<small>{agencyName ? "AGENCY WORKSPACE" : "REALTY"}</small></span></Link>
+        <Link href="/" className="home-brand" aria-label={`${agencyName || "Waseem Realty"} home`}><span className="home-monogram">{agencyName ? agencyName.trim().slice(0, 1).toUpperCase() : "W"}</span><span>{agencyName || "WASEEM REALTY"}<small>{agencyName ? "AGENCY WORKSPACE" : "REAL ESTATE WORKSPACE"}</small></span></Link>
         <nav id="home-navigation" className={`home-nav ${menuOpen ? "is-open" : ""}`} aria-label="Main navigation">
           {agencyName ? (
             <>
@@ -157,6 +174,7 @@ export default function HomeClient({
             </>
           ) : (
             <>
+              {DEMO_MODE && <Link href="/demo" onClick={() => setMenuOpen(false)}>Try the demo</Link>}
               <Link href="/login" onClick={() => setMenuOpen(false)}>Agency sign in</Link>
               <Link href="/guide" onClick={() => setMenuOpen(false)}>Property guide</Link>
               <a href="#our-approach" onClick={() => setMenuOpen(false)}>Our approach</a>
@@ -166,7 +184,7 @@ export default function HomeClient({
         </nav>
         <div className="home-header-actions">
           {agencyName
-            ? <form action={logout}><button className="home-sign-in" type="submit">Sign out</button></form>
+            ? <form action={logout} onSubmit={() => { if (DEMO_MODE) clearDemoSession(); }}><button className="home-sign-in" type="submit">Sign out</button></form>
             : <Link href="/login" className="home-sign-in">Sign in <Icon name="arrow" size={16} /></Link>}
           <button ref={menuButton} type="button" className="home-menu-button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="home-navigation" onClick={() => setMenuOpen(value => !value)}><Icon name={menuOpen ? "close" : "menu"} /></button>
         </div>
@@ -224,12 +242,12 @@ export default function HomeClient({
 
         {!agencyName && <section className="home-section home-paths" aria-labelledby="paths-heading" data-reveal><div className="home-section-heading"><div><p className="home-eyebrow">YOUR AGENCY WORKSPACE</p><h2 id="paths-heading">Keep every listing in its place.</h2></div><p>Private access for agency teams.</p></div><div className="home-path-grid">{[{ number: "01", title: "Already have an account?", text: "Sign in to see properties assigned to your agency.", href: "/login", action: "Agency sign in", icon: "home" }, { number: "02", title: "Need a workspace?", text: "Register your agency and request access.", href: "/register", action: "Register your agency", icon: "pin" }, { number: "03", title: "Your agency. More possibility.", text: "Bring your listings, your team, and your customers together.", href: "/register", action: "Get started", icon: "area" }].map(path => <Link href={path.href} className="home-path-card" key={path.number}><div className="path-card-top"><Icon name={path.icon as IconName} size={27} /><span>{path.number}</span></div><h3>{path.title}</h3><p>{path.text}</p><span className="path-card-action">{path.action}<Icon name="arrow" size={19} /></span></Link>)}</div></section>}
 
-        {!agencyName && <section className="home-contact" aria-labelledby="contact-heading"><div className="home-contact-inner" data-reveal><span className="contact-star" aria-hidden="true">✳</span><p className="home-eyebrow">GOOD HOMES. GOOD PEOPLE.</p><h2 id="contact-heading">Your next chapter<br />starts with <em>a hello.</em></h2><p>Tell us what you have in mind.<br />We&apos;ll help you find where to begin.</p><a className="home-button home-button-cream" href="mailto:waseemakram060396@gmail.com">Let&apos;s talk about home <Icon name="arrow" size={19} /></a></div></section>}
+        {!agencyName && <section className="home-contact" aria-labelledby="contact-heading"><div className="home-contact-inner" data-reveal><span className="contact-star" aria-hidden="true">✳</span><p className="home-eyebrow">A WORKSPACE FOR YOUR AGENCY</p><h2 id="contact-heading">Let&apos;s make room<br />for <em>your agency.</em></h2><p>Tell us what your team needs. We&apos;ll help you find the right next step.</p><form className="home-contact-form" onSubmit={submitContact}><div><label htmlFor="contact-name">Your name</label><input id="contact-name" name="name" required maxLength={100} autoComplete="name" /></div><div><label htmlFor="contact-agency">Agency</label><input id="contact-agency" name="agency" required maxLength={120} autoComplete="organization" /></div><div><label htmlFor="contact-email">Business email</label><input id="contact-email" name="email" type="email" required maxLength={254} autoComplete="email" /></div><div className="home-contact-message"><label htmlFor="contact-message">How can we help?</label><textarea id="contact-message" name="message" required maxLength={2000} rows={4} /></div><button className="home-button home-button-cream" type="submit">Contact Waseem Realty <Icon name="arrow" size={19} /></button></form><p className="home-contact-email">Or email us at <a href={`mailto:${businessEmail}`}>{businessEmail}</a></p></div></section>}
 
         {!agencyName && <section className="home-section home-faq" aria-labelledby="faq-heading" data-reveal><div><p className="home-eyebrow">A LITTLE CLARITY</p><h2 id="faq-heading">Before you<br /><em>get started.</em></h2></div><div className="faq-list">{[{ question: "Who can see property listings?", answer: "Only signed-in members of an approved agency can see that agency's properties. Each agency sees only its own listings." }, { question: "Can one agency see another agency's listings?", answer: "No. Property listings and photos are restricted to the agency they belong to." }, { question: "How can I get an agency workspace?", answer: "Register your agency and wait for approval. After approval, your team can sign in and manage your own properties." }].map(item => <details key={item.question}><summary>{item.question}<span aria-hidden="true">+</span></summary><p>{item.answer}</p></details>)}</div></section>}
       </main>
 
-      <footer className="home-footer"><div className="home-footer-top"><Link href="/" className="home-brand"><span className="home-monogram">{agencyName ? `${agencyName.trim().slice(0, 1).toLowerCase()}.` : "w."}</span><span>{agencyName || "WASEEM"}<small>{agencyName ? "AGENCY WORKSPACE" : "REALTY"}</small></span></Link><p>Thoughtful spaces.<br />New beginnings.</p><nav aria-label="Footer navigation">{agencyName ? <><Link href="/dashboard">Workspace</Link><Link href="/dashboard/properties">My properties</Link><Link href="/dashboard/properties/new">Add property</Link>{realEstateGuideEnabled && <Link href="/dashboard#guide">Property guide</Link>}</> : <><Link href="/login">Agency sign in</Link><Link href="/register">For agencies</Link><Link href="/dashboard">Agency workspace</Link><Link href="/guide">Property guide</Link></>}<a href="mailto:waseemakram060396@gmail.com">Get in touch <Icon name="arrow" size={15} /></a></nav></div><div className="home-footer-bottom"><span>© {year} {agencyName || "Waseem Realty"}. All rights reserved.</span><span>Made for the way you live.</span><a href="#top">Back to top ↑</a></div></footer>
+      <footer className="home-footer"><div className="home-footer-top"><Link href="/" className="home-brand"><span className="home-monogram">{agencyName ? agencyName.trim().slice(0, 1).toUpperCase() : "W"}</span><span>{agencyName || "WASEEM REALTY"}<small>{agencyName ? "AGENCY WORKSPACE" : "REAL ESTATE WORKSPACE"}</small></span></Link><p>Thoughtful spaces.<br />New beginnings.</p><nav aria-label="Footer navigation">{agencyName ? <><Link href="/dashboard">Workspace</Link><Link href="/dashboard/properties">My properties</Link><Link href="/dashboard/properties/new">Add property</Link>{realEstateGuideEnabled && <Link href="/dashboard#guide">Property guide</Link>}</> : <><Link href="/login">Agency sign in</Link><Link href="/register">For agencies</Link><Link href="/guide">Property guide</Link></>}<a href={`mailto:${businessEmail}`}>Email {businessEmail} <Icon name="arrow" size={15} /></a></nav></div><div className="home-footer-bottom"><span>© {year} {agencyName || "Waseem Realty"}. All rights reserved.</span><a href="#top">Back to top ↑</a></div></footer>
     </div>
   );
 }

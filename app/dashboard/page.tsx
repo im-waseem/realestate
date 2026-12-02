@@ -30,6 +30,9 @@ import { AdminAnalyticsPanel } from "@/components/dashboard/admin-analytics";
 import { OrderManagement } from "@/components/dashboard/order-management";
 import { GuideWorkspace } from "@/components/guide/guide-workspace";
 import { getGuideArticles } from "@/lib/real-estate-guide";
+import { DemoWorkspace } from "@/app/demo/workspace";
+import { ActionToast } from "@/components/dashboard/action-toast";
+import { DEMO_MODE } from "@/lib/demo/config";
 
 type Agency = {
   id: string;
@@ -255,7 +258,9 @@ function SidebarIcon({ name }: { name: string }) {
   );
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ message?: string; leadsPage?: string; enquiryStatus?: string; enquirySearch?: string; assignedTo?: string; propertyId?: string; openAgency?: string; openLoanAgency?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ toast?: string; message?: string; leadsPage?: string; enquiryStatus?: string; enquirySearch?: string; assignedTo?: string; propertyId?: string; openAgency?: string; openLoanAgency?: string }> }) {
+  const query = await searchParams;
+  if (DEMO_MODE) return <><ActionToast event={query.toast} /><DemoWorkspace /></>;
   const user = await currentUser();
   if (!user) redirect("/no-access");
   if (user.role !== "super_admin" && user.agency_status !== "approved") {
@@ -267,6 +272,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     const rejected = user.agency_status === "rejected";
     return (
       <WorkspaceShell theme="agency" defaultView="overview" allowedViews={[]}>
+        <ActionToast event={query.toast} />
         <aside className="dashboard-sidebar">
           <Link className="dashboard-sidebar-brand" href="/"><span className="dashboard-sidebar-brandmark">{agency?.name?.slice(0, 1).toUpperCase() || "W"}</span><span className="dashboard-sidebar-brandtext">{agency?.name || "WASEEM REALTY"}<small>WORKSPACE</small></span></Link>
           <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{user.name.slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{user.name}</strong><small>Agency workspace</small></span></div>
@@ -283,7 +289,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </WorkspaceShell>
     );
   }
-  const query = await searchParams;
   const isSuperAdmin = user.role === "super_admin";
   const toolsEnabled = hasAgencyFeature(user, "tools");
   const homeLoansEnabled = hasAgencyFeature(user, "home_loans");
@@ -517,6 +522,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <WorkspaceShell theme={isSuperAdmin ? "platform" : "agency"} defaultView={isSuperAdmin ? "agencies" : "overview"} allowedViews={isSuperAdmin ? ["overview", "agencies", "inventory", "orders", "team", "loans", "analytics", "guide", ...(homeLoansEnabled ? ["home-loans"] : []), ...(toolsEnabled ? ["tools", "services"] : [])] : ["overview", "agency-details", "inventory", "orders", "leads", ...(guideEnabled ? ["guide"] : []), ...(homeLoansEnabled ? ["home-loans"] : []), ...(toolsEnabled ? ["tools", "services"] : []), "team"]}>
+      <ActionToast event={query.toast} />
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/">
           <span className="dashboard-sidebar-brandmark">{isSuperAdmin ? "W" : agencyName?.trim().slice(0, 1).toUpperCase() || "W"}</span>

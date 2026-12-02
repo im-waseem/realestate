@@ -1,16 +1,18 @@
 import Link from "next/link";
-import { login } from "@/app/actions";
 import { PlatformHeader, Notice } from "@/components/platform";
-import { PasswordInput } from "@/components/password-input";
+import { DemoAwareLoginForm } from "@/components/demo-aware-login-form";
+import { ActionToast } from "@/components/dashboard/action-toast";
+import { DEMO_MODE } from "@/lib/demo/config";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false } };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ message?: string; next?: string }> }) {
+export default async function Login({ searchParams }: { searchParams: Promise<{ message?: string; next?: string; toast?: string }> }) {
   const query = await searchParams;
   return (
     <>
       <PlatformHeader />
+      <ActionToast event={query.toast} />
       <main className="auth-wrap">
         <div className="auth-intro">
           <p className="kicker">YOUR REAL ESTATE WORKSPACE</p>
@@ -21,12 +23,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <h2>Welcome back</h2>
           <p className="muted">Sign in to your agency or administrator account.</p>
           <Notice message={query.message} />
-          <form action={login} className="stack">
-            <input type="hidden" name="next" value={query.next || "/dashboard"} />
-            <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-            <label>Password<PasswordInput name="password" autoComplete="current-password" required maxLength={128} /></label>
-            <button className="btn">Sign in</button>
-          </form>
+          <DemoAwareLoginForm nextPath={query.next || "/dashboard"} demoMode={DEMO_MODE} />
           <p className="muted">New agency? <Link href="/register">Request an account</Link></p>
           <p className="muted">
             <Link href="/forgot-password">Forgot password?</Link>

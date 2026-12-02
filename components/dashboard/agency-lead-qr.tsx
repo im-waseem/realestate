@@ -1,14 +1,13 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { agencySlug } from "@/lib/agency-slug";
 
-export function AgencyLeadQr({ agencyId, agencyName, publicSlug }: { agencyId: string; agencyName: string; publicSlug?: string | null }) {
+export function AgencyLeadQr({ agencyName, publicSlug }: { agencyId: string; agencyName: string; publicSlug?: string | null }) {
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  const [browserOrigin, setBrowserOrigin] = useState("");
+  const browserOrigin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => configuredOrigin || "");
   const [shareMessage, setShareMessage] = useState("");
-  useEffect(() => { setBrowserOrigin(window.location.origin); }, [configuredOrigin]);
   const siteOrigin = browserOrigin || configuredOrigin;
   const url = siteOrigin ? `${siteOrigin}/${encodeURIComponent(publicSlug || agencySlug(agencyName))}` : "";
 

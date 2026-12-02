@@ -3,7 +3,7 @@
 import { createHash, createHmac, randomInt, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -14,6 +14,8 @@ import type { Property } from "@/lib/db";
 import { propertySchema, propertyStatusToDatabase } from "@/lib/property-schema";
 import { hasAgencyFeature, normalizeAgencyFeatures } from "@/lib/features";
 import { canAgencyEditLoanLead } from "@/lib/loan-leads/access";
+import { isDemoCredentials } from "@/lib/demo-auth";
+import { DEMO_MODE, DEMO_SESSION_COOKIE } from "@/lib/demo/config";
 import { z } from "zod";
 
 function field(form: FormData, key: string, max = 500) {
@@ -280,6 +282,14 @@ async function recordActivity(agencyId: string | null, actor: string, action: st
 
 export async function login(form: FormData) {
   const nextPath = safeReturnPath(form.get("next"));
+  if (DEMO_MODE) {
+    if (!isDemoCredentials(String(form.get("email") || ""), String(form.get("password") || ""))) {
+      redirect(`/login?message=${encodeURIComponent("Demo email or password is incorrect.")}`);
+    }
+    const cookieStore = await cookies();
+    cookieStore.set(DEMO_SESSION_COOKIE, randomUUID(), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 24 * 60 * 60 });
+    redirect("/dashboard?toast=login");
+  }
   let agencyNeedsReview = false;
   try {
     const supabase = await createSupabaseServerClient();
@@ -315,15 +325,32 @@ export async function login(form: FormData) {
     const message = encodeURIComponent(error instanceof Error ? error.message : "Unable to sign in. Please try again.");
     redirect(`/login?message=${message}&next=${encodeURIComponent(nextPath)}`);
   }
-  if (agencyNeedsReview) redirect("/dashboard");
-  redirect(nextPath);
+  if (agencyNeedsReview) redirect("/dashboard?toast=login");
+  const [path, hash] = nextPath.split("#", 2);
+  const separator = path.includes("?") ? "&" : "?";
+  redirect(`${path}${separator}toast=login${hash ? `#${hash}` : ""}`);
+}
+
+export async function startDemoSession(form: FormData) {
+  if (!DEMO_MODE) return { ok: false, message: "Demo mode is disabled." };
+  if (!isDemoCredentials(String(form.get("email") || ""), String(form.get("password") || ""))) {
+    return { ok: false, message: "Demo email or password is incorrect." };
+  }
+  const cookieStore = await cookies();
+  cookieStore.set(DEMO_SESSION_COOKIE, randomUUID(), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 24 * 60 * 60 });
+  return { ok: true };
 }
 
 export async function logout() {
+  if (DEMO_MODE) {
+    const cookieStore = await cookies();
+    cookieStore.delete(DEMO_SESSION_COOKIE);
+    redirect("/login?toast=logout");
+  }
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signOut();
   throwIfError(error);
-  redirect("/login");
+  redirect("/login?toast=logout");
 }
 
 export async function forgotPassword(form: FormData) {
@@ -350,6 +377,7 @@ export async function forgotPassword(form: FormData) {
 }
 
 export async function resetPassword(form: FormData) {
+  if (DEMO_MODE) redirect("/login?message=Password%20reset%20is%20disabled%20in%20demo%20mode.");
   const accessToken = String(form.get("access_token") || "");
   const refreshToken = String(form.get("refresh_token") || "");
   const password = field(form, "password", 128);
@@ -397,6 +425,7 @@ export async function resetPassword(form: FormData) {
 }
 
 export async function register(form: FormData) {
+  if (DEMO_MODE) redirect("/register?demoSuccess=1");
   try {
     const parsed = agencyRegistrationSchema.safeParse({
       name: form.get("name"),

@@ -1,8 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import type { Database } from "./database.types";
+import { DEMO_MODE } from "@/lib/demo/config";
 
 export async function createSupabaseServerClient() {
+  if (DEMO_MODE) redirect("/dashboard");
   // Establish request scope before checking runtime-only configuration.
   const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -1,7 +1,30 @@
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { refreshSupabaseSession } from "@/lib/supabase/middleware";
+import { DEMO_MODE, DEMO_SESSION_COOKIE } from "@/lib/demo/config";
 
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  if (DEMO_MODE) {
+    const isDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+    if (isDashboard) {
+      if (!request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
+        const loginUrl = request.nextUrl.clone();
+        loginUrl.pathname = "/login";
+        loginUrl.search = "";
+        loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+        return NextResponse.redirect(loginUrl);
+      }
+      if (pathname !== "/dashboard") return NextResponse.redirect(new URL("/dashboard", request.url));
+      return NextResponse.next();
+    }
+    if (pathname === "/" || pathname === "/login" || pathname === "/register" || pathname === "/guide" || pathname.startsWith("/guide/") || pathname === "/demo") {
+      if (pathname === "/demo") return NextResponse.redirect(new URL("/dashboard", request.url));
+      return NextResponse.next();
+    }
+    if (pathname.startsWith("/api/")) return NextResponse.json({ error: "API routes are disabled in demo mode." }, { status: 404 });
+    return NextResponse.redirect(new URL("/", request.url));
+  }
   return refreshSupabaseSession(request);
 }
 

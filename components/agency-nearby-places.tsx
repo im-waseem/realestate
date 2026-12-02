@@ -25,11 +25,9 @@ export function AgencyNearbyPlaces({ places, locality, city, postalCode, lat, ln
   const [loading, setLoading] = useState(false);
   const [lookupMessage, setLookupMessage] = useState("");
   useEffect(() => {
-    setLivePlaces(places.slice(0, 10));
-    setLookupMessage("");
     if (places.length || !Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return;
     const controller = new AbortController();
-    setLoading(true);
+    queueMicrotask(() => setLoading(true));
     void (async () => {
       try {
         const response = await fetch(`/api/property-nearby?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]) });
@@ -46,7 +44,7 @@ export function AgencyNearbyPlaces({ places, locality, city, postalCode, lat, ln
     })();
     return () => controller.abort();
   }, [places, lat, lng]);
-  const latestPlaces = useMemo(() => livePlaces.slice(0, 10), [livePlaces]);
+  const latestPlaces = useMemo(() => (places.length ? places : livePlaces).slice(0, 10), [places, livePlaces]);
   const visible = useMemo(() => latestPlaces.filter(place => filter === "all" || place.category === filter), [latestPlaces, filter]);
   const selectedFilter = filters.find(item => item.category === filter);
   return <section className={styles.nearby} aria-labelledby="nearby-title">

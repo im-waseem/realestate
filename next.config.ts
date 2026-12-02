@@ -1,5 +1,13 @@
 import type { NextConfig } from "next";
 
+if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+  // Keep any accidentally configured Supabase credentials out of a demo build.
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "";
+  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY = "";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "";
+}
+
 const nextConfig: NextConfig = {
   distDir: process.env.REALTY_TEST_DIST || ".next",
   images: {

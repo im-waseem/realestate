@@ -5,16 +5,30 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
 import type { Property } from "@/lib/db";
 import { propertyImages } from "@/lib/property-images";
+import { DEMO_MODE } from "@/lib/demo/config";
+import { createDemoSeed } from "@/lib/demo/seed";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: { absolute: "Waseem Realty | Good homes. Good people." },
-  description: "A workspace for local real estate agencies to manage their property listings.",
+  title: { absolute: "Waseem Realty | Your agency. Your properties. Your workspace." },
+  description: "A real estate workspace for agencies to manage property listings, customer enquiries, and their team in one place.",
   alternates: { canonical: "/" },
-  openGraph: { title: "Waseem Realty | Good homes. Good people.", description: "A private workspace for local real estate agencies.", url: "/", type: "website" },
+  openGraph: { title: "Waseem Realty | Your agency. Your properties. Your workspace.", description: "A real estate workspace for agencies to manage property listings, customer enquiries, and their team in one place.", url: "/", type: "website", images: [{ url: "/images/architecture.jpg", width: 1600, height: 1000, alt: "A light-filled Waseem Realty home" }] },
 };
 
 export default async function HomePage() {
+  if (DEMO_MODE) {
+    const demo = createDemoSeed();
+    const homes: Home[] = demo.properties.slice(0, 8).map((property) => ({
+      id: property.id, name: property.title, location: `${property.locality}, ${property.city}`, price: property.price,
+      beds: property.beds, baths: property.baths, area: property.sqft, image: property.image, images: JSON.stringify([property.image]),
+      type: property.type, intent: property.intent.toLowerCase(), status: property.status.toLowerCase(), workspaceHref: "/dashboard",
+      floorNumber: 0, totalFloors: null, carParking: 1, twoWheelerParking: 1, description: property.description,
+      amenities: "Lift, security, power backup", furnishing: "semi_furnished", ageYears: null, postalCode: "560038",
+      address: property.locality,
+    }));
+    return <HomeClient homes={homes} year={new Date().getFullYear()} agencyName={demo.agency.name} agencyPhone={demo.agency.phone} agencyAddress={demo.agency.address} canEditAgency realEstateGuideEnabled />;
+  }
   const user = await currentUser();
   const agencyId = user?.agency_status === "approved" && (user.role === "agency_admin" || user.role === "agent")
     ? user.agency_id
