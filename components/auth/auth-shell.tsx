@@ -7,7 +7,7 @@ import {
   completeAuthPasswordReset,
   sendAuthPasswordReset,
   signInFromAuthShell,
-  submitAgencyAccessRequest,
+  register,
 } from "@/app/actions";
 import { FloatingInput } from "@/components/auth/floating-input";
 import { GlassCard } from "@/components/auth/glass-card";
@@ -143,6 +143,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
   const [resendSeconds, setResendSeconds] = useState(0);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [registrationPassword, setRegistrationPassword] = useState("");
   const [emailPrefill, setEmailPrefill] = useState("");
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [loginLockedUntil, setLoginLockedUntil] = useState(0);
@@ -217,6 +218,13 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
   }, [view]);
 
   useEffect(() => {
+    if (demoMode && window.location.search.includes("demoSuccess")) {
+      setView("request-success");
+      window.history.replaceState(null, "", "/register");
+    }
+  }, [demoMode]);
+
+  useEffect(() => {
     const updateCooldowns = () => {
       setResendSeconds(resendAt ? Math.max(0, Math.ceil((resendAt - Date.now()) / 1000)) : 0);
       setLoginLockSeconds(loginLockedUntil ? Math.max(0, Math.ceil((loginLockedUntil - Date.now()) / 1000)) : 0);
@@ -258,13 +266,15 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
     const clean = value.trim();
     if (name === "email") return isEmail(clean) ? "" : "Enter a valid email address.";
     if (name === "password" && normalizedView === "signin") return value.length ? "" : "Enter your password.";
+    if (name === "password" && normalizedView === "request") return value.length >= 12 ? "" : "Use at least 12 characters.";
     if (name === "password" && normalizedView === "reset") return value.length >= 12 ? "" : "Use at least 12 characters.";
     if (name === "confirm_password") return value === newPassword ? "" : "The passwords don’t match.";
+    if (name === "name") return clean.length >= 2 ? "" : "Enter your full name.";
     if (name === "agency") return clean.length >= 2 ? "" : "Enter your agency name.";
-    if (name === "owner") return clean.length >= 2 ? "" : "Enter the owner’s name.";
     if (name === "phone") return /^[+\d ()-]{7,25}$/.test(clean) ? "" : "Enter a valid phone number.";
     if (name === "city") return clean.length >= 2 ? "" : "Enter your city.";
-    if (name === "rera_number") return /^[A-Za-z0-9/-]{0,100}$/.test(clean) ? "" : "Use letters, numbers, / or - for the RERA number.";
+    if (name === "rera_agent_number") return /^[A-Za-z0-9/-]{1,100}$/.test(clean) ? "" : "Enter a valid RERA agent number.";
+    if (name === "rera_state") return clean.length >= 2 ? "" : "Enter your RERA state.";
     if (name === "consent") return checked ? "" : "Please agree before sending your request.";
     return "";
   }
@@ -391,39 +401,6 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
     setError("");
   }
 
-  async function handleRequestAccess(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (!validateForm(form, ["agency", "owner", "email", "phone", "city", "rera_number", "consent"]) || !beginPending()) return;
-    setError("");
-    const values = new FormData(form);
-    const request = {
-      agency: String(values.get("agency") || "").trim(),
-      owner: String(values.get("owner") || "").trim(),
-      email: String(values.get("email") || "").trim().toLowerCase(),
-      phone: String(values.get("phone") || "").trim(),
-      city: String(values.get("city") || "").trim(),
-      reraNumber: String(values.get("rera_number") || "").trim(),
-      message: String(values.get("message") || "").trim(),
-    };
-    try {
-      if (demoMode) {
-        await new Promise((resolve) => window.setTimeout(resolve, 450));
-        if (!storeDemoAccessRequest(request)) throw new Error("Browser storage is full or unavailable. Reset the demo data and try again.");
-      } else {
-        const result = await submitAgencyAccessRequest(values);
-        if (!result.ok) throw new Error(result.message);
-      }
-      endPending();
-      setSuccess(true);
-      setView("request-success");
-      window.history.replaceState(null, "", "/register");
-    } catch (submitError) {
-      endPending();
-      fail(submitError instanceof Error ? submitError.message : "We couldn’t submit your request right now. Please try again.");
-    }
-  }
-
   async function handleSendReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -531,23 +508,43 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
               </aside>}
             </>}
 
-            {view === "request" && <form className="auth-form auth-form--request" noValidate onSubmit={handleRequestAccess} onBlurCapture={handleBlurCapture} onInputCapture={(event) => clearFieldError((event.target as HTMLInputElement).name)}>
-              <div className="auth-form-grid">
-                <FloatingInput id="auth-agency" label="Agency name" name="agency" maxLength={150} error={fieldErrors.agency} />
-                <FloatingInput id="auth-owner" label="Owner name" name="owner" autoComplete="name" maxLength={100} error={fieldErrors.owner} />
-                <FloatingInput id="auth-request-email" label="Email address" name="email" type="email" autoComplete="email" maxLength={254} inputMode="email" error={fieldErrors.email} />
-                <FloatingInput id="auth-phone" label="Phone number" name="phone" type="tel" autoComplete="tel" maxLength={25} inputMode="tel" error={fieldErrors.phone} />
-                <FloatingInput id="auth-city" label="City" name="city" autoComplete="address-level2" maxLength={100} error={fieldErrors.city} />
-                <FloatingInput id="auth-rera" label="RERA number (optional)" name="rera_number" required={false} maxLength={100} error={fieldErrors.rera_number} />
-                <label className="auth-floating-field auth-floating-textarea" htmlFor="auth-message"><textarea id="auth-message" name="message" placeholder=" " maxLength={600} rows={3} /><span>Short message (optional)</span></label>
-              </div>
-              <div className="auth-consent-wrap">
-                <label className="auth-check auth-consent"><input type="checkbox" name="consent" value="yes" aria-describedby={fieldErrors.consent ? "auth-consent-error" : undefined} aria-invalid={Boolean(fieldErrors.consent)} /><span>I agree that Waseem Realty may contact me about this request.</span></label>
-                {fieldErrors.consent && <span className="auth-field-error" id="auth-consent-error">{fieldErrors.consent}</span>}
-              </div>
-              <AuthButton loading={pending} success={success}>Send request <span aria-hidden="true">→</span></AuthButton>
-              <p className="auth-switch-copy">Already have an account? <button className="auth-text-link" type="button" onClick={() => setRoute("signin")}>Sign in</button></p>
-            </form>}
+            {view === "request" && (
+              <form
+                action={register}
+                encType="multipart/form-data"
+                className="auth-form auth-form--request"
+                noValidate
+                onSubmit={(event) => {
+                  if (!validateForm(event.currentTarget, ["name", "agency", "email", "phone", "password", "rera_agent_number", "rera_state", "consent"])) {
+                    event.preventDefault();
+                  }
+                }}
+                onBlurCapture={handleBlurCapture}
+                onInputCapture={(event) => clearFieldError((event.target as HTMLInputElement).name)}
+              >
+                <div className="auth-form-grid">
+                  <FloatingInput id="auth-name" label="Full name" name="name" autoComplete="name" maxLength={100} error={fieldErrors.name} />
+                  <FloatingInput id="auth-agency" label="Agency name" name="agency" maxLength={150} error={fieldErrors.agency} />
+                  <FloatingInput id="auth-request-email" label="Email address" name="email" type="email" autoComplete="email" maxLength={254} inputMode="email" error={fieldErrors.email} />
+                  <FloatingInput id="auth-phone" label="Phone number" name="phone" type="tel" autoComplete="tel" maxLength={25} inputMode="tel" error={fieldErrors.phone} />
+                  <FloatingInput id="auth-city" label="City" name="city" autoComplete="address-level2" maxLength={100} error={fieldErrors.city} />
+                  <FloatingPassword label="Password" name="password" autoComplete="new-password" id="auth-reg-password" error={fieldErrors.password} onChange={(event) => setRegistrationPassword(event.target.value)} />
+                  <PasswordStrength password={registrationPassword} />
+                  <FloatingInput id="auth-rera-agent" label="RERA agent number" name="rera_agent_number" maxLength={100} error={fieldErrors.rera_agent_number} />
+                  <FloatingInput id="auth-rera-state" label="RERA state" name="rera_state" maxLength={100} error={fieldErrors.rera_state} />
+                  <label className="auth-floating-field" htmlFor="auth-certificate">
+                    <input id="auth-certificate" name="rera_certificate" type="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg" required />
+                    <span>RERA certificate (PDF or JPG, up to 5 MB)</span>
+                  </label>
+                </div>
+                <div className="auth-consent-wrap">
+                  <label className="auth-check auth-consent"><input type="checkbox" name="consent" value="yes" aria-describedby={fieldErrors.consent ? "auth-consent-error" : undefined} aria-invalid={Boolean(fieldErrors.consent)} /><span>I agree that Waseem Realty may contact me about this request.</span></label>
+                  {fieldErrors.consent && <span className="auth-field-error" id="auth-consent-error">{fieldErrors.consent}</span>}
+                </div>
+                <AuthButton loading={pending} success={success}>Register agency <span aria-hidden="true">→</span></AuthButton>
+                <p className="auth-switch-copy">Already have an account? <button className="auth-text-link" type="button" onClick={() => setRoute("signin")}>Sign in</button></p>
+              </form>
+            )}
 
             {view === "request-success" && <div className="auth-success-state" role="status"><span className="auth-success-mark" aria-hidden="true">✓</span><h3 tabIndex={-1}>Request received.</h3><p>We’ll email you after approval.</p><button className="auth-secondary-link" type="button" onClick={() => setRoute("signin")}>Back to sign in <span aria-hidden="true">→</span></button></div>}
 
