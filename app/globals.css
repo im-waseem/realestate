@@ -666,6 +666,12 @@ button, summary, select { cursor: pointer; }
 .property-editor-form .property-form-group { width:100%; padding:18px; background:#fbfcf9; }
 .property-editor-form .property-form-group .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .property-editor-form .property-form-group label { min-width:0; gap:7px; font-size:11px; }
+.property-editor-form .property-address-field { position:relative; }
+.property-address-suggestions { position:absolute; z-index:20; top:100%; left:0; right:0; display:grid; max-height:260px; overflow:auto; margin-top:5px; padding:5px; border:1px solid #dce2d4; border-radius:7px; background:#fff; box-shadow:0 12px 28px #1e34251c; }
+.property-address-suggestions button { display:grid; gap:3px; width:100%; padding:10px; border:0; border-radius:4px; background:transparent; color:#26352b; text-align:left; cursor:pointer; }
+.property-address-suggestions button:hover,.property-address-suggestions button:focus-visible { background:#f1f5ed; outline:none; }
+.property-address-suggestions strong { font-size:12px; font-weight:650; }
+.property-address-suggestions span { color:#66736a; font-size:11px; line-height:1.45; }
 .property-editor-form .property-featured-control { min-height:43px; display:flex; align-items:center; gap:9px; padding:0 12px; border:1px solid #dce2d4; border-radius:4px; background:#fff; font-weight:400; }
 .property-editor-form .property-featured-control input { width:17px; height:17px; }
 .property-editor-photos { padding:16px; border:1px dashed #cdd8ca; border-radius:7px; background:#f8faf6; }

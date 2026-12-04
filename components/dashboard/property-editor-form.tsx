@@ -24,6 +24,34 @@ function FieldError({ children }: { children?: string }) {
   return children ? <small className="field-error" role="alert">{children}</small> : null;
 }
 
+function coordinatesFromMapsLink(value: string) {
+  if (!/google\.[^/]+\/maps/i.test(value)) return null;
+  // Google directions links encode destination as !1d(longitude)!2d(latitude).
+  // Some place links instead repeat !2d for longitude and latitude.
+  const directionsDestination = value.match(/!1d(-?\d+(?:\.\d+)?)!2d(-?\d+(?:\.\d+)?)/);
+  const placeDestination = value.match(/!2d(-?\d+(?:\.\d+)?)!2d(-?\d+(?:\.\d+)?)/);
+  const viewport = value.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  const match = directionsDestination || placeDestination || viewport;
+  if (!match) return null;
+  const lat = Number(directionsDestination || placeDestination ? match[2] : match[1]);
+  const lng = Number(directionsDestination || placeDestination ? match[1] : match[2]);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
+function addressFromMapsLink(value: string) {
+  if (!/google\.[^/]+\/maps/i.test(value)) return null;
+  try {
+    const url = new URL(value);
+    const destination = url.searchParams.get("daddr") || url.searchParams.get("destination") || url.searchParams.get("q");
+    if (destination?.trim()) return destination.trim();
+    const segments = url.pathname.split("/").filter(Boolean);
+    const dirIndex = segments.indexOf("dir");
+    const finalSegment = dirIndex >= 0 ? segments.at(-1) : null;
+    if (finalSegment && finalSegment !== "dir") return decodeURIComponent(finalSegment.replaceAll("+", " "));
+  } catch { /* Invalid or shortened link; geocode the entered address fields. */ }
+  return null;
+}
+
 export function PropertyEditorForm({
   property,
   agencies,
@@ -45,6 +73,7 @@ export function PropertyEditorForm({
     register,
     control,
     watch,
+    getValues,
     handleSubmit,
     setValue,
     formState: { errors, isSubmitting },
@@ -94,14 +123,81 @@ export function PropertyEditorForm({
   });
   const listingIntent = watch("intent");
   const postalCode = watch("postal_code");
+  const locality = watch("locality");
+  const city = watch("city");
+  const address = watch("address");
   const nearbyPlacesValue = watch("nearby_places");
   const propertyLat = watch("lat");
   const propertyLng = watch("lng");
   const [locationStatus, setLocationStatus] = useState("");
+  const [addressSuggestions, setAddressSuggestions] = useState<Array<{ display_name: string; lat: string; lon: string }>>([]);
+  const [addressLookupBusy, setAddressLookupBusy] = useState(false);
+  const [locationNeedsConfirmation, setLocationNeedsConfirmation] = useState(false);
   const [pinLookupBusy, setPinLookupBusy] = useState(false);
   const [nearbyLookupBusy, setNearbyLookupBusy] = useState(false);
   const lastHandledPostalCode = useRef<string | null>(null);
   const pinLookupInProgress = useRef(false);
+  const initialLocation = useRef(true);
+  const selectedAddress = useRef(property?.address && !/google\.[^/]+\/maps/i.test(property.address) ? property.address : "");
+
+  useEffect(() => {
+    // Do not replace a saved exact map pin just because the edit form mounted.
+    if (initialLocation.current) {
+      initialLocation.current = false;
+      if (!/google\.[^/]+\/maps/i.test(address || "")) return;
+    }
+    if ((address || "").trim() === selectedAddress.current) {
+      return;
+    }
+    setAddressSuggestions([]);
+    setLocationNeedsConfirmation(true);
+    const mapsCoordinates = coordinatesFromMapsLink(address || "");
+    if (mapsCoordinates) {
+      setAddressLookupBusy(false);
+      setAddressSuggestions([{ display_name: `Google Maps destination (${mapsCoordinates.lat.toFixed(6)}, ${mapsCoordinates.lng.toFixed(6)})`, lat: String(mapsCoordinates.lat), lon: String(mapsCoordinates.lng) }]);
+      setLocationStatus("Select the Google Maps destination below to update the pin.");
+      return;
+    }
+    const linkedAddress = addressFromMapsLink(address || "");
+    const query = linkedAddress || [address, locality, city, postalCode].map(value => (value || "").trim()).filter(Boolean).join(", ");
+    if (query.length < 5) { setAddressLookupBusy(false); return; }
+    let active = true;
+    const controller = new AbortController();
+    setAddressLookupBusy(true);
+    setLocationStatus("Searching for matching addresses...");
+    const timer = window.setTimeout(() => {
+      fetch(`/api/geocode?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+        .then(async response => {
+          const result = await response.json() as Array<{ lat: string; lon: string; display_name: string }> | { error?: string };
+          if (!response.ok) throw new Error(!Array.isArray(result) ? result.error || "Address lookup failed." : "Address lookup failed.");
+          if (!active || !Array.isArray(result) || result.length === 0) {
+            if (active) setLocationStatus("No matching addresses. Try adding the city, or place the pin on the map.");
+            return;
+          }
+          setAddressSuggestions(result.filter(item => Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lon))));
+          setLocationStatus("Choose the correct address from the suggestions to update the pin.");
+        })
+        .catch((error: unknown) => {
+          if (active && !(error instanceof DOMException && error.name === "AbortError")) setLocationStatus(error instanceof Error ? error.message : "Address lookup failed. Choose the location directly on the map.");
+        })
+        .finally(() => { if (active) setAddressLookupBusy(false); });
+    }, 1000);
+    return () => { active = false; controller.abort(); window.clearTimeout(timer); };
+  }, [address, city, locality, postalCode]);
+
+  function selectAddressSuggestion(suggestion: { display_name: string; lat: string; lon: string }) {
+    const latitude = Number(suggestion.lat);
+    const longitude = Number(suggestion.lon);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+    selectedAddress.current = suggestion.display_name;
+    setValue("address", suggestion.display_name, { shouldDirty: true });
+    setValue("lat", latitude, { shouldDirty: true });
+    setValue("lng", longitude, { shouldDirty: true });
+    setValue("nearby_places", "[]", { shouldDirty: true });
+    setAddressSuggestions([]);
+    setLocationNeedsConfirmation(false);
+    setLocationStatus(`Location selected: ${suggestion.display_name}. Check the pin before saving.`);
+  }
 
   useEffect(() => {
     const currentPostalCode = postalCode || "";
@@ -113,10 +209,13 @@ export function PropertyEditorForm({
     }
     const hasSavedCoordinates = property && (property.lat !== 0 || property.lng !== 0);
     if (property?.postal_code === currentPostalCode && hasSavedCoordinates) return;
+    const hasExactAddress = Boolean(getValues("address")?.trim());
     let active = true;
     setValue("nearby_places", "[]", { shouldDirty: true });
-    setValue("lat", 0, { shouldDirty: true });
-    setValue("lng", 0, { shouldDirty: true });
+    if (!hasExactAddress) {
+      setValue("lat", 0, { shouldDirty: true });
+      setValue("lng", 0, { shouldDirty: true });
+    }
     pinLookupInProgress.current = true;
     setPinLookupBusy(true);
     setLocationStatus("Looking up PIN code and map location...");
@@ -126,14 +225,17 @@ export function PropertyEditorForm({
       if (!active) return;
       if (result.city) setValue("city", result.city, { shouldDirty: true });
       if (result.locality) setValue("locality", result.locality, { shouldDirty: true });
-      if (Number.isFinite(result.lat) && Number.isFinite(result.lng)) {
+      // PIN results are approximate. An exact address must always own the map pin.
+      if (!getValues("address")?.trim() && Number.isFinite(result.lat) && Number.isFinite(result.lng)) {
         setValue("lat", result.lat as number, { shouldDirty: true });
         setValue("lng", result.lng as number, { shouldDirty: true });
-      } else {
+      } else if (!Number.isFinite(result.lat) || !Number.isFinite(result.lng)) {
         setLocationStatus("PIN code found. Enter or choose the exact property location on the map to find nearby places.");
         return;
       }
-      setLocationStatus(`${result.city || result.locality || postalCode}${result.state ? `, ${result.state}` : ""} · PIN location filled. Adjust the map coordinates for the exact property.`);
+      setLocationStatus(getValues("address")?.trim()
+        ? "PIN details filled. The exact address controls the map pin."
+        : `${result.city || result.locality || postalCode}${result.state ? `, ${result.state}` : ""} · PIN location filled. Adjust the map coordinates for the exact property.`);
     }).catch((error: unknown) => { if (active) setLocationStatus(error instanceof Error ? error.message : "PIN code lookup failed. You can still enter the location manually."); })
       .finally(() => {
         if (active) {
@@ -142,7 +244,7 @@ export function PropertyEditorForm({
         }
       });
     return () => { active = false; pinLookupInProgress.current = false; };
-  }, [postalCode, property, setValue]);
+  }, [getValues, postalCode, property, setValue]);
 
   useEffect(() => {
     if (pinLookupBusy || pinLookupInProgress.current) return;
@@ -178,6 +280,10 @@ export function PropertyEditorForm({
   }, [nearbyPlacesValue, pinLookupBusy, propertyLat, propertyLng, setValue]);
 
   async function submit(values: PropertyFormValues) {
+    if (addressLookupBusy || locationNeedsConfirmation) {
+      toast("Choose a matching address suggestion or place the pin on the map before saving.", "error");
+      return;
+    }
     if (uploading) {
       toast("Wait for photo uploads to finish before saving.", "error");
       return;
@@ -249,11 +355,19 @@ export function PropertyEditorForm({
           <label>Locality<input {...register("locality")} maxLength={150} /><FieldError>{errors.locality?.message}</FieldError></label>
           <label>City<input {...register("city")} maxLength={100} /><FieldError>{errors.city?.message}</FieldError></label>
           <label>PIN code<input {...register("postal_code", { setValueAs: (value) => String(value || "").replace(/\D/g, "").slice(0, 6) })} inputMode="numeric" maxLength={6} placeholder="6-digit PIN code" /><FieldError>{errors.postal_code?.message}</FieldError></label>
-          <label>Exact address (private)<input {...register("address")} maxLength={500} /><FieldError>{errors.address?.message}</FieldError></label>
+          <label className="property-address-field">Exact address (private)
+            <input {...register("address")} maxLength={500} autoComplete="off" placeholder="Paste a Google Maps link or enter an address" aria-autocomplete="list" aria-expanded={addressSuggestions.length > 0} aria-controls="property-address-suggestions" />
+            {addressSuggestions.length > 0 && <div className="property-address-suggestions" id="property-address-suggestions" role="listbox" aria-label="Matching addresses">
+              {addressSuggestions.map((suggestion, index) => <button type="button" role="option" aria-selected="false" key={`${suggestion.lat}-${suggestion.lon}-${index}`} onMouseDown={event => event.preventDefault()} onClick={() => selectAddressSuggestion(suggestion)}>
+                <strong>{suggestion.display_name.split(",")[0]}</strong><span>{suggestion.display_name}</span>
+              </button>)}
+            </div>}
+            <FieldError>{errors.address?.message}</FieldError>
+          </label>
           <label>Latitude<input {...register("lat")} type="number" min="-90" max="90" step="any" /></label>
           <label>Longitude<input {...register("lng")} type="number" min="-180" max="180" step="any" /></label>
         </div>
-        <div className="property-editor-map"><PropertyLocationMap lat={Number(propertyLat) || null} lng={Number(propertyLng) || null} title="Property location" onSelect={(latitude, longitude) => { setValue("nearby_places", "[]", { shouldDirty: true }); setValue("lat", latitude, { shouldDirty: true }); setValue("lng", longitude, { shouldDirty: true }); setLocationStatus("Map pin updated. Nearby places will refresh for this point."); }} /></div>
+        <div className="property-editor-map"><PropertyLocationMap lat={Number(propertyLat) || null} lng={Number(propertyLng) || null} title="Property location" onSelect={(latitude, longitude) => { setValue("nearby_places", "[]", { shouldDirty: true }); setValue("lat", latitude, { shouldDirty: true }); setValue("lng", longitude, { shouldDirty: true }); setAddressSuggestions([]); setLocationNeedsConfirmation(false); selectedAddress.current = getValues("address") || ""; setLocationStatus("Map pin updated. Nearby places will refresh for this point."); }} /></div>
         <p className="muted" role="status">{locationStatus || "Enter a PIN code to fill its locality and approximate map point. Nearby places will be found automatically and saved with the listing."}</p>
         <input type="hidden" {...register("nearby_places")} />
       </fieldset>
@@ -294,7 +408,7 @@ export function PropertyEditorForm({
         <FieldError>{errors.images?.message}</FieldError>
       </div>
       {errors.total_floors?.message && <FieldError>{errors.total_floors.message}</FieldError>}
-      <div className="property-editor-wide property-editor-actions"><SubmitButton className="btn" pendingLabel="Saving property…" disabled={uploading || isSubmitting || pinLookupBusy || nearbyLookupBusy}>
+      <div className="property-editor-wide property-editor-actions"><SubmitButton className="btn" pendingLabel="Saving property…" disabled={uploading || isSubmitting || pinLookupBusy || nearbyLookupBusy || addressLookupBusy || locationNeedsConfirmation}>
         {property ? "Save property" : "Create property"}
       </SubmitButton></div>
     </form>
