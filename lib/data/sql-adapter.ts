@@ -76,7 +76,7 @@ export function createSqlAdapter(client: DbClient, agencyId: string): RealtyRepo
       const [propertyRows, agency, team, enquiries] = await Promise.all([
         properties.list(), this.agencyProfile.get(), this.teamMembers.list(), this.enquiries.list(),
       ]);
-      return { version: 1, expiresAt: Number.MAX_SAFE_INTEGER, agency, properties: propertyRows, team, enquiries };
+      return { version: 1, expiresAt: Number.MAX_SAFE_INTEGER, agency, properties: propertyRows, team, enquiries, orders: [], loans: [], serviceProviders: [] };
     },
     async saveWorkspace() { throw new Error("Saving a full workspace snapshot is supported only in demo mode."); },
     properties,

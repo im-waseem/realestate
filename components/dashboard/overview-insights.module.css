@@ -1,0 +1,43 @@
+.overviewInsights { display:grid; gap:16px; margin:0 0 23px; }
+.insightsHeading { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:20px 23px; border:1px solid #dfe8dc; border-radius:14px; background:linear-gradient(112deg,#f1f6ed,#fff 65%,#f7f3e7); }
+.insightsHeading h2 { margin:6px 0 4px; color:#1c4133; font-size:21px; }
+.insightsHeading p:last-child { margin:0; color:#718076; font-size:11px; line-height:1.6; }
+.insightsIllustration { display:grid; width:64px; height:64px; flex:0 0 64px; place-items:center; border:1px solid #dce6d8; border-radius:17px; background:#fff; color:#557b5b; }
+.insightsIllustration svg { width:48px; height:48px; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.insightsIllustration circle { fill:#d3bd82; stroke:#d3bd82; }
+.totalCards { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:9px; }
+.totalCard { display:grid; min-height:92px; grid-template-columns:28px 1fr; grid-template-rows:1fr auto; align-items:center; gap:0 9px; padding:13px; border:1px solid #e1e8df; border-radius:11px; background:#fff; color:#244738; text-decoration:none; transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease; }
+.totalCard:hover { transform:translateY(-2px); border-color:#b7cbb2; box-shadow:0 8px 18px #284c360e; }
+.totalCard > span { display:grid; width:28px; height:28px; grid-row:1; place-items:center; border-radius:8px; background:#edf4e9; color:#557c58; font-size:16px; }
+.totalCard strong { grid-row:1; font-size:20px; font-weight:650; letter-spacing:-.04em; }
+.totalCard small { grid-column:1/-1; padding-top:8px; color:#78867b; font-size:9px; }
+.chartsGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.card { min-width:0; padding:18px; border:1px solid #e2e9e1; border-radius:13px; background:#fff; box-shadow:0 3px 9px rgba(25,60,40,.025); }
+.cardHeading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.cardHeading h3 { margin:0; color:#254533; font-size:13px; }
+.cardHeading p { margin:4px 0 0; color:#849086; font-size:9px; line-height:1.5; }
+.cardIcon { display:grid; width:29px; height:29px; flex:0 0 29px; place-items:center; border:1px solid #e4ebe2; border-radius:9px; background:#f6f8f3; color:#698766; font-size:16px; }
+.legend { display:flex; flex-wrap:wrap; gap:10px; margin-top:15px; }
+.legend span { display:flex; align-items:center; gap:5px; color:#758278; font-size:8px; }
+.legend i { width:8px; height:8px; border-radius:3px; }
+.activityChart { position:relative; display:grid; height:168px; grid-template-columns:27px repeat(6,minmax(0,1fr)); align-items:stretch; gap:5px; margin-top:7px; padding:8px 1px 0; border-bottom:1px solid #e8ede6; background:repeating-linear-gradient(to bottom,transparent 0,transparent 49px,#eef1ec 50px); }
+.yAxis { display:flex; flex-direction:column; justify-content:space-between; padding:0 0 21px; color:#97a197; font-size:8px; }
+.monthColumn { display:grid; min-width:0; grid-template-rows:1fr 20px; align-items:end; text-align:center; }
+.monthColumn > span { overflow:hidden; color:#7d887e; font-size:8px; text-overflow:ellipsis; }
+.barGroup { display:flex; height:100%; align-items:end; justify-content:center; gap:3px; }
+.barGroup i { display:block; width:min(22%,13px); min-height:0; border-radius:4px 4px 0 0; transition:height .25s ease; }
+.barList { display:grid; gap:13px; margin-top:19px; }
+.barRow > div:first-child { display:flex; justify-content:space-between; gap:10px; margin-bottom:5px; color:#68786d; font-size:9px; }
+.barRow strong { color:#334e3c; font-size:10px; }
+.barTrack { height:7px; overflow:hidden; border-radius:99px; background:#eff2ec; }
+.barTrack i { display:block; height:100%; border-radius:inherit; transition:width .25s ease; }
+.agencyCard { grid-column:span 2; }
+.agencyBars { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px 22px; margin-top:17px; }
+.agencyBars > div { display:grid; gap:5px; min-width:0; }
+.agencyBars strong { overflow:hidden; color:#475b4b; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.agencyTrack { display:flex; height:9px; align-items:center; gap:6px; }
+.agencyTrack i { display:block; min-width:0; height:7px; border-radius:99px; }
+.agencyTrack span { color:#718076; font-size:8px; }
+.chartFootnote { margin:-6px 0 0; color:#8a958b; font-size:8px; line-height:1.5; }
+@media(max-width:760px){.totalCards{grid-template-columns:repeat(3,minmax(0,1fr))}.chartsGrid{grid-template-columns:1fr}.agencyCard{grid-column:auto}}
+@media(max-width:520px){.insightsHeading{padding:16px}.insightsIllustration{width:48px;height:48px;flex-basis:48px}.insightsIllustration svg{width:39px;height:39px}.insightsHeading h2{font-size:18px}.totalCards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}.agencyBars{grid-template-columns:1fr}}

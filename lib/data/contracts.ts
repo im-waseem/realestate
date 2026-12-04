@@ -1,4 +1,4 @@
-import type { DemoAgencyProfile, DemoEnquiry, DemoProperty, DemoTeamMember, DemoWorkspaceData } from "@/lib/demo/types";
+import type { DemoAgencyProfile, DemoEnquiry, DemoLoan, DemoOrder, DemoProperty, DemoServiceProvider, DemoTeamMember, DemoWorkspaceData } from "@/lib/demo/types";
 
 export type CrudRepository<T extends { id: string }> = {
   list(): Promise<T[]>;
@@ -14,4 +14,10 @@ export type RealtyRepository = {
   agencyProfile: { get(): Promise<DemoAgencyProfile>; update(value: Partial<DemoAgencyProfile>): Promise<DemoAgencyProfile> };
   teamMembers: CrudRepository<DemoTeamMember>;
   enquiries: CrudRepository<DemoEnquiry>;
+};
+
+export type DemoBrowserRepository = RealtyRepository & {
+  orders: CrudRepository<DemoOrder>;
+  loans: CrudRepository<DemoLoan>;
+  serviceProviders: CrudRepository<DemoServiceProvider>;
 };

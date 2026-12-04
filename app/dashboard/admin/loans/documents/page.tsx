@@ -61,7 +61,7 @@ export default async function AdminLoanDocumentsPage() {
           <Link href="/dashboard#inventory"><span aria-hidden="true">⌂</span><span>Properties</span></Link>
           <Link href="/dashboard/admin/loans"><span aria-hidden="true">◤</span><span>Loan applications</span></Link>
           <Link href="/dashboard/admin/loans/documents" aria-current="page"><span aria-hidden="true">📄</span><span>Submitted documents</span></Link>
-          <Link href="/dashboard/admin/loan-settings"><span aria-hidden="true">⚙</span><span>Loan settings</span></Link>
+          <Link href="/dashboard#loan-settings"><span aria-hidden="true">⚙</span><span>Loan settings</span></Link>
           <Link href="/dashboard#team"><span aria-hidden="true">♧</span><span>Team</span></Link>
         </nav>
         <div className="dashboard-sidebar-bottom">

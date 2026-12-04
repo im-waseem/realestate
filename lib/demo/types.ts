@@ -46,6 +46,41 @@ export type DemoEnquiry = {
   status: "New" | "Contacted" | "Visit scheduled" | "Negotiating" | "Closed" | "Lost";
 };
 
+export type DemoOrder = {
+  id: string;
+  property: string;
+  customer: string;
+  dealType: "Buy" | "Sell" | "Rent" | "Lease";
+  source: "Website" | "Walk-in" | "Referral" | "Agent" | "Other";
+  value: number;
+  commission: number;
+  status: "Open" | "Closed" | "Cancelled";
+  date: string;
+};
+
+export type DemoLoan = {
+  id: string;
+  customer: string;
+  property: string;
+  loanType: string;
+  amount: number;
+  bank: string;
+  status: "Draft" | "Under review" | "Sanctioned" | "Rejected";
+  notes: string;
+};
+
+export type DemoServiceProvider = {
+  id: string;
+  name: string;
+  category: string;
+  phone: string;
+  email: string;
+  serviceArea: string;
+  address: string;
+  notes: string;
+  isActive: boolean;
+};
+
 export type DemoWorkspaceData = {
   version: 1;
   expiresAt: number;
@@ -53,4 +88,7 @@ export type DemoWorkspaceData = {
   properties: DemoProperty[];
   team: DemoTeamMember[];
   enquiries: DemoEnquiry[];
+  orders: DemoOrder[];
+  loans: DemoLoan[];
+  serviceProviders: DemoServiceProvider[];
 };

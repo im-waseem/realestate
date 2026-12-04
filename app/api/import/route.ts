@@ -76,6 +76,8 @@ function propertyRow(values: (header: string) => string, agencyId: string) {
   const title = values("title");
   const intent = values("intent").toLowerCase();
   const type = values("type");
+  const propertyCategory = values("property_category").toLowerCase() || (type === "Plot" ? "land" : ["Office", "Shop", "Showroom", "Warehouse"].includes(type) ? "commercial" : "residential");
+  const transactionType = values("transaction_type").toLowerCase() || (intent === "sale" ? "resale" : "");
   const city = values("city");
   const locality = values("locality");
   const address = values("address");
@@ -101,6 +103,8 @@ function propertyRow(values: (header: string) => string, agencyId: string) {
     agency_id: agencyId,
     title,
     intent,
+    property_category: propertyCategory,
+    transaction_type: transactionType,
     type,
     price: parseNumber(values("price"), "price", 1, 1e12),
     area: parseNumber(values("area"), "area", 1, 1e8),
@@ -126,6 +130,17 @@ function propertyRow(values: (header: string) => string, agencyId: string) {
       ? values("furnishing")
       : "unfurnished",
     age_years: optionalNumber(values("age_years"), "age_years", 0, 200, true),
+    khata_status: values("khata_status") || "not_checked",
+    title_document_status: values("title_document_status") || "not_provided",
+    encumbrance_status: values("encumbrance_status") || "not_provided",
+    rera_status: values("rera_status") || "not_checked",
+    rera_project_number: values("rera_project_number"),
+    rera_exemption_reason: values("rera_exemption_reason"),
+    building_approval_status: values("building_approval_status") || "not_checked",
+    survey_number: values("survey_number"),
+    land_use: values("land_use") || "unknown",
+    land_conversion_status: values("land_conversion_status") || "not_checked",
+    permitted_use: values("permitted_use"),
   };
 }
 

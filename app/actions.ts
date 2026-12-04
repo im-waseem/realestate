@@ -46,6 +46,14 @@ function choice<T extends string>(form: FormData, key: string, options: readonly
   return selected;
 }
 
+function propertyPublicationIssue(property: Pick<Property, "intent" | "transaction_type" | "rera_status" | "rera_project_number" | "rera_exemption_reason">) {
+  if (property.intent !== "sale" || property.transaction_type !== "new_booking") return null;
+  if (property.rera_status === "registered" && !property.rera_project_number.trim()) return "Add the RERA project number before publishing this new-project listing.";
+  if (property.rera_status === "claimed_exempt" && !property.rera_exemption_reason.trim()) return "Record the claimed RERA exemption reason before publishing this new-project listing.";
+  if (property.rera_status !== "registered" && property.rera_status !== "claimed_exempt") return "Record the project RERA status or claimed exemption before publishing this new-project listing.";
+  return null;
+}
+
 function email(form: FormData) {
   const value = field(form, "email", 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error("Enter a valid email address.");
@@ -1058,12 +1066,23 @@ export async function saveProperty(form: FormData) {
       throw new Error("Your agency workspace is not approved.");
     }
     const values = {
-      title: input.title, intent: input.intent, type: input.type, price: input.price,
+      title: input.title, intent: input.intent, property_category: input.property_category, type: input.type, price: input.price,
       security_deposit: input.security_deposit, maintenance_fee: input.maintenance_fee,
       available_from: input.available_from,
       beds: input.beds, baths: input.baths, area: input.area, locality: input.locality,
       carpet_area: input.carpet_area, super_built_up_area: input.super_built_up_area,
       balconies: input.balconies, facing: input.facing, transaction_type: input.transaction_type,
+      khata_status: input.khata_status,
+      title_document_status: input.title_document_status,
+      encumbrance_status: input.encumbrance_status,
+      rera_status: input.rera_status,
+      rera_project_number: input.rera_project_number,
+      rera_exemption_reason: input.rera_exemption_reason,
+      building_approval_status: input.building_approval_status,
+      survey_number: input.survey_number,
+      land_use: input.land_use,
+      land_conversion_status: input.land_conversion_status,
+      permitted_use: input.permitted_use,
       possession_status: input.possession_status, road_width_ft: input.road_width_ft,
       negotiable: input.negotiable,
       postal_code: input.postal_code, nearby_places: JSON.parse(input.nearby_places),
@@ -1134,6 +1153,10 @@ export async function propertyStatus(form: FormData) {
     if (!property || (user.role !== "super_admin" && property.agency_id !== user.agency_id)) throw new Error("Property not found.");
     const statusValue = choice(form, "status", ["draft", "active", "sold", "rented"] as const);
     const status = propertyStatusToDatabase(statusValue);
+    if (status === "published") {
+      const publicationIssue = propertyPublicationIssue(property);
+      if (publicationIssue) throw new Error(publicationIssue);
+    }
     const { data, error } = await supabase.from("properties").update({
       status,
       publicly_visible: status === "published",
@@ -1163,10 +1186,14 @@ export async function setPropertyPublicVisibility(propertyId: string, approved: 
     const id = propertyId.trim();
     if (!id || id.length > 100 || typeof approved !== "boolean") throw new Error("Invalid property visibility request.");
     const supabase = await createSupabaseServerClient();
-    const { data: property, error: propertyError } = await supabase.from("properties").select("id,agency_id,title,status").eq("id", id).maybeSingle();
+    const { data: property, error: propertyError } = await supabase.from("properties").select("id,agency_id,title,status,intent,transaction_type,rera_status,rera_project_number,rera_exemption_reason").eq("id", id).maybeSingle();
     throwIfError(propertyError);
     if (!property) throw new Error("Property not found.");
     if (approved && property.status !== "published") throw new Error("Publish the listing before making it visible to customers.");
+    if (approved) {
+      const publicationIssue = propertyPublicationIssue(property);
+      if (publicationIssue) throw new Error(publicationIssue);
+    }
     const { error } = await supabase.rpc("realty_approve_property_visibility", { target_property_id: id, approved });
     throwIfError(error);
     await recordActivity(property.agency_id, user.name, `${approved ? "Approved" : "Removed"} customer visibility for ${property.title}`);
@@ -1189,18 +1216,30 @@ export async function setAgencyPublishedListingsVisible(agencyId: string) {
     const { data: agency, error: agencyError } = await admin.from("agencies").select("id,name").eq("id", id).maybeSingle();
     throwIfError(agencyError);
     if (!agency) throw new Error("Agency not found.");
-    const { data: updated, error } = await admin.from("properties").update({
-      publicly_visible: true,
-      publicly_visible_by: user.id,
-      publicly_visible_at: new Date().toISOString(),
-    }).eq("agency_id", id).eq("status", "published").in("intent", ["sale", "rent", "lease"]).eq("publicly_visible", false).select("id");
-    throwIfError(error);
+    const { data: candidates, error: candidatesError } = await admin.from("properties")
+      .select("id,intent,transaction_type,rera_status,rera_project_number,rera_exemption_reason")
+      .eq("agency_id", id).eq("status", "published").in("intent", ["sale", "rent", "lease"]).eq("publicly_visible", false);
+    throwIfError(candidatesError);
+    const publishableIds = (candidates || []).filter((property) => !propertyPublicationIssue(property)).map((property) => property.id);
+    const skippedCount = (candidates?.length || 0) - publishableIds.length;
+    let updated: { id: string }[] = [];
+    if (publishableIds.length) {
+      const { data, error } = await admin.from("properties").update({
+        publicly_visible: true,
+        publicly_visible_by: user.id,
+        publicly_visible_at: new Date().toISOString(),
+      }).in("id", publishableIds).select("id");
+      throwIfError(error);
+      updated = data || [];
+    }
     const count = updated?.length || 0;
     if (count) await recordActivity(id, user.name, `Approved ${count} published ${count === 1 ? "listing" : "listings"} for customer visibility`);
     revalidatePath("/dashboard");
     revalidatePath("/");
     revalidatePath(`/agency/${encodeURIComponent(id)}`);
-    return { ok: true, count, message: count ? `${count} published ${count === 1 ? "listing is" : "listings are"} now visible to customers.` : "There are no hidden published listings to approve." };
+    return { ok: true, count, message: skippedCount
+      ? `${count} listing(s) made visible. ${skippedCount} new-project listing(s) remain hidden until RERA details are recorded.`
+      : count ? `${count} published ${count === 1 ? "listing is" : "listings are"} now visible to customers.` : "There are no hidden published listings to approve." };
   } catch (error) {
     return { ok: false, count: 0, message: error instanceof Error ? error.message : "Unable to approve agency listings." };
   }
@@ -1572,14 +1611,16 @@ export async function updateAgencyLoanFields(form: FormData) {
   redirect(`${path}${path.includes("?") ? "&" : "?"}settings=updated${hash ? `#${hash}` : ""}`);
 }
 
-function loanSettingsError(tab: string, error: unknown): never {
+function loanSettingsError(tab: string, error: unknown, inDashboard = false): never {
   const message = encodeURIComponent(error instanceof Error ? error.message : "Unable to save loan settings.");
+  if (inDashboard) redirect(`/dashboard?message=${message}#loan-settings`);
   redirect(`/dashboard/admin/loan-settings?tab=${tab}&message=${message}`);
 }
 
 export async function saveLoanType(form: FormData) {
+  const inDashboard = form.get("return_to") === "dashboard";
   const user = await requireUser();
-  if (user.role !== "super_admin") loanSettingsError("types", new Error("Only the platform admin can edit loan types."));
+  if (user.role !== "super_admin") loanSettingsError("types", new Error("Only the platform admin can edit loan types."), inDashboard);
   const parsed = loanTypeSchema.safeParse({
     id: String(form.get("id") || "") || undefined,
     code: String(form.get("code") || ""),
@@ -1587,40 +1628,46 @@ export async function saveLoanType(form: FormData) {
     sort_order: form.get("sort_order"),
     is_active: String(form.get("is_active") || "true"),
   });
-  if (!parsed.success) loanSettingsError("types", new Error(parsed.error.issues[0]?.message || "Invalid loan type."));
+  if (!parsed.success) loanSettingsError("types", new Error(parsed.error.issues[0]?.message || "Invalid loan type."), inDashboard);
   const { id, ...values } = parsed.data;
   const supabase = await createSupabaseServerClient();
   const result = id
     ? await supabase.from("loan_types").update(values).eq("id", id)
     : await supabase.from("loan_types").insert(values);
-  if (result.error) loanSettingsError("types", new Error(result.error.message));
+  if (result.error) loanSettingsError("types", new Error(result.error.message), inDashboard);
   revalidatePath("/dashboard/admin/loan-settings");
+  revalidatePath("/dashboard");
+  if (inDashboard) redirect("/dashboard?message=Loan+type+saved#loan-settings");
   redirect("/dashboard/admin/loan-settings?tab=types&message=Loan+type+saved");
 }
 
 export async function saveLender(form: FormData) {
+  const inDashboard = form.get("return_to") === "dashboard";
   const user = await requireUser();
-  if (user.role !== "super_admin") loanSettingsError("lenders", new Error("Only the platform admin can edit lenders."));
+  if (user.role !== "super_admin") loanSettingsError("lenders", new Error("Only the platform admin can edit lenders."), inDashboard);
   const parsed = lenderSchema.safeParse({
     id: String(form.get("id") || "") || undefined,
     name: String(form.get("name") || ""),
     lender_type: String(form.get("lender_type") || ""),
     is_active: String(form.get("is_active") || "true"),
   });
-  if (!parsed.success) loanSettingsError("lenders", new Error(parsed.error.issues[0]?.message || "Invalid lender."));
+  if (!parsed.success) loanSettingsError("lenders", new Error(parsed.error.issues[0]?.message || "Invalid lender."), inDashboard);
   const { id, ...values } = parsed.data;
   const supabase = await createSupabaseServerClient();
   const result = id
     ? await supabase.from("lenders").update(values).eq("id", id)
     : await supabase.from("lenders").insert(values);
-  if (result.error) loanSettingsError("lenders", new Error(result.error.message));
+  if (result.error) loanSettingsError("lenders", new Error(result.error.message), inDashboard);
   revalidatePath("/dashboard/admin/loan-settings");
+  revalidatePath("/dashboard");
+  if (inDashboard) redirect("/dashboard?message=Lender+saved#loan-settings");
   redirect("/dashboard/admin/loan-settings?tab=lenders&message=Lender+saved");
 }
 
 export async function saveCommissionRule(form: FormData) {
+  const inDashboard = form.get("return_to") === "dashboard";
   const user = await requireUser();
-  if (user.role !== "super_admin") loanSettingsError("rules", new Error("Only the platform admin can edit commission rules."));
+  if (user.role !== "super_admin") loanSettingsError("rules", new Error("Only the platform admin can edit commission rules."), inDashboard);
   const parsed = commissionRuleSchema.safeParse({
     id: String(form.get("id") || "") || undefined,
     loan_type_id: String(form.get("loan_type_id") || ""),
@@ -1636,7 +1683,7 @@ export async function saveCommissionRule(form: FormData) {
     effective_to: String(form.get("effective_to") || ""),
     is_active: String(form.get("is_active") || "true"),
   });
-  if (!parsed.success) loanSettingsError("rules", new Error(parsed.error.issues[0]?.message || "Invalid commission rule."));
+  if (!parsed.success) loanSettingsError("rules", new Error(parsed.error.issues[0]?.message || "Invalid commission rule."), inDashboard);
   const { id, basis, percent, flat_amount, lender_id, agency_id, effective_to, ...rest } = parsed.data;
   const values = {
     ...rest,
@@ -1653,8 +1700,10 @@ export async function saveCommissionRule(form: FormData) {
   const result = id
     ? await supabase.from("commission_rules").update(values).eq("id", id)
     : await supabase.from("commission_rules").insert(values);
-  if (result.error) loanSettingsError("rules", new Error(result.error.message));
+  if (result.error) loanSettingsError("rules", new Error(result.error.message), inDashboard);
   revalidatePath("/dashboard/admin/loan-settings");
+  revalidatePath("/dashboard");
+  if (inDashboard) redirect("/dashboard?message=Commission+rule+saved#loan-settings");
   redirect("/dashboard/admin/loan-settings?tab=rules&message=Commission+rule+saved");
 }
 

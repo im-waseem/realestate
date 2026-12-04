@@ -1,6 +1,6 @@
 import { createDemoSeed } from "@/lib/demo/seed";
-import type { DemoEnquiry, DemoProperty, DemoTeamMember, DemoWorkspaceData } from "@/lib/demo/types";
-import type { CrudRepository, RealtyRepository } from "./contracts";
+import type { DemoEnquiry, DemoLoan, DemoOrder, DemoProperty, DemoServiceProvider, DemoTeamMember, DemoWorkspaceData } from "@/lib/demo/types";
+import type { CrudRepository, DemoBrowserRepository } from "./contracts";
 import { DEMO_AUTH_ACTIVITY_STORAGE_KEY } from "@/lib/demo/config";
 
 export const DEMO_WORKSPACE_STORAGE_KEY = "waseem_demo_v1_workspace";
@@ -11,7 +11,18 @@ function load(): DemoWorkspaceData {
     const raw = window.localStorage.getItem(DEMO_WORKSPACE_STORAGE_KEY);
     if (raw) {
       const stored = JSON.parse(raw) as DemoWorkspaceData;
-      if (stored.version === 1 && stored.expiresAt > Date.now()) return stored;
+      if (stored.version === 1 && stored.expiresAt > Date.now()) {
+        const defaults = createDemoSeed();
+        const upgraded: DemoWorkspaceData = {
+          ...defaults,
+          ...stored,
+          orders: stored.orders || defaults.orders,
+          loans: stored.loans || defaults.loans,
+          serviceProviders: stored.serviceProviders || defaults.serviceProviders,
+        };
+        window.localStorage.setItem(DEMO_WORKSPACE_STORAGE_KEY, JSON.stringify(upgraded));
+        return upgraded;
+      }
     }
   } catch {
     // Invalid JSON or blocked storage restores a clean sample workspace.
@@ -39,7 +50,7 @@ export function clearDemoWorkspaceStorage() {
 }
 
 function collection<T extends { id: string }>(
-  key: "properties" | "team" | "enquiries",
+  key: "properties" | "team" | "enquiries" | "orders" | "loans" | "serviceProviders",
 ): CrudRepository<T> {
   return {
     async list() { return [...load()[key]] as unknown as T[]; },
@@ -65,7 +76,7 @@ function collection<T extends { id: string }>(
   };
 }
 
-export function createLocalStorageAdapter(): RealtyRepository {
+export function createLocalStorageAdapter(): DemoBrowserRepository {
   return {
     async loadWorkspace() { return load(); },
     async saveWorkspace(value) { save(value); },
@@ -81,5 +92,8 @@ export function createLocalStorageAdapter(): RealtyRepository {
     },
     teamMembers: collection<DemoTeamMember>("team"),
     enquiries: collection<DemoEnquiry>("enquiries"),
+    orders: collection<DemoOrder>("orders"),
+    loans: collection<DemoLoan>("loans"),
+    serviceProviders: collection<DemoServiceProvider>("serviceProviders"),
   };
 }

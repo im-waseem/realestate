@@ -68,7 +68,7 @@ export default async function AdminLoansPage({ searchParams }: { searchParams: P
         <Link href="/dashboard/admin/agencies"><span aria-hidden="true">✓</span><span>Agency approvals</span></Link>
         <Link href="/dashboard#inventory"><span aria-hidden="true">⌂</span><span>Properties</span></Link>
         <Link href="/dashboard/admin/loans" aria-current="page"><span aria-hidden="true">◤</span><span>Loan applications</span></Link>
-        <Link href="/dashboard/admin/loan-settings"><span aria-hidden="true">⚙</span><span>Loan settings</span></Link>
+        <Link href="/dashboard#loan-settings"><span aria-hidden="true">⚙</span><span>Loan settings</span></Link>
         <Link href="/dashboard#team"><span aria-hidden="true">♧</span><span>Team</span></Link>
       </nav>
       <div className="dashboard-sidebar-bottom"><Link className="dashboard-sidebar-public" href="/">View public website</Link><form action={logout}><button className="dashboard-sidebar-signout" type="submit">Sign out</button></form></div>

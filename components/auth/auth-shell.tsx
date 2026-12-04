@@ -26,6 +26,7 @@ type AuthView = "signin" | "request" | "forgot" | "reset" | "request-success" | 
 type RouteView = "signin" | "request" | "forgot" | "reset";
 type ResetCredentials = { code: string; accessToken: string; refreshToken: string; type: string };
 type FieldErrors = Record<string, string>;
+type LoginStage = "loading" | "success" | null;
 
 export type AuthShellProps = {
   initialView: RouteView;
@@ -102,6 +103,32 @@ function AuthButton({ children, loading, success, disabled }: {
   );
 }
 
+function LoginProgressDialog({ stage }: { stage: Exclude<LoginStage, null> }) {
+  const isSuccess = stage === "success";
+  return (
+    <div className="auth-progress-backdrop">
+      <section className="auth-progress-dialog" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="auth-progress-title">
+        <div className={`auth-progress-art${isSuccess ? " is-success" : ""}`} aria-hidden="true">
+          <svg viewBox="0 0 220 144" fill="none">
+            <path className="auth-progress-sun" d="M171 25a15 15 0 1 0 0 30 15 15 0 0 0 0-30Z" />
+            <path className="auth-progress-ground" d="M19 119h182" />
+            <path className="auth-progress-building" d="M36 118V67l29-20 29 20v51M94 118V39l31-22 31 22v79M158 118V72l20-14 20 14v46" />
+            <path className="auth-progress-windows" d="M49 78h9m23 0h9m-41 18h9m23 0h9m-1 22V84h17m11-25h9m15 0h9m-33 18h9m15 0h9m-33 18h9m15 0h9m7 12h9m15 0h9" />
+            <path className="auth-progress-door" d="M111 118V94h14v24" />
+            <circle className="auth-progress-check" cx="178" cy="39" r="21" />
+            <path className="auth-progress-checkmark" d="m169 39 6 6 12-13" />
+          </svg>
+        </div>
+        <span className="auth-progress-eyebrow">WASEEM REALTY</span>
+        <h2 id="auth-progress-title">{isSuccess ? "You’re signed in" : "Welcome back"}</h2>
+        <p>{isSuccess ? "Your workspace is ready. Taking you to your dashboard…" : "Securely preparing your agency workspace…"}</p>
+        {!isSuccess && <div className="auth-progress-track" aria-label="Signing in"><span /></div>}
+        {isSuccess && <span className="auth-progress-success-label"><span aria-hidden="true">✓</span> Login successful</span>}
+      </section>
+    </div>
+  );
+}
+
 function PasswordStrength({ password }: { password: string }) {
   const checks = [
     password.length >= 12,
@@ -137,6 +164,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [loginStage, setLoginStage] = useState<LoginStage>(null);
   const [shake, setShake] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [resendAt, setResendAt] = useState(0);
@@ -253,6 +281,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
   function endPending() {
     pendingRef.current = false;
     setPending(false);
+    setLoginStage(null);
   }
 
   function fail(message: string) {
@@ -332,6 +361,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
       return;
     }
     if (!validateForm(formElement, ["email", "password"]) || !beginPending()) return;
+    setLoginStage("loading");
     setError("");
     const form = new FormData(formElement);
     setEmailPrefill(String(form.get("email") || ""));
@@ -359,8 +389,8 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
         setFailedAttempts(0);
         setLoginLockedUntil(0);
         setSuccess(true);
-        router.replace("/dashboard?toast=login");
-        router.refresh();
+        setLoginStage("success");
+        window.setTimeout(() => { router.replace("/dashboard?toast=login"); router.refresh(); }, 900);
         return;
       }
 
@@ -381,9 +411,10 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
       setFailedAttempts(0);
       setLoginLockedUntil(0);
       setSuccess(true);
-      router.replace(result.redirectTo);
-      router.refresh();
+      setLoginStage("success");
+      window.setTimeout(() => { router.replace(result.redirectTo); router.refresh(); }, 900);
     } catch {
+      setLoginStage(null);
       endPending();
       fail("We couldn’t sign you in right now. Please try again.");
     }
@@ -458,7 +489,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
   const validResetLink = Boolean(credentials.code || (credentials.accessToken && credentials.refreshToken && (!credentials.type || credentials.type === "recovery")));
 
   return (
-    <main className="auth-scene">
+    <main className={`auth-scene${view === "signin" ? " auth-scene--signin" : ""}`}>
       <div className="auth-background-glow auth-background-glow--one" aria-hidden="true" />
       <div className="auth-background-glow auth-background-glow--two" aria-hidden="true" />
       <div className="auth-background-glow auth-background-glow--three" aria-hidden="true" />
@@ -574,6 +605,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
         </GlassCard>
       </div>
       <div className="auth-scene-footer">© {new Date().getFullYear()} Waseem Realty <span>·</span> Your agency, thoughtfully managed</div>
+      {loginStage && <LoginProgressDialog stage={loginStage} />}
     </main>
   );
 }

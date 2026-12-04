@@ -60,6 +60,7 @@ export type Property = {
   agency_id: string;
   title: string;
   intent: string;
+  property_category: "residential" | "commercial" | "land";
   type: string;
   price: number;
   security_deposit: number;
@@ -73,6 +74,17 @@ export type Property = {
   balconies: number;
   facing: string;
   transaction_type: string;
+  khata_status: string;
+  title_document_status: string;
+  encumbrance_status: string;
+  rera_status: string;
+  rera_project_number: string;
+  rera_exemption_reason: string;
+  building_approval_status: string;
+  survey_number: string;
+  land_use: string;
+  land_conversion_status: string;
+  permitted_use: string;
   possession_status: string;
   road_width_ft: number | null;
   negotiable: boolean;

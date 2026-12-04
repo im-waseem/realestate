@@ -10,7 +10,7 @@ import { PhotoInput } from "@/components/photo-input";
 import { PropertyLocationMap } from "@/components/property-location-map";
 import { SubmitButton } from "@/components/dashboard/submit-button";
 import { useToast } from "@/components/dashboard/toaster";
-import { PROPERTY_TYPES, propertySchema, propertyStatusFromDatabase, type PropertyFormInput, type PropertyFormValues } from "@/lib/property-schema";
+import { PROPERTY_TYPES_BY_CATEGORY, propertyCategoryFromType, propertySchema, propertyStatusFromDatabase, type PropertyFormInput, type PropertyFormValues } from "@/lib/property-schema";
 import type { Agency, Property } from "@/lib/db";
 
 const furnishingOptions = [
@@ -83,6 +83,7 @@ export function PropertyEditorForm({
       title: property?.title || "",
       description: property?.description || "",
       price: property?.price ?? 0,
+      property_category: property?.property_category || propertyCategoryFromType(property?.type),
       type: (property?.type as PropertyFormInput["type"]) || "Apartment",
       intent: (property?.intent as PropertyFormInput["intent"]) || "sale",
       beds: property?.beds ?? 0,
@@ -96,6 +97,17 @@ export function PropertyEditorForm({
       balconies: property?.balconies ?? 0,
       facing: (property?.facing as PropertyFormInput["facing"]) || "",
       transaction_type: (property?.transaction_type as PropertyFormInput["transaction_type"]) || "",
+      khata_status: (property?.khata_status as PropertyFormInput["khata_status"]) || "not_checked",
+      title_document_status: (property?.title_document_status as PropertyFormInput["title_document_status"]) || "not_provided",
+      encumbrance_status: (property?.encumbrance_status as PropertyFormInput["encumbrance_status"]) || "not_provided",
+      rera_status: (property?.rera_status as PropertyFormInput["rera_status"]) || (property?.intent === "sale" ? "not_checked" : "not_applicable"),
+      rera_project_number: property?.rera_project_number || "",
+      rera_exemption_reason: property?.rera_exemption_reason || "",
+      building_approval_status: (property?.building_approval_status as PropertyFormInput["building_approval_status"]) || "not_checked",
+      survey_number: property?.survey_number || "",
+      land_use: (property?.land_use as PropertyFormInput["land_use"]) || "unknown",
+      land_conversion_status: (property?.land_conversion_status as PropertyFormInput["land_conversion_status"]) || "not_checked",
+      permitted_use: property?.permitted_use || "",
       possession_status: (property?.possession_status as PropertyFormInput["possession_status"]) || "",
       road_width_ft: property?.road_width_ft ?? null,
       negotiable: property?.negotiable ?? false,
@@ -122,6 +134,9 @@ export function PropertyEditorForm({
     },
   });
   const listingIntent = watch("intent");
+  const propertyCategory = watch("property_category");
+  const transactionType = watch("transaction_type");
+  const reraStatus = watch("rera_status");
   const postalCode = watch("postal_code");
   const locality = watch("locality");
   const city = watch("city");
@@ -138,6 +153,7 @@ export function PropertyEditorForm({
   const lastHandledPostalCode = useRef<string | null>(null);
   const pinLookupInProgress = useRef(false);
   const initialLocation = useRef(true);
+  const explicitSubmit = useRef(false);
   const selectedAddress = useRef(property?.address && !/google\.[^/]+\/maps/i.test(property.address) ? property.address : "");
 
   useEffect(() => {
@@ -312,7 +328,16 @@ export function PropertyEditorForm({
   }
 
   return (
-    <form className="panel stack property-editor-form" onSubmit={handleSubmit(submit)} noValidate>
+    <form className="panel stack property-editor-form" onSubmit={(event) => {
+      if (!explicitSubmit.current) {
+        event.preventDefault();
+        return;
+      }
+      explicitSubmit.current = false;
+      void handleSubmit(submit)(event);
+    }} onKeyDown={(event) => {
+      if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+    }} noValidate>
       {isAdmin && !property ? (
         <label className="property-editor-wide">Agency
           <select value={selectedAgencyId} onChange={(event) => setSelectedAgencyId(event.target.value)} required>
@@ -328,8 +353,9 @@ export function PropertyEditorForm({
         <legend>Listing details</legend>
         <div className="form-grid">
           <label>Status<select {...register("status")}><option value="draft">Draft</option><option value="active">Active</option><option value="sold">Sold</option><option value="rented">Rented</option></select><FieldError>{errors.status?.message}</FieldError></label>
-          <label>Property type<select {...register("type")}>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select><FieldError>{errors.type?.message}</FieldError></label>
-          <label>Looking to<select {...register("intent")}><option value="sale">Buy / sell</option><option value="rent">Rent</option><option value="lease">Lease</option></select></label>
+          <label>Property category<select {...register("property_category", { onChange: (event) => setValue("type", PROPERTY_TYPES_BY_CATEGORY[event.target.value as keyof typeof PROPERTY_TYPES_BY_CATEGORY][0], { shouldDirty: true, shouldValidate: true }) })}><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="land">Land / plot</option></select></label>
+          <label>Property type<select {...register("type")}>{PROPERTY_TYPES_BY_CATEGORY[propertyCategory].map((type) => <option key={type} value={type}>{type}</option>)}</select><FieldError>{errors.type?.message}</FieldError></label>
+          <label>Listing purpose<select {...register("intent", { onChange: (event) => { if (event.target.value !== "sale") setValue("transaction_type", "", { shouldDirty: true }); } })}><option value="sale">For sale (buyer enquiries)</option><option value="rent">For rent</option><option value="lease">For lease</option></select></label>
           <label>Price (INR){" "}<input {...register("price")} type="number" min="1" max="1000000000000" step="any" /><FieldError>{errors.price?.message}</FieldError></label>
           <label>Price flexibility<span className="property-featured-control"><input {...register("negotiable")} type="checkbox" /> Negotiable</span></label>
           <label>BHK<input {...register("beds")} type="number" min="0" max="50" /><FieldError>{errors.beds?.message}</FieldError></label>
@@ -372,6 +398,34 @@ export function PropertyEditorForm({
         <input type="hidden" {...register("nearby_places")} />
       </fieldset>
 
+      {(listingIntent === "sale" || propertyCategory === "commercial" || propertyCategory === "land") && <fieldset className="property-form-group">
+        <legend>Property checks</legend>
+        <p className="muted">Record the details and documents supplied. “Reviewed” is an agency note and does not certify legal compliance.</p>
+        <div className="form-grid">
+          {listingIntent === "sale" && <>
+            <label>Sale type<select {...register("transaction_type")}><option value="">Choose sale type</option><option value="resale">Resale</option><option value="new_booking">New project / booking</option><option value="auction">Auction</option></select><FieldError>{errors.transaction_type?.message}</FieldError></label>
+            <label>Khata status<select {...register("khata_status")}><option value="not_checked">Not checked</option><option value="a_khata">A-Khata (reported)</option><option value="b_khata">B-Khata (reported)</option><option value="e_khata">e-Khata (reported)</option><option value="other">Other</option><option value="not_applicable">Not applicable</option></select></label>
+            <label>Title / ownership document<select {...register("title_document_status")}><option value="not_provided">Not provided</option><option value="provided">Provided</option><option value="reviewed">Reviewed by agency</option><option value="not_applicable">Not applicable</option></select></label>
+            <label>Encumbrance certificate<select {...register("encumbrance_status")}><option value="not_provided">Not provided</option><option value="provided">Provided</option><option value="reviewed">Reviewed by agency</option><option value="not_applicable">Not applicable</option></select></label>
+          </>}
+          {listingIntent === "sale" && transactionType === "new_booking" && <>
+            <label>Project RERA status<select {...register("rera_status")}><option value="not_checked">Choose status</option><option value="registered">Registered</option><option value="claimed_exempt">Exemption claimed</option></select><FieldError>{errors.rera_status?.message}</FieldError></label>
+            {reraStatus === "registered" && <label>RERA project number<input {...register("rera_project_number")} maxLength={100} placeholder="Project registration number" /><FieldError>{errors.rera_project_number?.message}</FieldError></label>}
+            {reraStatus === "claimed_exempt" && <label>Claimed exemption reason<textarea {...register("rera_exemption_reason")} maxLength={300} rows={2} placeholder="Record the reason supplied" /><FieldError>{errors.rera_exemption_reason?.message}</FieldError></label>}
+            <label>Building approval documents<select {...register("building_approval_status")}><option value="not_checked">Not checked</option><option value="not_provided">Not provided</option><option value="provided">Provided</option><option value="reviewed">Reviewed by agency</option><option value="not_applicable">Not applicable</option></select></label>
+          </>}
+          {propertyCategory === "commercial" && <>
+            <label>Reported permitted use<input {...register("permitted_use")} maxLength={150} placeholder="Office, retail, warehouse…" /></label>
+            {listingIntent !== "sale" && <label>Building approval documents<select {...register("building_approval_status")}><option value="not_checked">Not checked</option><option value="not_provided">Not provided</option><option value="provided">Provided</option><option value="reviewed">Reviewed by agency</option><option value="not_applicable">Not applicable</option></select></label>}
+          </>}
+          {propertyCategory === "land" && <>
+            <label>Survey number<input {...register("survey_number")} maxLength={100} placeholder="Required for land / plot" /><FieldError>{errors.survey_number?.message}</FieldError></label>
+            <label>Reported land use<select {...register("land_use")}><option value="unknown">Choose land use</option><option value="residential">Residential</option><option value="commercial">Commercial</option><option value="agricultural">Agricultural</option><option value="industrial">Industrial</option><option value="mixed">Mixed use</option></select><FieldError>{errors.land_use?.message}</FieldError></label>
+            <label>Land conversion status<select {...register("land_conversion_status")}><option value="not_checked">Not checked</option><option value="converted">Conversion reported</option><option value="not_converted">Not converted</option><option value="not_applicable">Not applicable</option></select></label>
+          </>}
+        </div>
+      </fieldset>}
+
       <fieldset className="property-form-group">
         <legend>Additional property details</legend>
         <div className="form-grid">
@@ -383,7 +437,6 @@ export function PropertyEditorForm({
           <label>Car parking spaces<input {...register("car_parking")} type="number" min="0" max="100" /></label>
           <label>Two-wheeler parking spaces<input {...register("two_wheeler_parking")} type="number" min="0" max="100" /></label>
           <label>Facing<select {...register("facing")}><option value="">Not specified</option>{["North", "South", "East", "West", "North-East", "North-West", "South-East", "South-West"].map(value => <option key={value}>{value}</option>)}</select></label>
-          <label>Transaction<select {...register("transaction_type")}><option value="">Not specified</option><option value="resale">Resale</option><option value="new_booking">New booking</option><option value="auction">Auction</option></select></label>
           <label>Possession<select {...register("possession_status")}><option value="">Not specified</option><option value="ready_to_move">Ready to move</option><option value="under_construction">Under construction</option><option value="within_3_months">Within 3 months</option><option value="within_6_months">Within 6 months</option><option value="within_1_year">Within 1 year</option></select></label>
           <label>Road width (ft)<input {...register("road_width_ft")} type="number" min="1" max="1000" step="any" placeholder="Optional" /></label>
           <label>Furnishing<select {...register("furnishing")}>{furnishingOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -408,7 +461,7 @@ export function PropertyEditorForm({
         <FieldError>{errors.images?.message}</FieldError>
       </div>
       {errors.total_floors?.message && <FieldError>{errors.total_floors.message}</FieldError>}
-      <div className="property-editor-wide property-editor-actions"><SubmitButton className="btn" pendingLabel="Saving property…" disabled={uploading || isSubmitting || pinLookupBusy || nearbyLookupBusy || addressLookupBusy || locationNeedsConfirmation}>
+      <div className="property-editor-wide property-editor-actions"><SubmitButton className="btn" pendingLabel="Saving property…" disabled={uploading || isSubmitting || pinLookupBusy || nearbyLookupBusy || addressLookupBusy || locationNeedsConfirmation} onClick={() => { explicitSubmit.current = true; }}>
         {property ? "Save property" : "Create property"}
       </SubmitButton></div>
     </form>

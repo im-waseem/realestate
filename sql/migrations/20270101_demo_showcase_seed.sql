@@ -237,3 +237,4 @@ ON CONFLICT (id) DO UPDATE SET
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;
+http://localhost:3000/dashboard/admin/loan-settings

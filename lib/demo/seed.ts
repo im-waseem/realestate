@@ -51,5 +51,18 @@ export function createDemoSeed(now = Date.now()): DemoWorkspaceData {
       { id: "demo-enquiry-08", name: "Vikram Joshi", phone: "+91 90000 10008", email: "vikram@example.test", property: "Furnished 2 BHK Executive Home", requirements: "Corporate tenant, would like to discuss lease terms.", status: "Visit scheduled" },
       { id: "demo-enquiry-09", name: "Pooja Reddy", phone: "+91 90000 10009", email: "pooja@example.test", property: "Peaceful 2 BHK near the Park", requirements: "Looking for a quiet neighbourhood near family.", status: "Lost" },
     ],
+    orders: [
+      { id: "demo-order-01", property: "Sunlit 3 BHK Garden Apartment", customer: "Ananya Rao", dealType: "Buy", source: "Website", value: 18500000, commission: 2, status: "Open", date: new Date(now).toISOString().slice(0, 10) },
+      { id: "demo-order-02", property: "Courtyard Villa with Home Office", customer: "Rahul Menon", dealType: "Rent", source: "Referral", value: 95000, commission: 5, status: "Closed", date: new Date(now - 86400000 * 8).toISOString().slice(0, 10) },
+    ],
+    loans: [
+      { id: "demo-loan-01", customer: "Karan Shah", property: "Modern 2 BHK near the Metro", loanType: "Home loan", amount: 9500000, bank: "HDFC Bank", status: "Under review", notes: "Income documents received; waiting for property valuation." },
+      { id: "demo-loan-02", customer: "Meera Nair", property: "Premium 3 BHK Corner Residence", loanType: "Home loan", amount: 14000000, bank: "State Bank of India", status: "Sanctioned", notes: "Indicative sample record for demo only." },
+    ],
+    serviceProviders: [
+      { id: "demo-service-01", name: "Ravi Electricals", category: "Electrician", phone: "+91 90000 20001", email: "ravi@example.test", serviceArea: "Indiranagar, Domlur", address: "Indiranagar, Bengaluru", notes: "Residential repairs and safety checks.", isActive: true },
+      { id: "demo-service-02", name: "Greenline Plumbing", category: "Plumber", phone: "+91 90000 20002", email: "greenline@example.test", serviceArea: "Whitefield, Marathahalli", address: "Whitefield, Bengaluru", notes: "Leak repair and bathroom fittings.", isActive: true },
+      { id: "demo-service-03", name: "Fresh Coat Painters", category: "Painter", phone: "+91 90000 20003", email: "paint@example.test", serviceArea: "South Bengaluru", address: "JP Nagar, Bengaluru", notes: "Demo contact. Confirm availability before booking.", isActive: false },
+    ],
   };
 }
