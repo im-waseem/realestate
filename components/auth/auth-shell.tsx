@@ -494,7 +494,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
   const validResetLink = Boolean(credentials.code || (credentials.accessToken && credentials.refreshToken && (!credentials.type || credentials.type === "recovery")));
 
   return (
-    <main className={`auth-scene${view === "signin" ? " auth-scene--signin" : ""}`}>
+    <main className={`auth-scene${view === "signin" ? " auth-scene--signin" : view === "request" ? " auth-scene--request" : ""}`}>
       <div className="auth-background-glow auth-background-glow--one" aria-hidden="true" />
       <div className="auth-background-glow auth-background-glow--two" aria-hidden="true" />
       <div className="auth-background-glow auth-background-glow--three" aria-hidden="true" />
@@ -573,7 +573,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
                   <PasswordStrength password={registrationPassword} />
                   <FloatingInput id="auth-rera-agent" label="RERA agent number" name="rera_agent_number" maxLength={100} error={fieldErrors.rera_agent_number} />
                   <FloatingInput id="auth-rera-state" label="RERA state" name="rera_state" maxLength={100} error={fieldErrors.rera_state} />
-                  <label className="auth-floating-field" htmlFor="auth-certificate">
+                  <label className="auth-floating-field auth-field-full auth-file-field" htmlFor="auth-certificate">
                     <input id="auth-certificate" name="rera_certificate" type="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg" required />
                     <span>RERA certificate (PDF or JPG, up to 5 MB)</span>
                   </label>
