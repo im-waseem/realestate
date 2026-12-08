@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { logout, saveCommissionRule, saveLender, saveLoanType } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
+import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UiIcon, type UiIconName } from "@/components/ui-icon";
 import { requireUser } from "@/lib/auth";
@@ -46,7 +47,7 @@ function Sidebar({ children, userName, email }: { children: ReactNode; userName:
   ];
   return <WorkspaceShell theme="platform" defaultView="loans" allowedViews={[]}>
     <aside className="dashboard-sidebar">
-      <Link className="dashboard-sidebar-brand" href="/dashboard"><span className="dashboard-sidebar-brandmark">N</span><span className="dashboard-sidebar-brandtext">NAMMA BOOMI<small>WORKSPACE</small></span></Link>
+      <Link className="dashboard-sidebar-brand" href="/dashboard"><BrandMark size={40} /><span className="dashboard-sidebar-brandtext">NAMMA BOOMI<small>WORKSPACE</small></span></Link>
       <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{userName.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{userName}</strong><small>Super admin</small></span></div>
       <p className="dashboard-sidebar-label">WORKSPACE</p>
       <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav">{links.map(([href, icon, label]) => <Link key={href} href={href} aria-current={label === "Loan settings" ? "page" : undefined}><span aria-hidden="true"><UiIcon name={icon} size={16} /></span><span>{label}</span></Link>)}</nav>

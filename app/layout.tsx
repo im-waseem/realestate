@@ -40,7 +40,14 @@ export const metadata: Metadata = {
   description: "Namma Boomi is a modern real estate marketplace and agency workspace for discovering properties, managing enquiries, and owning your future.",
   robots: DEMO_MODE ? { index: false, follow: false } : undefined,
   applicationName: "Namma Boomi",
-  icons: { icon: "/brand-mark.svg" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/brand-logo.png", sizes: "512x512", type: "image/png" },
+      { url: "/brand-mark.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     title: "Namma Boomi | Find Your Place. Own Your Future.",
     description: "Discover exceptional properties, connect with verified agencies, and manage your real estate portfolio on Namma Boomi.",

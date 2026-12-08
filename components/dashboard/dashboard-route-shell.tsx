@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { logout } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
+import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { User } from "@/lib/db";
 
@@ -14,7 +15,7 @@ export function DashboardRouteShell({ user, children, title = "Dashboard" }: { u
     <WorkspaceShell theme={admin ? "platform" : "agency"} defaultView="overview" allowedViews={[]}>
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/dashboard">
-          <span className="dashboard-sidebar-brandmark">{user.name.trim().slice(0, 1).toUpperCase() || "N"}</span>
+          <BrandMark size={40} />
           <span className="dashboard-sidebar-brandtext">NAMMA BOOMI<small>WORKSPACE</small></span>
         </Link>
         <div className="dashboard-sidebar-account">

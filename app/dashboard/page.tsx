@@ -37,6 +37,7 @@ import { getGuideArticles } from "@/lib/real-estate-guide";
 import { DemoWorkspace } from "@/app/demo/workspace";
 import { ActionToast } from "@/components/dashboard/action-toast";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BrandMark } from "@/components/brand-mark";
 import { DEMO_MODE } from "@/lib/demo/config";
 
 type Agency = {
@@ -279,7 +280,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <WorkspaceShell theme="agency" defaultView="overview" allowedViews={[]}>
         <ActionToast event={query.toast} />
         <aside className="dashboard-sidebar">
-          <Link className="dashboard-sidebar-brand" href="/"><span className="dashboard-sidebar-brandmark">{agency?.name?.slice(0, 1).toUpperCase() || "N"}</span><span className="dashboard-sidebar-brandtext">{agency?.name || "NAMMA BOOMI"}<small>WORKSPACE</small></span></Link>
+          <Link className="dashboard-sidebar-brand" href="/"><BrandMark size={40} /><span className="dashboard-sidebar-brandtext">{agency?.name || "NAMMA BOOMI"}<small>WORKSPACE</small></span></Link>
           <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{user.name.slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{user.name}</strong><small>Agency workspace</small></span></div>
           <p className="dashboard-sidebar-label">WORKSPACE</p>
           <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav"><Link href="/dashboard" aria-current="page">Account status</Link></nav>
@@ -581,7 +582,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <ActionToast event={query.toast} />
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/">
-          <span className="dashboard-sidebar-brandmark">{isSuperAdmin ? "N" : agencyName?.trim().slice(0, 1).toUpperCase() || "N"}</span>
+          <BrandMark size={40} />
           <span className="dashboard-sidebar-brandtext">{isSuperAdmin ? "NAMMA BOOMI" : agencyName || "AGENCY"}<small>WORKSPACE</small></span>
         </Link>
 

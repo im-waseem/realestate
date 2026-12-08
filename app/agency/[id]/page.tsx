@@ -7,6 +7,7 @@ import { AgencyQrUpdateForm } from "@/components/agency-qr-update-form";
 import { AgencyCatalogResults } from "@/components/agency-catalog-results";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BrandMark } from "@/components/brand-mark";
 import { UiIcon } from "@/components/ui-icon";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -98,7 +99,7 @@ export default async function AgencyQrPage({ params, searchParams }: {
 
   return (
     <main className="agency-qr-page">
-      <header className="agency-qr-header"><Link href="/" className="agency-qr-brand">NAMMA BOOMI</Link><div style={{ display: "flex", alignItems: "center", gap: 12 }}><span>Agency portfolio</span><ThemeToggle compact /></div></header>
+      <header className="agency-qr-header"><Link href="/" className="agency-qr-brand"><BrandMark size={30} /><span>NAMMA BOOMI</span></Link><div style={{ display: "flex", alignItems: "center", gap: 12 }}><span>Agency portfolio</span><ThemeToggle compact /></div></header>
       {agency ? (
         <div className="agency-qr-content" style={agencyThemeStyle}>
           <section className="agency-qr-intro">

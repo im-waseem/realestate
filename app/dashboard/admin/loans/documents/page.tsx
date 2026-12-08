@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { logout } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
+import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UiIcon } from "@/components/ui-icon";
 import { requireUser } from "@/lib/auth";
@@ -41,7 +42,7 @@ export default async function AdminLoanDocumentsPage() {
     <WorkspaceShell theme="platform" defaultView="loans" allowedViews={[]}>
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/dashboard">
-          <span className="dashboard-sidebar-brandmark">N</span>
+          <BrandMark size={40} />
           <span className="dashboard-sidebar-brandtext">
             NAMMA BOOMI<small>WORKSPACE</small>
           </span>

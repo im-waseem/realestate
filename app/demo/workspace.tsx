@@ -9,6 +9,7 @@ import { downloadExcelWorkbook } from "@/lib/browser-excel";
 import { logout } from "@/app/actions";
 import { GuideWorkspace } from "@/components/guide/guide-workspace";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BrandMark } from "@/components/brand-mark";
 import { UiIcon, type UiIconName } from "@/components/ui-icon";
 import type { GuideArticle } from "@/lib/real-estate-guide";
 import styles from "./workspace.module.css";
@@ -196,7 +197,7 @@ export function DemoWorkspace({ guideArticles = [] }: { guideArticles?: GuideArt
   const activeCount = data.properties.filter((property) => property.status === "Active").length;
   const openEnquiries = data.enquiries.filter((enquiry) => !["Closed", "Lost"].includes(enquiry.status)).length;
   return <main className={styles.page}>
-    <header className={styles.header}><Link className={styles.brand} href="/">n.<span>NAMMA BOOMI</span></Link><div className={styles.headerRight}><ThemeToggle compact /><span className={styles.localBadge}><i />Demo</span><form action={logout} onSubmit={clearDemoSession}><button className={styles.contact} type="submit">Sign out</button></form></div></header>
+    <header className={styles.header}><Link className={styles.brand} href="/"><BrandMark size={30} /><span>NAMMA BOOMI</span></Link><div className={styles.headerRight}><ThemeToggle compact /><span className={styles.localBadge}><i />Demo</span><form action={logout} onSubmit={clearDemoSession}><button className={styles.contact} type="submit">Sign out</button></form></div></header>
     <div className={styles.notice}><strong>Demo mode - changes are saved only in your browser.</strong><button className={styles.resetButton} onClick={resetDemo}>Reset demo data</button></div>
     <div className={styles.shell}>
       <aside className={styles.sidebar}><div className={styles.agency}><div className={styles.avatar}>{data.agency.name.trim().slice(0, 1).toUpperCase() || "N"}</div><div><strong>{data.agency.name}</strong><small>DEMO WORKSPACE</small></div></div><nav className={styles.nav} aria-label="Demo workspace">{tabs.map(([key, icon, label]) => <button key={key} className={tab === key ? styles.active : ""} onClick={() => { setTab(key); setEditing(null); }}><span aria-hidden="true"><UiIcon name={icon} size={16} /></span>{label}</button>)}</nav><div className={styles.sideBottom}><p>Local demo data<br /><b>Stored on this device</b></p></div></aside>
