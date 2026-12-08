@@ -6,6 +6,7 @@ import { submitAgencyQrEnquiry } from "@/app/actions";
 import { AgencyCatalogHeader } from "@/components/agency-catalog-header";
 import { AgencyCatalogResults } from "@/components/agency-catalog-results";
 import { AgencyQrUpdateForm } from "@/components/agency-qr-update-form";
+import { AgencySearchDock } from "@/components/agency-search-dock";
 import { SiteFooter } from "@/components/site-footer";
 import { UiIcon } from "@/components/ui-icon";
 import { agencySlug } from "@/lib/agency-slug";
@@ -313,53 +314,17 @@ export default async function AgencyQrPage({ params, searchParams }: {
             </div>
 
             {/* INTEGRATED SEARCH DOCK */}
-            <div className="nb-search-dock" id="property-search">
-              <form className="nb-search-form" action={`/${encodeURIComponent(publicSlug)}#agency-listings-title`} role="search" aria-label="Search agency properties">
-                <div className="nb-intent-pills" role="radiogroup" aria-label="Property intent">
-                  {[
-                    { value: "", label: "All" },
-                    { value: "sale", label: "Buy" },
-                    { value: "rent", label: "Rent" },
-                  ].map((opt) => (
-                    <label key={opt.label}>
-                      <input
-                        type="radio"
-                        name="intent"
-                        value={opt.value}
-                        defaultChecked={heroSearchIntent === opt.value}
-                      />
-                      <span>{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
-
-                <label className="nb-search-field">
-                  <span>Location or Keyword</span>
-                  <input
-                    type="search"
-                    name="q"
-                    defaultValue={searchText}
-                    placeholder="Search properties by title or location..."
-                    maxLength={100}
-                  />
-                </label>
-
-                <label className="nb-search-field">
-                  <span>Property Type</span>
-                  <select name="type" defaultValue={propertyType}>
-                    <option value="">All types</option>
-                    {publicPropertyTypes.map((type) => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <button type="submit" className="btn">
-                  <CategorySvg name="search" />
-                  <span>Search</span>
-                </button>
-              </form>
-            </div>
+            <AgencySearchDock
+              key={`${heroSearchIntent}|${searchText}|${propertyType}|${query.min || ""}|${query.max || ""}|${query.beds || ""}`}
+              publicSlug={publicSlug}
+              initialIntent={heroSearchIntent}
+              initialQuery={searchText}
+              initialType={propertyType}
+              propertyTypes={publicPropertyTypes}
+              minPrice={query.min || ""}
+              maxPrice={query.max || ""}
+              beds={query.beds || ""}
+            />
 
             <div className="nb-trust-strip">
               <span><CategorySvg name="check" /> Direct {agency.name} listings</span>
@@ -503,7 +468,11 @@ export default async function AgencyQrPage({ params, searchParams }: {
               </Link>
             </nav>
 
-            <form className="agency-catalog-filters" action={`/${encodeURIComponent(publicSlug)}#agency-listings-title`}>
+            <form
+              key={`${searchText}-${intent}-${propertyType}-${query.min || ""}-${query.max || ""}-${minimumBeds}`}
+              className="agency-catalog-filters"
+              action={`/${encodeURIComponent(publicSlug)}`}
+            >
               <label className="agency-catalog-search">
                 <span aria-hidden="true"><UiIcon name="search" size={16} /></span>
                 <input
