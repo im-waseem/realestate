@@ -1030,10 +1030,11 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
   display: block;
   font-family: var(--sans);
   font-weight: 800;
-  font-size: clamp(44px, 10.5vw, 148px);
-  line-height: 0.9;
+  font-size: clamp(32px, 8.2vw, 128px);
+  line-height: 0.92;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
   color: rgba(245, 243, 238, 0.24);
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.25) 100%);
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 25%, rgba(0, 0, 0, 0.25) 100%);

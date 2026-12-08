@@ -48,6 +48,21 @@ export function AgencyCatalogHeader({
   }, [menuOpen]);
 
   const basePath = hasAgency ? `/${encodeURIComponent(agencySlug)}` : "/";
+  const primaryLinks = hasAgency
+    ? [
+        { href: "#about-agency", label: "About", tag: "Agency" },
+        { href: "#categories", label: "Categories", tag: "Types" },
+        { href: "#agency-listings-title", label: "Properties", tag: "Catalog" },
+        { href: "#agency-office", label: "Office", tag: "Location" },
+        { href: "#enquiry", label: "Contact", tag: "Enquiry" },
+        { href: "/", label: "Marketplace", tag: "Home" },
+      ]
+    : [
+        { href: "/properties", label: "Properties", tag: "Catalog" },
+        { href: "/about", label: "About", tag: "Brand" },
+        { href: "/guide", label: "Property Guide", tag: "Karnataka" },
+        { href: "/contact", label: "Contact", tag: "Support" },
+      ];
 
   return (
     <header ref={headerRef} className="nb-header">
@@ -73,25 +88,14 @@ export function AgencyCatalogHeader({
         </Link>
 
         <nav className="nb-nav" aria-label="Agency navigation">
-          {hasAgency ? (
-            <>
-              <a href="#about-agency">About</a>
-              <a href="#categories">Categories</a>
-              <a href="#agency-listings-title">Properties</a>
-              <a href="#agency-office">Office</a>
-              <a href="#enquiry">Contact</a>
-              <Link href="/">Marketplace</Link>
-              <PagesDropdown />
-            </>
-          ) : (
-            <>
-              <Link href="/properties">Properties</Link>
-              <Link href="/about">About</Link>
-              <Link href="/guide">Property Guide</Link>
-              <Link href="/contact">Contact</Link>
-              <PagesDropdown />
-            </>
+          {primaryLinks.map((item) =>
+            item.href.startsWith("#") ? (
+              <a key={item.href} href={item.href}>{item.label}</a>
+            ) : (
+              <Link key={item.href} href={item.href}>{item.label}</Link>
+            ),
           )}
+          <PagesDropdown />
         </nav>
 
         <div className="nb-header-actions">
@@ -142,24 +146,28 @@ export function AgencyCatalogHeader({
       </div>
 
       <nav id="nb-agency-mobile-nav" className={`nb-mobile-drawer ${menuOpen ? "is-open" : ""}`} aria-label="Mobile navigation">
-        {hasAgency ? (
-          <>
-            <a href="#agency-listings-title" onClick={() => setMenuOpen(false)}>Browse Properties</a>
-            <a href="#about-agency" onClick={() => setMenuOpen(false)}>About {agencyName}</a>
-            <a href="#agency-office" onClick={() => setMenuOpen(false)}>Office &amp; Location</a>
-            <a href="#enquiry" onClick={() => setMenuOpen(false)}>Send Enquiry</a>
-            <Link href="/" onClick={() => setMenuOpen(false)}>Namma Boomi Home</Link>
-          </>
-        ) : (
-          <>
-            <Link href="/properties" onClick={() => setMenuOpen(false)}>Browse Properties</Link>
-            <Link href="/login" onClick={() => setMenuOpen(false)}>Agency Sign In</Link>
-            <Link href="/register" onClick={() => setMenuOpen(false)}>List Your Property</Link>
-          </>
-        )}
+        <div className="nb-mobile-drawer-section">
+          <p className="nb-mobile-section-label">Explore</p>
+          <div className="nb-mobile-links-grid">
+            {primaryLinks.map((item) =>
+              item.href.startsWith("#") ? (
+                <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+                  <span>{item.label}</span>
+                  <small>{item.tag}</small>
+                </a>
+              ) : (
+                <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+                  <span>{item.label}</span>
+                  <small>{item.tag}</small>
+                </Link>
+              ),
+            )}
+          </div>
+        </div>
+
         <details className="nb-mobile-pages-details" open>
           <summary>
-            <span>All Pages &amp; Trust Center</span>
+            <span>Discover &amp; Trust Center</span>
             <span aria-hidden="true">▾</span>
           </summary>
           <div className="nb-mobile-links-grid">
@@ -171,6 +179,21 @@ export function AgencyCatalogHeader({
             ))}
           </div>
         </details>
+
+        <div className="nb-mobile-actions-row">
+          {hasAgency ? (
+            <>
+              <a href="#property-search" className="nb-mobile-secondary-btn" onClick={() => setMenuOpen(false)}>Search</a>
+              <a href="#enquiry" className="btn small" onClick={() => setMenuOpen(false)}>Enquire Now →</a>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="nb-mobile-secondary-btn" onClick={() => setMenuOpen(false)}>Sign in</Link>
+              <Link href="/properties" className="btn small" onClick={() => setMenuOpen(false)}>Browse Properties →</Link>
+            </>
+          )}
+        </div>
+
         <div className="nb-mobile-drawer-footer">
           <span className="muted" style={{ fontSize: 12 }}>Appearance</span>
           <ThemeToggle />

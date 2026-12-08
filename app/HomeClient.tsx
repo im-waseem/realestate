@@ -409,50 +409,66 @@ export default function HomeClient({
         </div>
 
         <nav id="nb-mobile-nav" className={`nb-mobile-drawer ${menuOpen ? "is-open" : ""}`} aria-label="Mobile navigation">
-          {agencyName ? (
-            <>
-              <Link href="/dashboard" onClick={() => setMenuOpen(false)}>Workspace Overview</Link>
-              <Link href={DEMO_MODE ? "/dashboard#properties" : "/dashboard/properties"} onClick={() => setMenuOpen(false)}>My Properties</Link>
-              <Link href={DEMO_MODE ? "/dashboard#properties" : "/dashboard/properties/new"} onClick={() => setMenuOpen(false)}>Add Property</Link>
-              <Link href="/properties" onClick={() => setMenuOpen(false)}>Agency Catalog</Link>
-              {(DEMO_MODE || realEstateGuideEnabled) && <Link href={DEMO_MODE ? "/guide" : "/dashboard#guide"} onClick={() => setMenuOpen(false)}>Property Guide</Link>}
-              <details className="nb-mobile-pages-details" open>
-                <summary>
-                  <span>All Pages &amp; Trust Center</span>
-                  <span aria-hidden="true">▾</span>
-                </summary>
-                <div className="nb-mobile-links-grid">
-                  {PLATFORM_PAGE_LINKS.map((item) => (
-                    <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
-                      <span>{item.label}</span>
-                      <small>{item.tag}</small>
-                    </Link>
-                  ))}
-                </div>
-              </details>
-            </>
-          ) : (
-            <>
-              <Link href="/properties" onClick={() => setMenuOpen(false)}>Browse Properties</Link>
-              <Link href="/login" onClick={() => setMenuOpen(false)}>Agency Sign In</Link>
-              <Link href="/register" onClick={() => setMenuOpen(false)}>List Your Property</Link>
-              {DEMO_MODE && <Link href="/demo" onClick={() => setMenuOpen(false)}>Interactive Demo</Link>}
-              <details className="nb-mobile-pages-details" open>
-                <summary>
-                  <span>All Pages &amp; Trust Center</span>
-                  <span aria-hidden="true">▾</span>
-                </summary>
-                <div className="nb-mobile-links-grid">
-                  {PLATFORM_PAGE_LINKS.map((item) => (
-                    <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
-                      <span>{item.label}</span>
-                      <small>{item.tag}</small>
-                    </Link>
-                  ))}
-                </div>
-              </details>
-            </>
-          )}
+          <div className="nb-mobile-drawer-section">
+            <p className="nb-mobile-section-label">Explore</p>
+            <div className="nb-mobile-links-grid">
+              {agencyName ? (
+                <>
+                  <Link href="/dashboard" onClick={() => setMenuOpen(false)}><span>Workspace</span><small>App</small></Link>
+                  <Link href={DEMO_MODE ? "/dashboard#properties" : "/dashboard/properties"} onClick={() => setMenuOpen(false)}><span>My properties</span><small>Listings</small></Link>
+                  <a href="#discover" onClick={() => setMenuOpen(false)}><span>Portfolio</span><small>View</small></a>
+                  <Link href="/properties" onClick={() => setMenuOpen(false)}><span>Catalog</span><small>Public</small></Link>
+                  {(DEMO_MODE || realEstateGuideEnabled) && (
+                    <Link href={DEMO_MODE ? "/guide" : "/dashboard#guide"} onClick={() => setMenuOpen(false)}><span>Guide</span><small>Karnataka</small></Link>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Link href="/properties" onClick={() => setMenuOpen(false)}><span>Properties</span><small>Catalog</small></Link>
+                  <Link href="/about" onClick={() => setMenuOpen(false)}><span>About</span><small>Brand</small></Link>
+                  <Link href="/guide" onClick={() => setMenuOpen(false)}><span>Property Guide</span><small>Karnataka</small></Link>
+                  <Link href="/contact" onClick={() => setMenuOpen(false)}><span>Contact</span><small>Support</small></Link>
+                  {DEMO_MODE && <Link href="/demo" onClick={() => setMenuOpen(false)}><span>Demo</span><small>Try</small></Link>}
+                </>
+              )}
+            </div>
+          </div>
+
+          <details className="nb-mobile-pages-details" open>
+            <summary>
+              <span>Discover &amp; Trust Center</span>
+              <span aria-hidden="true">▾</span>
+            </summary>
+            <div className="nb-mobile-links-grid">
+              {PLATFORM_PAGE_LINKS.map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+                  <span>{item.label}</span>
+                  <small>{item.tag}</small>
+                </Link>
+              ))}
+            </div>
+          </details>
+
+          <div className="nb-mobile-actions-row">
+            {agencyName ? (
+              <>
+                {!DEMO_MODE && (
+                  <form action={logout} onSubmit={() => { if (DEMO_MODE) clearDemoSession(); setMenuOpen(false); }}>
+                    <button className="nb-mobile-secondary-btn" type="submit">Sign out</button>
+                  </form>
+                )}
+                {DEMO_MODE && (
+                  <Link href="/login" className="nb-mobile-secondary-btn" onClick={() => setMenuOpen(false)}>Demo login</Link>
+                )}
+                <Link href={DEMO_MODE ? "/dashboard#properties" : "/dashboard/properties/new"} className="btn small" onClick={() => setMenuOpen(false)}>Add Property →</Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="nb-mobile-secondary-btn" onClick={() => setMenuOpen(false)}>Sign in</Link>
+                <Link href="/register" className="btn small" onClick={() => setMenuOpen(false)}>List Your Property →</Link>
+              </>
+            )}
+          </div>
           <div className="nb-mobile-drawer-footer">
             <span className="muted" style={{ fontSize: 12 }}>Appearance</span>
             <ThemeToggle />
