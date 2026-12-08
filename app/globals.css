@@ -1854,11 +1854,15 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
   font-weight: 600;
   color: var(--nb-band-muted);
 }
-.nb-cta-form input, .nb-cta-form textarea {
+.nb-cta-form input, .nb-cta-form textarea, .nb-cta-form select {
   border: 1px solid var(--nb-band-border);
   background: rgba(16, 17, 16, 0.45);
   color: #F2F0E9;
   font-size: 13px;
+}
+.nb-cta-form select option {
+  background: #1C1D1B;
+  color: #F2F0E9;
 }
 .nb-cta-form-full { grid-column: 1 / -1; }
 .nb-cta-form button { grid-column: 1 / -1; justify-self: start; }
