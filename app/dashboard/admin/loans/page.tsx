@@ -115,21 +115,26 @@ export default async function AdminLoansPage({ searchParams }: { searchParams: P
           </Link>)}</div> : <p className="muted">{selectedAgency ? `No loan details have been submitted by ${selectedAgency.name} yet.` : "No agency loan details yet."}</p>}
         </section>
 
-        {selectedAgency && <section className="panel dashboard-section table-wrap agency-loan-applications">
-          <h2>Applications <small>{total} total</small></h2>
-          <table><thead><tr><th>Agency</th><th>Type</th><th>Lender</th><th>Applicant</th><th>Amount</th><th>Status</th><th>Forwarded</th><th>Actions</th></tr></thead>
-            <tbody>{leads.map((lead) => <tr key={lead.id} className={lead.status === "submitted_to_admin" ? "new-loan-lead" : ""}>
-              <td>{lead.agency_name}</td><td>{lead.loan_type_name}</td><td>{lead.lender_name || "—"}</td>
-              <td><Link href={`/dashboard/admin/loans/${lead.id}`}>{[lead.first_name, lead.middle_name].filter(Boolean).join(" ") || lead.customer_name}</Link><br />{lead.phone} · {lead.email || "No email"}{lead.pincode ? ` · ${lead.pincode}` : ""}</td>
-              <td>₹{Number(lead.loan_amount).toLocaleString("en-IN")}</td><td><span className={`badge status-${lead.status}`}>{loanStatusLabel(lead.status)}</span><LoanLeadActionForm type="admin" className="mt-2 form-grid sm-cols-3"><input type="hidden" name="id" value={lead.id} /><select name="status" defaultValue={lead.status} className="input small"><option value={lead.status}>{loanStatusLabel(lead.status)}</option>{["submitted_to_admin","info_requested","under_review","sanctioned","disbursed","rejected","cancelled"].filter((s)=>s!==lead.status).map((s)=><option key={s} value={s}>{loanStatusLabel(s)}</option>)}</select><textarea name="admin_remarks" placeholder="Remarks" className="input small" /><button className="btn small">Update</button></LoanLeadActionForm></td><td>{lead.forwarded_at ? new Date(lead.forwarded_at).toLocaleDateString("en-IN") : "—"}</td><td><Link href={`/dashboard/admin/loans/${lead.id}`}>Details</Link><DeleteLoanLeadButton id={lead.id} /></td>
-            </tr>)}</tbody>
-          </table>
-          {!leads.length && <p>No loan applications match these filters.</p>}
-          <nav className="form-grid" aria-label="Application pages">
+        {selectedAgency && <section className="panel dashboard-section agency-loan-results">
+          <div className="agency-loan-results-heading">
+            <h2>Applications</h2>
+            <span>{total} {total === 1 ? "request" : "requests"}</span>
+          </div>
+          <div className="table-wrap agency-loan-applications">
+            <table><thead><tr><th>Agency</th><th>Type</th><th>Lender</th><th>Applicant</th><th>Amount</th><th>Status</th><th>Forwarded</th><th>Actions</th></tr></thead>
+              <tbody>{leads.map((lead) => <tr key={lead.id} className={lead.status === "submitted_to_admin" ? "new-loan-lead" : ""}>
+                <td>{lead.agency_name}</td><td>{lead.loan_type_name}</td><td>{lead.lender_name || "—"}</td>
+                <td><Link href={`/dashboard/admin/loans/${lead.id}`} className="workbook-template-link">{[lead.first_name, lead.middle_name].filter(Boolean).join(" ") || lead.customer_name}</Link><small>{lead.phone} · {lead.email || "No email"}{lead.pincode ? ` · ${lead.pincode}` : ""}</small></td>
+                <td>₹{Number(lead.loan_amount).toLocaleString("en-IN")}</td><td><span className={`badge status-${lead.status}`}>{loanStatusLabel(lead.status)}</span><LoanLeadActionForm type="admin" className="admin-loan-inline-form"><input type="hidden" name="id" value={lead.id} /><select name="status" defaultValue={lead.status}><option value={lead.status}>{loanStatusLabel(lead.status)}</option>{["submitted_to_admin","info_requested","under_review","sanctioned","disbursed","rejected","cancelled"].filter((s)=>s!==lead.status).map((s)=><option key={s} value={s}>{loanStatusLabel(s)}</option>)}</select><textarea name="admin_remarks" placeholder="Remarks" /><button className="btn small">Update</button></LoanLeadActionForm></td><td>{lead.forwarded_at ? new Date(lead.forwarded_at).toLocaleDateString("en-IN") : "—"}</td><td><div className="row-actions"><Link href={`/dashboard/admin/loans/${lead.id}`}>Details</Link><DeleteLoanLeadButton id={lead.id} /></div></td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+          {!leads.length && <p className="agency-loan-empty">No loan applications match these filters.</p>}
+          {total > 0 && <nav className="agency-loan-pagination" aria-label="Application pages">
             <Link aria-disabled={page <= 1} tabIndex={page <= 1 ? -1 : undefined} href={`?${new URLSearchParams({ ...q, page: String(Math.max(page - 1, 1)) } as Record<string, string>)}`}>Previous</Link>
             <span>Page {page} of {totalPages}</span>
             <Link aria-disabled={page >= totalPages} tabIndex={page >= totalPages ? -1 : undefined} href={`?${new URLSearchParams({ ...q, page: String(Math.min(page + 1, totalPages)) } as Record<string, string>)}`}>Next</Link>
-          </nav>
+          </nav>}
         </section>}
 
         {selectedAgency && <details id="agency-loan-controls" className="panel dashboard-section">
@@ -151,7 +156,7 @@ export default async function AdminLoansPage({ searchParams }: { searchParams: P
               })}</div>
               <h4>Optional applicant details</h4>
               <form action={updateAgencyLoanFields} className="form-grid"><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="return_to" value={`/dashboard/admin/loans?agency=${encodeURIComponent(agency.id)}#agency-loan-details`} />
-                {[["first_name", "First name"], ["middle_name", "Middle name"], ["mother_name", "Mother's name"], ["father_name", "Father's name"], ["date_of_birth", "Date of birth"], ["pincode", "PIN code lookup"], ["applicant_address", "Address"]].map(([key, label]) => <label key={key}><input type="checkbox" name={key} defaultChecked={enabled.has(key)} />{label}</label>)}
+                {[["first_name", "First name"], ["middle_name", "Middle name"], ["mother_name", "Mother's name"], ["father_name", "Father's name"], ["date_of_birth", "Date of birth"], ["pincode", "PIN code lookup"], ["applicant_address", "Address"]].map(([key, label]) => <label className="checkbox-inline" key={key}><input type="checkbox" name={key} defaultChecked={enabled.has(key)} />{label}</label>)}
                 <button className="btn small">Save data settings</button>
               </form>
             </article>;

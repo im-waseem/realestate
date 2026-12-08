@@ -45,8 +45,8 @@ export default async function NewLoanPage({ searchParams }: { searchParams: Prom
       <label>Linked property<select name="property_id" defaultValue={propertyId}><option value="">None</option>{properties.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
       <label>Linked enquiry<select name="source_lead_id" defaultValue={enquiry?.id||""}><option value="">None</option>{enquiries.map(x=><option key={x.id} value={x.id}>{x.name} · {x.phone}</option>)}</select></label>
       <label>Preferred lender<select name="preferred_lender_id"><option value="">No preference</option>{lenders.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-      <label>Notes<textarea name="notes" maxLength={4000}/></label><p className="muted">No identity or other documents are requested. Only the fields enabled for your agency are collected and shared with the platform admin after you submit.</p><label><input type="checkbox" name="consent" value="true"/> Customer consent received</label>
-      <button className="btn">Send to admin</button><Link href="/dashboard/loans">Cancel</Link>
+      <label>Notes<textarea name="notes" maxLength={4000}/></label><p className="muted">No identity or other documents are requested. Only the fields enabled for your agency are collected and shared with the platform admin after you submit.</p><label className="checkbox-inline" style={{ gridColumn: "1 / -1" }}><input type="checkbox" name="consent" value="true"/> Customer consent received</label>
+      <div className="property-page-actions" style={{ gridColumn: "1 / -1" }}><button className="btn">Send to admin</button><Link className="btn workspace-secondary" href="/dashboard/loans">Cancel</Link></div>
     </LoanLeadActionForm>
     </main></DashboardRouteShell>;
 }

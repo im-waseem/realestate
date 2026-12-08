@@ -28,7 +28,16 @@ export type UiIconName =
   | "market"
   | "plus"
   | "menu"
-  | "close";
+  | "close"
+  | "bell"
+  | "calendar"
+  | "collapse"
+  | "expand"
+  | "help"
+  | "reports"
+  | "customers"
+  | "activity"
+  | "arrowRight";
 
 export function UiIcon({
   name,
@@ -194,6 +203,45 @@ export function UiIcon({
     plus: <path d="M12 5v14M5 12h14" />,
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
     close: <path d="m6 6 12 12M6 18 18 6" />,
+    bell: (
+      <>
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </>
+    ),
+    calendar: (
+      <>
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
+      </>
+    ),
+    collapse: <path d="m15 18-6-6 6-6" />,
+    expand: <path d="m9 18 6-6-6-6" />,
+    help: (
+      <>
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+        <circle cx="12" cy="17" r="0.5" fill="currentColor" />
+      </>
+    ),
+    reports: (
+      <>
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+        <path d="M14 2v6h6M8 17v-3M12 17v-5M16 17v-2" />
+      </>
+    ),
+    customers: (
+      <>
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
+      </>
+    ),
+    activity: (
+      <path d="M3 12h4l3-7 4 14 3-7h4" />
+    ),
+    arrowRight: (
+      <path d="M5 12h14m-5-5 5 5-5 5" />
+    ),
   };
 
   return (

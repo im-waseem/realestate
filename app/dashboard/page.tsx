@@ -9,7 +9,16 @@ import { OverviewInsights } from "@/components/dashboard/overview-insights";
 import { WorkspaceExcelExport } from "@/components/dashboard/workspace-excel-export";
 import { AdminLoanSettingsPanel } from "@/components/dashboard/admin-loan-settings-panel";
 import { AgencyPropertyList } from "@/components/dashboard/agency-property-list";
-import { WorkspaceShell, WorkspaceSection, WorkspaceNavLink } from "@/components/dashboard/workspace-shell";
+import { WorkspaceShell, WorkspaceSection, WorkspaceNavLink, SidebarCollapseButton } from "@/components/dashboard/workspace-shell";
+import { AgencyOverviewRedesign } from "@/components/dashboard/agency-overview-redesign";
+import {
+  computeAgencyOverviewMetricsFallback,
+  parseOverviewRange,
+  type AgencyOverviewMetrics,
+  type RecentOverviewActivity,
+  type RecentOverviewEnquiry,
+} from "@/lib/data/agency-overview";
+import { UiIcon } from "@/components/ui-icon";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -255,6 +264,10 @@ function SidebarIcon({ name }: { name: string }) {
     settings: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.9z" transform="translate(-1 -1)" /></>,
     logout: <><path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10" /></>,
     activity: <><path d="M3 12h4l3-8 4 16 3-8h4" /></>,
+    customers: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>,
+    reports: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M8 17v-3M12 17v-5M16 17v-2" /></>,
+    help: <><circle cx="12" cy="12" r="9.5" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" /><circle cx="12" cy="17" r="0.5" fill="currentColor" /></>,
+    orders: <><path d="M16 3l4 4-4 4" /><path d="M20 7H4" /><path d="M8 21l-4-4 4-4" /><path d="M4 17h16" /></>,
   };
 
   return (
@@ -264,7 +277,7 @@ function SidebarIcon({ name }: { name: string }) {
   );
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ toast?: string; message?: string; leadsPage?: string; enquiryStatus?: string; enquirySearch?: string; assignedTo?: string; propertyId?: string; openAgency?: string; openLoanAgency?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ toast?: string; message?: string; leadsPage?: string; enquiryStatus?: string; enquirySearch?: string; assignedTo?: string; propertyId?: string; openAgency?: string; openLoanAgency?: string; range?: string }> }) {
   const query = await searchParams;
   if (DEMO_MODE) return <><ActionToast event={query.toast} /><DemoWorkspace guideArticles={getGuideArticles()} /></>;
   const user = await currentUser();
@@ -311,12 +324,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const enquirySearch = (query.enquirySearch || "").trim().slice(0, 100).replace(/[,%_*()]/g, " ").trim();
   const assignedTo = /^[0-9a-f-]{36}$/i.test(query.assignedTo || "") ? query.assignedTo! : "";
   const propertyId = /^[a-zA-Z0-9-]{1,100}$/.test(query.propertyId || "") ? query.propertyId! : "";
+  const overviewRange = parseOverviewRange(query.range);
   const trendStart = new Date();
   trendStart.setDate(1);
   trendStart.setMonth(trendStart.getMonth() - 5);
   const trendStartDate = trendStart.toISOString().slice(0, 10);
   const sevenDaysAgo = sevenDaysAgoIso();
-  const [propertyResult, leadResult, allLeadCountResult, summaryResult, staffResult, recentEnquiryResult, chartLeadResult, propertyDealsResult] = await Promise.all([
+  const [propertyResult, leadResult, allLeadCountResult, summaryResult, staffResult, recentEnquiryResult, chartLeadResult, propertyDealsResult, overviewRpcResult, overviewRecentLeadsResult, agencyActivityResult] = await Promise.all([
     (() => {
       const propertiesQuery = supabase.from("properties").select("*").order("created_at", { ascending: false });
       return isSuperAdmin ? propertiesQuery : propertiesQuery.eq("agency_id", user.agency_id || "");
@@ -347,7 +361,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       return isSuperAdmin ? recentQuery : recentQuery.eq("agency_id", user.agency_id || "");
     })(),
     (() => {
-      let trendQuery = supabase.from("leads").select("created_at,status").gte("created_at", trendStartDate).order("created_at", { ascending: true });
+      let trendQuery = supabase.from("leads").select("created_at,status").order("created_at", { ascending: true });
+      if (isSuperAdmin) trendQuery = trendQuery.gte("created_at", trendStartDate);
       if (!isSuperAdmin) trendQuery = trendQuery.eq("agency_id", user.agency_id || "");
       return trendQuery.range(0, 4999);
     })(),
@@ -356,6 +371,25 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       if (!isSuperAdmin) dealsQuery = dealsQuery.eq("agency_id", user.agency_id || "");
       return dealsQuery;
     })(),
+    !isSuperAdmin
+      ? supabase.rpc("realty_agency_overview_metrics", { target_days: overviewRange.days })
+      : Promise.resolve({ data: null, error: null }),
+    !isSuperAdmin
+      ? supabase
+          .from("leads")
+          .select("id,name,phone,email,source,status,requirements,property_id,assigned_to,created_at")
+          .eq("agency_id", user.agency_id || "")
+          .order("created_at", { ascending: false })
+          .limit(6)
+      : Promise.resolve({ data: [], error: null }),
+    !isSuperAdmin
+      ? supabase
+          .from("activity")
+          .select("id,actor,action,created_at")
+          .eq("agency_id", user.agency_id || "")
+          .order("created_at", { ascending: false })
+          .limit(6)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   const serviceProviderResult = toolsEnabled
     ? await (() => {
@@ -556,26 +590,74 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const overviewAgencies = isSuperAdmin
     ? [...agencies].sort((a, b) => (b.property_count + b.lead_count) - (a.property_count + a.lead_count)).slice(0, 8).map((agency) => ({ name: agency.name, listings: agency.property_count, enquiries: agency.lead_count }))
     : [];
-  const navigation = [
-    { label: "Overview", href: "#overview", icon: "overview" },
-    ...(isSuperAdmin ? [{ label: "Agencies", href: "#agencies", icon: "agencies" }] : []),
-    ...(isSuperAdmin ? [{ label: "Agency approvals", href: "/dashboard/admin/agencies", icon: "activity" }] : []),
-    ...(guideEnabled ? [{ label: "Real estate guide", href: "#guide", icon: "activity" }] : []),
-    { label: "Properties", href: "#inventory", icon: "properties", count: isSuperAdmin ? pendingProperties : undefined },
-    { label: "Orders & commission", href: "#orders", icon: "activity" },
-    ...(!isSuperAdmin ? [{ label: "Enquiries", href: "#leads", icon: "leads", count: activeLeads }] : []),
-    ...(homeLoansEnabled ? [{ label: isSuperAdmin ? "Agency Loan Details" : "Home loans", href: "#home-loans", icon: "loans" }] : []),
-    ...(!isSuperAdmin && loansEnabled ? [{ label: "Loans", href: "/dashboard/loans", icon: "loans" }] : []),
-    ...(isSuperAdmin ? [{ label: "Loans", href: "#loans", icon: "loans" }] : []),
-    ...(isSuperAdmin ? [{ label: "Loan settings", href: "#loan-settings", icon: "settings" }] : []),
-    ...(isSuperAdmin ? [{ label: "Analytics", href: "#analytics", icon: "activity" }] : []),
-    { label: "Team", href: "#team", icon: "team" },
-    ...(toolsEnabled ? [
-      { label: "Tools", href: "#tools", icon: "tools" },
-      { label: "Service providers", href: "#services", icon: "services" },
-    ] : []),
-    ...(!isSuperAdmin ? [{ label: "Settings", href: "#agency-details", icon: "settings" }] : []),
-  ];
+  const navigation = isSuperAdmin
+    ? [
+        { label: "Overview", href: "#overview", icon: "overview" },
+        { label: "Agencies", href: "#agencies", icon: "agencies" },
+        { label: "Agency approvals", href: "/dashboard/admin/agencies", icon: "activity" },
+        ...(guideEnabled ? [{ label: "Real estate guide", href: "#guide", icon: "activity" }] : []),
+        { label: "Properties", href: "#inventory", icon: "properties", count: pendingProperties },
+        { label: "Orders & commission", href: "#orders", icon: "orders" },
+        ...(homeLoansEnabled ? [{ label: "Agency Loan Details", href: "#home-loans", icon: "loans" }] : []),
+        { label: "Loans", href: "#loans", icon: "loans" },
+        { label: "Loan settings", href: "#loan-settings", icon: "settings" },
+        { label: "Analytics", href: "#analytics", icon: "activity" },
+        { label: "Team", href: "#team", icon: "team" },
+        ...(toolsEnabled ? [
+          { label: "Tools", href: "#tools", icon: "tools" },
+          { label: "Service providers", href: "#services", icon: "services" },
+        ] : []),
+      ]
+    : [
+        { label: "Overview", href: "#overview", icon: "overview" },
+        { label: "Properties", href: "#inventory", icon: "properties" },
+        { label: "Enquiries", href: "#leads", icon: "leads", count: activeLeads },
+        { label: "Customers", href: "/dashboard/leads/new", icon: "customers" },
+        { label: "Team", href: "#team", icon: "team" },
+        { label: "Deals", href: "#orders", icon: "orders" },
+        ...(toolsEnabled ? [{ label: "Service providers", href: "#services", icon: "services" }] : []),
+        ...(homeLoansEnabled ? [{ label: "Loans", href: "#home-loans", icon: "loans" }] : loansEnabled ? [{ label: "Loans", href: "/dashboard/loans", icon: "loans" }] : []),
+        ...(toolsEnabled ? [{ label: "Tools", href: "#tools", icon: "tools" }] : []),
+        ...(guideEnabled ? [{ label: "Real estate guide", href: "#guide", icon: "activity" }] : []),
+        { label: "Reports", href: "/api/dashboard/export", icon: "reports" },
+        { label: "Settings", href: "#agency-details", icon: "settings" },
+      ];
+
+  const agencyOverviewMetrics: AgencyOverviewMetrics | null = !isSuperAdmin
+    ? (() => {
+        const rpcData = overviewRpcResult?.data as (AgencyOverviewMetrics & { authorized?: boolean }) | null;
+        if (!overviewRpcResult?.error && rpcData && rpcData.authorized !== false && Array.isArray(rpcData.series)) {
+          return rpcData;
+        }
+        return computeAgencyOverviewMetricsFallback({
+          properties: rawProperties,
+          leads: trendLeads,
+          deals: rawPropertyDeals,
+          teamCount: summary.team_count,
+          serviceProvidersCount: rawServiceProviders.length,
+          days: overviewRange.days,
+        });
+      })()
+    : null;
+
+  const agencyOverviewRecentEnquiries: RecentOverviewEnquiry[] = !isSuperAdmin
+    ? (!overviewRecentLeadsResult.error && overviewRecentLeadsResult.data ? overviewRecentLeadsResult.data : rawLeads.slice(0, 6)).map((lead) => ({
+        id: lead.id,
+        name: lead.name,
+        phone: lead.phone,
+        email: lead.email || "",
+        source: lead.source,
+        status: lead.status,
+        requirements: lead.requirements,
+        property_title: lead.property_id ? propertyTitleById.get(lead.property_id) : undefined,
+        assignee_name: lead.assigned_to ? staffById.get(lead.assigned_to) : undefined,
+        created_at: lead.created_at,
+      }))
+    : [];
+
+  const agencyOverviewRecentActivity: RecentOverviewActivity[] = !isSuperAdmin && !agencyActivityResult.error && agencyActivityResult.data
+    ? agencyActivityResult.data
+    : [];
 
   return (
     <WorkspaceShell theme={isSuperAdmin ? "platform" : "agency"} defaultView={isSuperAdmin ? "agencies" : "overview"} allowedViews={isSuperAdmin ? ["overview", "agencies", "inventory", "orders", "team", "loans", "loan-settings", "analytics", "guide", ...(homeLoansEnabled ? ["home-loans"] : []), ...(toolsEnabled ? ["tools", "services"] : [])] : ["overview", "agency-details", "inventory", "orders", "leads", ...(guideEnabled ? ["guide"] : []), ...(homeLoansEnabled ? ["home-loans"] : []), ...(toolsEnabled ? ["tools", "services"] : []), "team"]}>
@@ -598,13 +680,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav">
           {navigation.map((item) => (
             item.href.startsWith("/") ? (
-              <Link href={item.href} key={item.href}>
+              <Link href={item.href} key={`${item.label}-${item.href}`} title={item.label} prefetch={item.href.startsWith("/api/") ? false : undefined}>
                 <SidebarIcon name={item.icon} />
                 <span>{item.label}</span>
                 {item.count ? <small>{item.count}</small> : null}
               </Link>
             ) : (
-              <WorkspaceNavLink href={item.href} key={item.href}>
+              <WorkspaceNavLink href={item.href} key={`${item.label}-${item.href}`} title={item.label}>
                 <SidebarIcon name={item.icon} />
                 <span>{item.label}</span>
                 {item.count ? <small>{item.count}</small> : null}
@@ -614,11 +696,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </nav>
 
         <div className="dashboard-sidebar-bottom">
-          <Link className="dashboard-sidebar-add" href="/dashboard/properties/new"><span>+</span>Add property</Link>
-          <Link className="dashboard-sidebar-public" href="/">View public website</Link>
+          <Link className="dashboard-sidebar-add" href="/dashboard/properties/new" title="Add property"><span>+</span><span>Add property</span></Link>
+          <Link className="dashboard-sidebar-public" href="/faq" title="Help Center"><UiIcon name="help" size={16} /><span>Help Center</span></Link>
+          <Link className="dashboard-sidebar-public" href="/" title="View public website"><UiIcon name="home" size={16} /><span>View public website</span></Link>
+          <SidebarCollapseButton />
           <form action={logout}>
-            <button className="dashboard-sidebar-signout" type="submit">
-              <SidebarIcon name="logout" /> Sign out
+            <button className="dashboard-sidebar-signout" type="submit" title="Sign out">
+              <SidebarIcon name="logout" /><span>Sign out</span>
             </button>
           </form>
         </div>
@@ -644,6 +728,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </header>
         <Notice message={query.message} />
         <WorkspaceSection id="overview">
+        {!isSuperAdmin && agencyOverviewMetrics ? (
+          <>
+            <AgencyOverviewRedesign
+              agencyName={agencyName || "Your agency"}
+              rangeKey={overviewRange.key}
+              rangeLabel={overviewRange.label}
+              metrics={agencyOverviewMetrics}
+              recentEnquiries={agencyOverviewRecentEnquiries}
+              recentActivity={agencyOverviewRecentActivity}
+            />
+            {agencyDetails && <div style={{ marginTop: 20 }}><AgencyLeadQr agencyId={agencyDetails.id} agencyName={agencyDetails.name} publicSlug={agencyDetails.public_catalog_slug} /></div>}
+          </>
+        ) : (
+        <>
         <section className={`dashboard-hero ${isSuperAdmin ? "dashboard-hero-admin" : "dashboard-hero-agency"}`}>
           <div className="dashboard-hero-copy">
             <p className="kicker">{isSuperAdmin ? "PLATFORM ADMINISTRATION" : "AGENCY WORKSPACE"}</p>
@@ -700,6 +798,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </article>
         {!isSuperAdmin && agencyDetails && <AgencyLeadQr agencyId={agencyDetails.id} agencyName={agencyDetails.name} publicSlug={agencyDetails.public_catalog_slug} />}
         <article className="panel workspace-get-started"><div><p className="kicker">{isSuperAdmin ? "BUILT FOR YOUR PLATFORM" : "MAKE YOUR NEXT MOVE"}</p><h2>{isSuperAdmin ? "Every workspace. One clear view." : "More time for clients. Less time searching."}</h2><p className="muted">{isSuperAdmin ? "Use the navigation to manage agencies, properties, customer enquiries and account access separately." : "Add a listing, record a customer enquiry, or update your business profile. Each task has its own space."}</p></div><div><Link className="btn" href="/dashboard/properties/new">+ Create listing</Link><Link className="btn workspace-secondary" href="/dashboard/leads/new">+ Add enquiry</Link></div></article>
+        </>
+        )}
         </WorkspaceSection>
 
         <WorkspaceSection id="orders" className="dashboard-section">
@@ -914,7 +1014,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <div className="dashboard-section-heading"><div><p className="kicker">AGENCY ACTIVITY</p><h3>Recent loan updates</h3></div><Link className="btn small workspace-secondary" href="/dashboard/admin/loans">View loan applications</Link></div>
             {recentLoanUpdates.length ? <div className="dashboard-list">{recentLoanUpdates.map((entry) => <article className="workspace-card" key={entry.id}><p><strong>{entry.action}</strong></p><p className="muted">{entry.agency_id ? agenciesById.get(entry.agency_id) || "Agency" : "Platform"} · {entry.actor} · {new Date(entry.created_at).toLocaleString("en-IN")}</p></article>)}</div> : <p className="muted">Agency loan changes will appear here.</p>}
           </section>
-          <div className="dashboard-list">
+          <div className="stack">
             {agencies.map((agency) => (
               <section className="panel" key={agency.id} aria-label={`${agency.name} loan products`}>
                 <div className="workspace-card-heading">

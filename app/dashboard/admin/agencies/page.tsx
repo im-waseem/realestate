@@ -76,11 +76,11 @@ export default async function AdminAgenciesPage({ searchParams }: { searchParams
                 <p><strong>Phone</strong><br /><a href={`tel:${agency.phone}`}>{agency.phone}</a></p>
                 <p><strong>RERA agent number</strong><br />{agency.rera_agent_number || "—"}</p>
                 <p><strong>RERA state</strong><br />{agency.rera_state || "—"}</p>
-                <p><strong>RERA verification</strong><br />{agency.rera_verified ? "Verified" : "Not verified"}</p>
+                <p><strong>RERA verification</strong><br /><span className={`badge ${agency.rera_verified ? "active" : "pending"}`}>{agency.rera_verified ? "Verified" : "Not verified"}</span></p>
               </div>
               {agency.rejection_reason && <p><strong>Rejection reason:</strong> {agency.rejection_reason}</p>}
               {certificateByAgency.get(agency.id)
-                ? <p><a href={certificateByAgency.get(agency.id)} target="_blank" rel="noreferrer">View RERA certificate (link expires in 5 minutes)</a></p>
+                ? <p><a className="workbook-template-link" href={certificateByAgency.get(agency.id)} target="_blank" rel="noreferrer">View RERA certificate (link expires in 5 minutes)</a></p>
                 : <p className="muted">No RERA certificate is available.</p>}
 
               <div className="property-page-actions">
@@ -90,15 +90,17 @@ export default async function AdminAgenciesPage({ searchParams }: { searchParams
                 </form>}
                 {agency.status === "pending" && <>
                   <form action={decideAgencyApproval}><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="decision" value="approve" /><input type="hidden" name="reason" value="" /><button className="btn small">Approve agency</button></form>
-                  <form action={decideAgencyApproval} className="stack"><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="decision" value="reject" /><label>Rejection reason<input name="reason" required maxLength={1000} /></label><button className="btn small workspace-secondary">Reject</button></form>
+                  <form action={decideAgencyApproval} className="agency-approval-reject-form"><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="decision" value="reject" /><label>Rejection reason<input name="reason" required maxLength={1000} placeholder="Reason for rejection" /></label><button className="btn small danger-button">Reject</button></form>
                 </>}
-                {agency.status === "approved" && <form action={decideAgencyApproval}><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="decision" value="suspend" /><input type="hidden" name="reason" value="" /><button className="btn small workspace-secondary">Suspend access</button></form>}
+                {agency.status === "approved" && <form action={decideAgencyApproval}><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="decision" value="suspend" /><input type="hidden" name="reason" value="" /><button className="btn small danger-button">Suspend access</button></form>}
                 {agency.status === "suspended" && <form action={decideAgencyApproval}><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="decision" value="reactivate" /><input type="hidden" name="reason" value="" /><button className="btn small">Reactivate agency</button></form>}
               </div>
-              <div className="property-page-actions">
-                {([ ["home_loans", "Home loans"], ["loans", "Loan applications"], ["tools", "Tools"], ["real_estate_guide", "Real estate guide"] ] as const).map(([feature, label]) => <form action={updateAgencyFeature} key={feature}>
+              <div className="agency-feature-controls">
+                {([ ["home_loans", "Home loans"], ["loans", "Loan applications"], ["tools", "Tools"], ["real_estate_guide", "Real estate guide"] ] as const).map(([feature, label]) => <form action={updateAgencyFeature} className="agency-feature-control" key={feature}>
                   <input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="feature" value={feature} /><input type="hidden" name="enabled" value={agency.features[feature] ? "false" : "true"} /><input type="hidden" name="return_to" value="/dashboard/admin/agencies" />
-                  <button className="btn small workspace-secondary">{agency.features[feature] ? `Disable ${label}` : `Enable ${label}`}</button>
+                  <span>{label}</span>
+                  <span className={`badge ${agency.features[feature] ? "active" : "suspended"}`}>{agency.features[feature] ? "Enabled" : "Disabled"}</span>
+                  <button className="btn small workspace-secondary">{agency.features[feature] ? "Disable" : "Enable"}</button>
                 </form>)}
               </div>
             </article>

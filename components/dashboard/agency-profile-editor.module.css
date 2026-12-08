@@ -41,6 +41,11 @@
 .livePill { background: var(--nb-surface); border-color: var(--nb-border); color: var(--nb-text); }
 .colorControl { background: var(--nb-surface); border-color: var(--nb-border); }
 .colorControl code { color: var(--nb-text-secondary); }
+.map { border-color: var(--nb-border); background: var(--nb-surface-muted); }
+.zoom { background: var(--nb-surface); border: 1px solid var(--nb-border); box-shadow: var(--nb-shadow-sm); overflow: hidden; }
+.zoom button { background: var(--nb-surface); color: var(--nb-text); }
+.zoom button:hover { background: var(--nb-surface-muted); }
+.attribution { background: var(--nb-surface); color: var(--nb-text-secondary); border-top: 1px solid var(--nb-border); border-left: 1px solid var(--nb-border); }
 .results { border-color: var(--nb-border); background: var(--nb-surface); }
 .results button { background: var(--nb-surface); color: var(--nb-text); }
 .results button:hover { background: var(--nb-surface-elevated); }

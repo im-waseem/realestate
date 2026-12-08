@@ -77,53 +77,65 @@ export default async function AdminLoanDocumentsPage() {
           <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><div className="workspace-topbar-actions"><ThemeToggle compact /><details className="dashboard-user-menu"><summary><span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{user.name}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{user.name}</strong><small>{user.email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></div></header>
           <p className="kicker">PLATFORM ADMINISTRATION</p>
           <h1>Submitted loan <em>documents.</em></h1>
-          <section className="panel dashboard-section table-wrap">
-            <h2>Documents <small>{documents.length} total</small></h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>Agency</th>
-                  <th>Document type</th>
-                  <th>File name</th>
-                  <th>Size</th>
-                  <th>Status</th>
-                  <th>Uploaded</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {documents.map((doc) => (
-                  <tr key={doc.id} className={doc.verified ? "" : "pending-document"}>
-                    <td>{agencyNames.get(doc.agency_id) || doc.agency_id}</td>
-                    <td>{doc.doc_type}</td>
-                    <td>{doc.file_name}</td>
-                    <td>{(Number(doc.file_size) / 1024).toFixed(1)} KB</td>
-                    <td><span className={`badge ${doc.verified ? "active" : "suspended"}`}>{doc.verified ? "Verified" : "Pending"}</span></td>
-                    <td>{doc.created_at ? new Date(doc.created_at).toLocaleDateString("en-IN") : "—"}</td>
-                    <td><Link href={`/dashboard/admin/loans/documents/${doc.id}`} className="btn small workspace-secondary">View</Link></td>
+          <section className="panel dashboard-section agency-loan-results">
+            <div className="agency-loan-results-heading">
+              <h2>Documents</h2>
+              <span>{documents.length} total</span>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Agency</th>
+                    <th>Document type</th>
+                    <th>File name</th>
+                    <th>Size</th>
+                    <th>Status</th>
+                    <th>Uploaded</th>
+                    <th>Action</th>
                   </tr>
-                ))}
-                {!documents.length && <tr><td colSpan={7}>No documents submitted yet.</td></tr>}
-              </tbody>
-            </table>
-            {!documents.length && <p>No documents have been submitted by agencies yet.</p>}
+                </thead>
+                <tbody>
+                  {documents.map((doc) => (
+                    <tr key={doc.id} className={doc.verified ? "" : "pending-document"}>
+                      <td>{agencyNames.get(doc.agency_id) || doc.agency_id}</td>
+                      <td>{doc.doc_type}</td>
+                      <td>{doc.file_name}</td>
+                      <td>{(Number(doc.file_size) / 1024).toFixed(1)} KB</td>
+                      <td><span className={`badge ${doc.verified ? "active" : "pending"}`}>{doc.verified ? "Verified" : "Pending"}</span></td>
+                      <td>{doc.created_at ? new Date(doc.created_at).toLocaleDateString("en-IN") : "—"}</td>
+                      <td><Link href={`/dashboard/admin/loans/documents/${doc.id}`} className="btn small workspace-secondary">View</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!documents.length && <p className="agency-loan-empty">No documents have been submitted by agencies yet.</p>}
+            </div>
           </section>
 
-          <div className="panel dashboard-section">
-            <h3>Agency summary</h3>
+          <section className="panel dashboard-section">
+            <div className="workspace-card-heading">
+              <div>
+                <p className="kicker">SUMMARY</p>
+                <h3>Agency summary</h3>
+              </div>
+            </div>
             <div className="form-grid">
               {agencies.map((agency) => {
                 const docs = documents.filter((d) => d.agency_id === agency.id);
                 const pending = docs.filter((d) => !d.verified).length;
                 return (
-                  <article key={agency.id} className="panel dashboard-section">
+                  <article key={agency.id} className="panel stack">
                     <strong>{agency.name}</strong>
-                    <p>Submitted: <b>{docs.length}</b>{pending > 0 ? ` · Pending: <strong style="color:#d97706">${pending}</strong>` : ""}</p>
+                    <div className="property-page-actions">
+                      <span className="badge">Submitted: {docs.length}</span>
+                      {pending > 0 && <span className="badge pending">Pending: {pending}</span>}
+                    </div>
                   </article>
                 );
               })}
             </div>
-          </div>
+          </section>
         </main>
       </div>
     </WorkspaceShell>

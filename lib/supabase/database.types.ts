@@ -302,6 +302,56 @@ export interface Database {
           open_leads: number; team_count: number; agency_total: number; pending_agencies: number;
         }[];
       };
+      realty_agency_overview_metrics: {
+        Args: { target_days?: number };
+        Returns: {
+          authorized: boolean;
+          days: number | null;
+          bucket: "day" | "week" | "month";
+          total_properties: number;
+          published_properties: number;
+          pending_properties: number;
+          awaiting_publication: number;
+          properties_in_period: number;
+          properties_prev_period: number;
+          published_in_period: number;
+          total_enquiries: number;
+          open_enquiries: number;
+          enquiries_in_period: number;
+          enquiries_prev_period: number;
+          new_enquiries_followup: number;
+          visit_scheduled_count: number;
+          closed_enquiries_in_period: number;
+          pipeline: {
+            new: number;
+            contacted: number;
+            visit_scheduled: number;
+            negotiating: number;
+            closed: number;
+            lost: number;
+          };
+          active_deals: number;
+          active_deals_value: number;
+          deals_in_period: number;
+          closed_deals_in_period: number;
+          commission_received_total: number;
+          commission_earned_total: number;
+          commission_received_in_period: number;
+          commission_earned_in_period: number;
+          commission_pending_total: number;
+          deals_awaiting_commission: number;
+          team_count: number;
+          service_providers_count: number;
+          series: {
+            key: string;
+            label: string;
+            enquiries: number;
+            properties: number;
+            deals: number;
+            commission: number;
+          }[];
+        };
+      };
       register_agency: {
         Args: {
           p_contact_name: string;

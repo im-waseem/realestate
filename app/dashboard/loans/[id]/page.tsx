@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
 import { LoanLeadActionForm } from "@/components/dashboard/loan-lead-action-form";
 import { requireAgencyFeature } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -19,11 +20,51 @@ export default async function AgencyLoanDetail({ params }: { params: Promise<{ i
   if (!lead) notFound();
   const history = supabaseData(historyResult.data, historyResult.error, "Unable to load status history");
   const editable = ["draft", "info_requested"].includes(lead.status);
-  return <main className="workspace editor">
-    <p className="kicker">LOAN REQUEST · {loanStatusLabel(lead.status).toUpperCase()}</p><h1>{[lead.first_name, lead.middle_name].filter(Boolean).join(" ") || lead.customer_name}</h1>
-    <p className="muted">{lead.admin_remarks || "Track your request and respond to any information request from the admin."}</p>
-    <section className="panel dashboard-section"><h2>Applicant details</h2><div className="form-grid"><p><strong>Mother:</strong> {lead.mother_name || "Not collected"}</p><p><strong>Father:</strong> {lead.father_name || "Not collected"}</p><p><strong>Date of birth:</strong> {lead.date_of_birth || "Not collected"}</p><p><strong>Phone:</strong> {lead.phone}</p><p><strong>Email:</strong> {lead.email}</p><p><strong>PIN:</strong> {lead.pincode || "Not collected"}</p><p><strong>Address:</strong> {lead.applicant_address || "Not collected"}</p><p><strong>City:</strong> {lead.city}</p><p><strong>Loan type:</strong> {lead.loan_type}</p><p><strong>Requested:</strong> ₹{Number(lead.loan_amount).toLocaleString("en-IN")}</p></div><p>No documents are requested or stored in the loan application flow.</p><p><strong>Admin remarks:</strong> {lead.admin_remarks || "No remarks yet."}</p></section>
-    {editable && <LoanLeadActionForm type="submit" className="panel dashboard-section form-grid"><input type="hidden" name="id" value={id}/><label><input type="checkbox" name="consent" value="on" required/> Customer has consented to this loan application</label><button className="btn">Send to admin</button></LoanLeadActionForm>}
-    <section className="panel dashboard-section"><h2>Status timeline</h2>{history.map((event, index)=><p key={index}><strong>{loanStatusLabel(event.to_status || event.event_type)}</strong> · {event.actor_name} · {new Date(event.created_at).toLocaleString()} {event.remark && `· ${event.remark}`}</p>)}</section><Link href="/dashboard/loans">Back to applications</Link>
-  </main>;
+  return (
+    <DashboardRouteShell user={user} title="Loans">
+      <main className="workspace editor agency-workspace">
+        <div className="workspace-title">
+          <div>
+            <p className="kicker">LOAN REQUEST · {loanStatusLabel(lead.status).toUpperCase()}</p>
+            <h1>{[lead.first_name, lead.middle_name].filter(Boolean).join(" ") || lead.customer_name}</h1>
+          </div>
+          <Link className="btn small workspace-secondary" href="/dashboard/loans">← Back to applications</Link>
+        </div>
+        <p className="muted">{lead.admin_remarks || "Track your request and respond to any information request from the admin."}</p>
+        <section className="panel dashboard-section">
+          <h2>Applicant details</h2>
+          <dl className="admin-detail-dl">
+            <div><dt>Mother</dt><dd>{lead.mother_name || "Not collected"}</dd></div>
+            <div><dt>Father</dt><dd>{lead.father_name || "Not collected"}</dd></div>
+            <div><dt>Date of birth</dt><dd>{lead.date_of_birth || "Not collected"}</dd></div>
+            <div><dt>Phone</dt><dd>{lead.phone}</dd></div>
+            <div><dt>Email</dt><dd>{lead.email}</dd></div>
+            <div><dt>PIN</dt><dd>{lead.pincode || "Not collected"}</dd></div>
+            <div><dt>Address</dt><dd>{lead.applicant_address || "Not collected"}</dd></div>
+            <div><dt>City</dt><dd>{lead.city}</dd></div>
+            <div><dt>Loan type</dt><dd>{lead.loan_type}</dd></div>
+            <div><dt>Requested</dt><dd>₹{Number(lead.loan_amount).toLocaleString("en-IN")}</dd></div>
+          </dl>
+          <p className="muted">No documents are requested or stored in the loan application flow.</p>
+          <p><strong>Admin remarks:</strong> {lead.admin_remarks || "No remarks yet."}</p>
+        </section>
+        {editable && (
+          <LoanLeadActionForm type="submit" className="panel dashboard-section stack">
+            <input type="hidden" name="id" value={id} />
+            <label className="checkbox-inline"><input type="checkbox" name="consent" value="on" required /> Customer has consented to this loan application</label>
+            <div><button className="btn">Send to admin</button></div>
+          </LoanLeadActionForm>
+        )}
+        <section className="panel dashboard-section">
+          <h2>Status timeline</h2>
+          {history.length ? history.map((event, index) => (
+            <div className="workspace-card" key={index}>
+              <p><strong>{loanStatusLabel(event.to_status || event.event_type)}</strong> · {event.actor_name}</p>
+              <p className="muted">{new Date(event.created_at).toLocaleString("en-IN")}{event.remark ? ` · ${event.remark}` : ""}</p>
+            </div>
+          )) : <p className="muted">No status updates recorded yet.</p>}
+        </section>
+      </main>
+    </DashboardRouteShell>
+  );
 }

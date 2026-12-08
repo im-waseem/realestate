@@ -149,6 +149,62 @@ import assert from 'node:assert/strict';
  // A fresh installation includes the same upgrade and preserves existing records on rerun.
  await db.exec(schema);
  assert.equal((await db.query("SELECT count(*) AS count FROM public.leads WHERE email='visitor@example.test'")).rows[0].count,3);
- console.log('PASS: repeatable upgrade and fresh schema; default-off feature flags; agency-isolated home-loan leads/documents with admin bypass; feature-gated service-provider CRUD; role-isolated counts; curated public search; published sale/rent/lease catalog visibility; public lease photos; private-table denial; photo ownership; enquiry routing, validation and throttling; existing data preserved.');
+
+ // Agency overview aggregation migration: idempotent, tenant-isolated, date-filtered, and auth-enforced.
+ const dealMigration = fs.readFileSync('sql/migrations/20261229_property_deal_management.sql', 'utf8');
+ const overviewMigration = fs.readFileSync('sql/migrations/20270102_agency_overview_metrics.sql', 'utf8');
+ await db.exec(dealMigration);
+ await db.exec(overviewMigration);
+ await db.exec(overviewMigration);
+
+ await db.exec(`RESET ROLE;
+   INSERT INTO public.property_deals (agency_id, property_title, customer_name, deal_type, source, deal_value, commission_percent, commission_amount, commission_paid, status, deal_date)
+   VALUES
+     ('demo-agency-1', 'Indiranagar Apartment', 'Priya', 'sell', 'website', 10000000, 2, 200000, 125000, 'open', CURRENT_DATE - 2),
+     ('demo-agency-1', 'Koramangala Villa', 'Rahul', 'sell', 'walk_in', 5000000, 2, 100000, 100000, 'closed', CURRENT_DATE - 20),
+     ('demo-agency-2', 'Bandra Suite', 'Meera', 'rent', 'referral', 4000000, 2, 80000, 80000, 'closed', CURRENT_DATE - 1);
+ `);
+
+ async function overviewFor(userId, days = 30) {
+   await db.exec(`RESET ROLE; SET request.jwt.claim.sub='${userId}'; SET ROLE authenticated;`);
+   return (await db.query('SELECT public.realty_agency_overview_metrics($1) AS data', [days])).rows[0].data;
+ }
+
+ const agency1Overview30 = await overviewFor('00000000-0000-0000-0000-000000000002', 30);
+ const agency1Overview7 = await overviewFor('00000000-0000-0000-0000-000000000002', 7);
+ const agency2Overview30 = await overviewFor('00000000-0000-0000-0000-000000000003', 30);
+ const adminOverview30 = await overviewFor('00000000-0000-0000-0000-000000000001', 30);
+
+ assert.equal(agency1Overview30.authorized, true);
+ assert.equal(Number(agency1Overview30.total_properties), 2);
+ assert.equal(Number(agency1Overview30.active_deals), 1);
+ assert.equal(Number(agency1Overview30.commission_received_in_period), 225000);
+ assert.equal(Number(agency1Overview30.commission_pending_total), 75000);
+ assert.equal(agency1Overview30.series.length, 30);
+
+ // 7-day filter excludes the 20-day-old closed deal (100000) for agency 1
+ assert.equal(Number(agency1Overview7.commission_received_in_period), 125000);
+ assert.equal(agency1Overview7.series.length, 7);
+
+ // Agency 2 only sees its own 80000 deal, never Agency 1 deals
+ assert.equal(Number(agency2Overview30.total_properties), 2);
+ assert.equal(Number(agency2Overview30.active_deals), 0);
+ assert.equal(Number(agency2Overview30.commission_received_in_period), 80000);
+ assert.equal(Number(agency2Overview30.commission_pending_total), 0);
+
+ // Admin sees combined deals across agencies
+ assert.equal(Number(adminOverview30.commission_received_in_period), 305000);
+
+ // Anonymous access denied
+ await db.exec('RESET ROLE; SET ROLE anon;');
+ await assert.rejects(() => db.query('SELECT public.realty_agency_overview_metrics(30)'), /permission denied/);
+
+ // Suspended agency receives authorized: false
+ await db.exec("RESET ROLE; UPDATE public.agencies SET status='suspended' WHERE id='demo-agency-1';");
+ const suspendedOverview = await overviewFor('00000000-0000-0000-0000-000000000002', 30);
+ assert.equal(suspendedOverview.authorized, false);
+ assert.equal('commission_received_in_period' in suspendedOverview, false);
+
+ console.log('PASS: repeatable upgrade and fresh schema; default-off feature flags; agency-isolated home-loan leads/documents with admin bypass; feature-gated service-provider CRUD; role-isolated counts; curated public search; published sale/rent/lease catalog visibility; public lease photos; private-table denial; photo ownership; enquiry routing, validation and throttling; agency overview RPC isolation & date filters; existing data preserved.');
  await db.close();
 })().catch(e=>{console.error(e);process.exitCode=1});
