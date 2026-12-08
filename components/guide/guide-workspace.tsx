@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { GuideArticle } from "@/lib/real-estate-guide";
+import { UiIcon, type UiIconName } from "@/components/ui-icon";
 import { MarkdownContent } from "./markdown-content";
 import styles from "./guide.module.css";
 
@@ -41,12 +42,12 @@ function TopicIllustration({ kind }: { kind: "home" | "records" | "approval" | "
   </span>;
 }
 
-function quickLinks(toolsEnabled: boolean) {
+function quickLinks(toolsEnabled: boolean): { title: string; body: string; href: string; icon: UiIconName; kind: string }[] {
   return [
-    { title: "Find a home", body: "Search properties for sale", href: "/properties?intent=sale", icon: "⌂", kind: "home" },
-    { title: "Find a rental", body: "Browse available rentals", href: "/properties?intent=rent", icon: "⌕", kind: "records" },
-    { title: "Add a listing", body: "Create or update a property", href: "/dashboard/properties/new", icon: "+", kind: "approval" },
-    ...(toolsEnabled ? [{ title: "Estimate costs", body: "Open property calculators", href: "/dashboard/tools", icon: "₹", kind: "basics" }] : []),
+    { title: "Find a home", body: "Search properties for sale", href: "/properties?intent=sale", icon: "home", kind: "home" },
+    { title: "Find a rental", body: "Browse available rentals", href: "/properties?intent=rent", icon: "search", kind: "records" },
+    { title: "Add a listing", body: "Create or update a property", href: "/dashboard/properties/new", icon: "plus", kind: "approval" },
+    ...(toolsEnabled ? [{ title: "Estimate costs", body: "Open property calculators", href: "/dashboard/tools", icon: "loans" as UiIconName, kind: "basics" }] : []),
   ];
 }
 
@@ -215,7 +216,7 @@ export function GuideWorkspace({ articles, toolsEnabled = false }: { articles: G
       <div className={styles.guideWelcomeArt} aria-hidden="true"><TopicIllustration kind="home" /><span className={styles.guideWelcomeSpark}>✦</span></div>
     </div>
     <div className={styles.guideQuickLinks} aria-label="Quick actions">{shortcuts.map((item) => <Link href={item.href} className={styles.guideQuickLink} key={item.title}>
-      <span className={styles.quickLinkIcon} aria-hidden="true">{item.icon}</span>
+      <span className={styles.quickLinkIcon} aria-hidden="true"><UiIcon name={item.icon} size={17} /></span>
       <span><strong>{item.title}</strong><small>{item.body}</small></span><span className={styles.quickLinkArrow} aria-hidden="true">→</span>
     </Link>)}</div>
     <div className={styles.officialSearches}>

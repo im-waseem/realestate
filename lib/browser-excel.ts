@@ -3,7 +3,7 @@ export type ExcelSheetData = { name: string; rows: Record<string, unknown>[] };
 export async function downloadExcelWorkbook(filename: string, sheets: ExcelSheetData[]) {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Waseem Realty";
+  workbook.creator = "Namma Boomi";
   workbook.created = new Date();
   for (const item of sheets) {
     const sheet = workbook.addWorksheet(item.name.slice(0, 31));

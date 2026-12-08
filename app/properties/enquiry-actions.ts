@@ -2,11 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { DEMO_MODE } from "@/lib/demo/config";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export async function submitPublicEnquiry(form: FormData) {
   const id=String(form.get("property_id")||"");
   if(!/^[a-zA-Z0-9-]{1,100}$/.test(id)) throw new Error("Invalid property.");
+  if(form.get("website")) redirect(`/properties/${id}?message=${encodeURIComponent("Please try again.")}#enquire`);
+  if(DEMO_MODE) redirect(`/properties/${id}?sent=1#enquire`);
   let message="";
   try {
     if(form.get("website")) throw new Error("Please try again.");

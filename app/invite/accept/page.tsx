@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: "Accept team invitation", robots: { i
 export const dynamic = "force-dynamic";
 
 export default function AcceptInvitePage() {
-  return <><PlatformHeader /><main className="auth-wrap"><section className="panel stack"><p className="kicker">WASEEM REALTY TEAM</p><h1>Set your password.</h1><p className="muted">Choose a password to finish joining your agency workspace.</p><AcceptInviteForm /></section></main></>;
+  return <><PlatformHeader /><main className="auth-wrap"><section className="panel stack"><p className="kicker">NAMMA BOOMI TEAM</p><h1>Set your password.</h1><p className="muted">Choose a password to finish joining your agency workspace.</p><AcceptInviteForm /></section></main></>;
 }

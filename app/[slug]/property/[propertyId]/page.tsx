@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import { AgencyNearbyPlaces } from "@/components/agency-nearby-places";
 import { PropertyLocationMap } from "@/components/property-location-map";
 import { AgencyPropertyGallery } from "@/components/agency-property-gallery";
+import { ThemeToggle } from "@/components/theme-toggle";
 import styles from "@/components/agency-property-detail.module.css";
 import { submitAgencyPropertyEnquiry } from "@/app/agency/enquiry-actions";
 import { agencySlug } from "@/lib/agency-slug";
@@ -95,7 +96,10 @@ export default async function AgencyPropertyDetailPage({ params, searchParams }:
   return <main className={styles.page} style={detailTheme}>
     <header className={styles.topbar}>
       <Link href={`/${encodeURIComponent(publicSlug)}#agency-listings-title`} className={styles.back}>← <span>Back to listings</span></Link>
-      <Link className={styles.brand} href={`/${encodeURIComponent(publicSlug)}`}>{agency.logo_url ? <Image src={agency.logo_url} alt="" width={28} height={28} unoptimized /> : null}{agency.card_title || agency.name}</Link>
+      <div className={styles.topbarRight}>
+        <Link className={styles.brand} href={`/${encodeURIComponent(publicSlug)}`}>{agency.logo_url ? <Image src={agency.logo_url} alt="" width={28} height={28} unoptimized /> : null}{agency.card_title || agency.name}</Link>
+        <ThemeToggle compact />
+      </div>
     </header>
     <div className={styles.layout}>
       <AgencyPropertyGallery title={property.title} images={images} />
@@ -157,11 +161,19 @@ export default async function AgencyPropertyDetailPage({ params, searchParams }:
             <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
             <label>Your message<textarea name="message" minLength={10} maxLength={2000} placeholder={`I'm interested in ${property.title}. Please share more details.`} required /></label>
             <button type="submit">Send property enquiry →</button>
-            <small className={styles.enquiryNote}>Your details are shared with {agency.name} so they can respond to your request.</small>
+            <small className={styles.enquiryNote}>
+              Your details are shared with {agency.name} so they can respond to your request.{" "}
+              <Link href="/privacy-policy" style={{ textDecoration: "underline" }}>Privacy Policy</Link> ·{" "}
+              <Link href={`/safety?listing=${encodeURIComponent(property.id)}&agency=${encodeURIComponent(agency.name)}#report`} style={{ textDecoration: "underline" }}>Report listing</Link>
+            </small>
           </form>}
         </aside>
       </div>
     </div>
-    <footer className={styles.footer}>Powered by Waseem Realty · {agency.name}</footer>
+    <div className={styles.mobileEnquiryCta}>
+      <strong>{money(property.price)}{property.intent === "rent" ? "/mo" : ""}</strong>
+      <a href="#enquiry" className="btn small">Enquire now →</a>
+    </div>
+    <footer className={styles.footer}>Powered by Namma Boomi · {agency.name}</footer>
   </main>;
 }

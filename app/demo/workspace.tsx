@@ -7,12 +7,17 @@ import { clearDemoSession, createBrowserRepository, isDemoSessionValid } from "@
 import { clearDemoWorkspaceStorage } from "@/lib/data/local-storage-adapter";
 import { downloadExcelWorkbook } from "@/lib/browser-excel";
 import { logout } from "@/app/actions";
+import { GuideWorkspace } from "@/components/guide/guide-workspace";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { UiIcon, type UiIconName } from "@/components/ui-icon";
+import type { GuideArticle } from "@/lib/real-estate-guide";
 import styles from "./workspace.module.css";
 
-type Tab = "overview" | "properties" | "orders" | "enquiries" | "loans" | "services" | "team" | "agency";
+type Tab = "overview" | "properties" | "orders" | "enquiries" | "loans" | "services" | "team" | "agency" | "guide";
 type Editing = { kind: "property" | "order" | "enquiry" | "loan" | "service" | "team"; id: string } | null;
 const defaultPhoto = "/images/interior.jpg";
-const tabs: [Tab, string, string][] = [["overview", "▦", "Overview"], ["properties", "⌂", "Properties"], ["orders", "↔", "Order management"], ["enquiries", "◎", "Enquiries"], ["loans", "₹", "Loans"], ["services", "⚒", "Service providers"], ["team", "♙", "Team"], ["agency", "◉", "Agency profile"]];
+const tabs: [Tab, UiIconName, string][] = [["overview", "overview", "Overview"], ["properties", "home", "Properties"], ["orders", "orders", "Order management"], ["enquiries", "leads", "Enquiries"], ["loans", "loans", "Loans"], ["services", "services", "Service providers"], ["guide", "guide", "Property guide"], ["team", "team", "Team"], ["agency", "settings", "Agency profile"]];
+const VALID_TABS = new Set<Tab>(tabs.map(([key]) => key));
 
 function id() { return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
 function money(value: number) { return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value || 0); }
@@ -40,7 +45,7 @@ async function compressedPhoto(file?: File): Promise<string> {
   return output;
 }
 
-export function DemoWorkspace() {
+export function DemoWorkspace({ guideArticles = [] }: { guideArticles?: GuideArticle[] }) {
   const [data, setData] = useState<DemoWorkspaceData | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
   const [notice, setNotice] = useState("");
@@ -49,6 +54,19 @@ export function DemoWorkspace() {
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const repository = useMemo(() => createBrowserRepository(), []);
+
+  useEffect(() => {
+    const syncHash = () => {
+      const hash = window.location.hash.slice(1) as Tab;
+      if (VALID_TABS.has(hash)) setTab(hash);
+    };
+    const frame = window.requestAnimationFrame(syncHash);
+    window.addEventListener("hashchange", syncHash);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", syncHash);
+    };
+  }, []);
 
   useEffect(() => {
     void repository.loadWorkspace().then(setData).catch(() => setNotice("Browser storage is unavailable. Enable site storage to use the demo."));
@@ -91,7 +109,7 @@ export function DemoWorkspace() {
     try {
       const properties = data.properties.map(({ image, ...property }) => ({ ...property, image: image.startsWith("data:") ? "Photo remains in this browser demo storage" : image }));
       const overview = [{ agency: data.agency.name, exported_at: new Date().toISOString(), properties: data.properties.length, enquiries: data.enquiries.length, orders: data.orders.length, loans: data.loans.length, service_providers: data.serviceProviders.length, team_members: data.team.length, storage: "This workbook was generated from browser-local demo data." }];
-      await downloadExcelWorkbook(`waseem-realty-demo-${new Date().toISOString().slice(0, 10)}.xlsx`, [
+      await downloadExcelWorkbook(`namma-boomi-demo-${new Date().toISOString().slice(0, 10)}.xlsx`, [
         { name: "Overview", rows: overview },
         { name: "Agency profile", rows: [data.agency] },
         { name: "Properties", rows: properties },
@@ -178,10 +196,10 @@ export function DemoWorkspace() {
   const activeCount = data.properties.filter((property) => property.status === "Active").length;
   const openEnquiries = data.enquiries.filter((enquiry) => !["Closed", "Lost"].includes(enquiry.status)).length;
   return <main className={styles.page}>
-    <header className={styles.header}><Link className={styles.brand} href="/">w.<span>WASEEM REALTY</span></Link><div className={styles.headerRight}><span className={styles.localBadge}><i />Demo</span><form action={logout} onSubmit={clearDemoSession}><button className={styles.contact} type="submit">Sign out</button></form></div></header>
+    <header className={styles.header}><Link className={styles.brand} href="/">n.<span>NAMMA BOOMI</span></Link><div className={styles.headerRight}><ThemeToggle compact /><span className={styles.localBadge}><i />Demo</span><form action={logout} onSubmit={clearDemoSession}><button className={styles.contact} type="submit">Sign out</button></form></div></header>
     <div className={styles.notice}><strong>Demo mode - changes are saved only in your browser.</strong><button className={styles.resetButton} onClick={resetDemo}>Reset demo data</button></div>
     <div className={styles.shell}>
-      <aside className={styles.sidebar}><div className={styles.agency}><div className={styles.avatar}>{data.agency.name.trim().slice(0, 1).toUpperCase() || "W"}</div><div><strong>{data.agency.name}</strong><small>DEMO WORKSPACE</small></div></div><nav className={styles.nav} aria-label="Demo workspace">{tabs.map(([key, icon, label]) => <button key={key} className={tab === key ? styles.active : ""} onClick={() => { setTab(key); setEditing(null); }}><span>{icon}</span>{label}</button>)}</nav><div className={styles.sideBottom}><p>Local demo data<br /><b>Stored on this device</b></p></div></aside>
+      <aside className={styles.sidebar}><div className={styles.agency}><div className={styles.avatar}>{data.agency.name.trim().slice(0, 1).toUpperCase() || "N"}</div><div><strong>{data.agency.name}</strong><small>DEMO WORKSPACE</small></div></div><nav className={styles.nav} aria-label="Demo workspace">{tabs.map(([key, icon, label]) => <button key={key} className={tab === key ? styles.active : ""} onClick={() => { setTab(key); setEditing(null); }}><span aria-hidden="true"><UiIcon name={icon} size={16} /></span>{label}</button>)}</nav><div className={styles.sideBottom}><p>Local demo data<br /><b>Stored on this device</b></p></div></aside>
       <section className={styles.main}>
         {notice && <p className={styles.toast} role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss">×</button></p>}
         {tab === "overview" && <>
@@ -208,8 +226,9 @@ export function DemoWorkspace() {
         {tab === "enquiries" && <><div className={styles.pageTitle}><div><p className={styles.kicker}>CUSTOMER INTEREST</p><h1>Enquiries</h1><p>Track demo customer enquiries and update their status.</p></div><button className={styles.primary} onClick={() => setEditing({ kind: "enquiry", id: "new" })}>＋ Add enquiry</button></div>{editing?.kind === "enquiry" && <EnquiryForm key={editing.id} enquiry={data.enquiries.find((row) => row.id === editing.id)} properties={data.properties} save={saveEnquiry} cancel={() => setEditing(null)} />}{data.enquiries.map((enquiry) => <RecordRow key={enquiry.id} title={enquiry.name} detail={`${enquiry.property} · ${enquiry.phone} · ${enquiry.status}`} value={enquiry.email} edit={() => setEditing({ kind: "enquiry", id: enquiry.id })} remove={() => void removeRecord("enquiry", enquiry.id, enquiry.name)} />)}</>}
         {tab === "loans" && <><div className={styles.pageTitle}><div><p className={styles.kicker}>FINANCING PIPELINE</p><h1>Loan requests</h1><p>Explore loan tracking with fictional records stored only in this browser.</p></div><button className={styles.primary} onClick={() => setEditing({ kind: "loan", id: "new" })}>＋ Add loan request</button></div>{editing?.kind === "loan" && <LoanForm key={editing.id} loan={data.loans.find((row) => row.id === editing.id)} properties={data.properties} save={saveLoan} cancel={() => setEditing(null)} />}{data.loans.map((loan) => <RecordRow key={loan.id} title={loan.customer} detail={`${loan.loanType} · ${loan.property} · ${loan.bank} · ${loan.status}`} value={money(loan.amount)} edit={() => setEditing({ kind: "loan", id: loan.id })} remove={() => void removeRecord("loan", loan.id, loan.customer)} />)}</>}
         {tab === "services" && <><div className={styles.pageTitle}><div><p className={styles.kicker}>LOCAL SERVICE DIRECTORY</p><h1>Service providers</h1><p>Manage sample tradespeople and service contacts. Nothing is sent to Supabase.</p></div><button className={styles.primary} onClick={() => setEditing({ kind: "service", id: "new" })}>＋ Add provider</button></div>{editing?.kind === "service" && <ServiceProviderForm key={editing.id} provider={data.serviceProviders.find((row) => row.id === editing.id)} save={saveServiceProvider} cancel={() => setEditing(null)} />}{data.serviceProviders.map((provider) => <RecordRow key={provider.id} title={provider.name} detail={`${provider.category} · ${provider.serviceArea} · ${provider.isActive ? "Available" : "Inactive"} · ${provider.phone}`} value={provider.email} edit={() => setEditing({ kind: "service", id: provider.id })} remove={() => void removeRecord("service", provider.id, provider.name)} />)}</>}
+        {tab === "guide" && <><div className={styles.pageTitle}><div><p className={styles.kicker}>KARNATAKA PROPERTY GUIDE</p><h1>Real estate guide</h1><p>Browse plain-language property records, approvals, and checklists inside your workspace.</p></div><Link className={styles.secondary} href="/guide">Open full guide page →</Link></div><GuideWorkspace articles={guideArticles} /></>}
         {tab === "team" && <><div className={styles.pageTitle}><div><p className={styles.kicker}>PEOPLE</p><h1>Your team</h1><p>Explore agency team management with sample members stored locally.</p></div><button className={styles.primary} onClick={() => setEditing({ kind: "team", id: "new" })}>＋ Add team member</button></div>{editing?.kind === "team" && <TeamForm key={editing.id} member={data.team.find((row) => row.id === editing.id)} save={saveTeamMember} cancel={() => setEditing(null)} />}{data.team.map((member) => <RecordRow key={member.id} title={member.name} detail={`${member.role} · ${member.phone} · ${member.status}`} value={member.email} edit={() => setEditing({ kind: "team", id: member.id })} remove={() => void removeRecord("team", member.id, member.name)} />)}</>}
-        <footer className={styles.footer}>Demo workspace · Stored in your browser · <Link href="/">Waseem Realty</Link></footer>
+        <footer className={styles.footer}>Demo workspace · Stored in your browser · <Link href="/">Namma Boomi</Link></footer>
       </section>
     </div>
   </main>;

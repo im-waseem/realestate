@@ -15,9 +15,9 @@ import { StatusMessage } from "@/components/auth/status-message";
 import { PasswordInput } from "@/components/password-input";
 import { DEMO_CREDENTIALS, DEMO_SESSION_COOKIE } from "@/lib/demo/config";
 import { getDemoRole } from "@/lib/demo-auth";
+import { BrandMark } from "@/components/brand-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
-  clearDemoSession,
-  storeDemoAccessRequest,
   storeDemoPasswordResetRequest,
   storeDemoSession,
 } from "@/lib/data/browser-repository";
@@ -119,7 +119,7 @@ function LoginProgressDialog({ stage }: { stage: Exclude<LoginStage, null> }) {
             <path className="auth-progress-checkmark" d="m169 39 6 6 12-13" />
           </svg>
         </div>
-        <span className="auth-progress-eyebrow">WASEEM REALTY</span>
+        <span className="auth-progress-eyebrow">NAMMA BOOMI</span>
         <h2 id="auth-progress-title">{isSuccess ? "You’re signed in" : "Welcome back"}</h2>
         <p>{isSuccess ? "Your workspace is ready. Taking you to your dashboard…" : "Securely preparing your agency workspace…"}</p>
         {!isSuccess && <div className="auth-progress-track" aria-label="Signing in"><span /></div>}
@@ -225,31 +225,36 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
 
   useEffect(() => {
     if (view !== "reset") return;
-    const query = new URLSearchParams(window.location.search);
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const discovered: ResetCredentials = {
-      code: query.get("code") || "",
-      accessToken: query.get("access_token") || hash.get("access_token") || "",
-      refreshToken: query.get("refresh_token") || hash.get("refresh_token") || "",
-      type: query.get("type") || hash.get("type") || "",
-    };
-    setCredentials((current) => ({
-      code: current.code || discovered.code,
-      accessToken: current.accessToken || discovered.accessToken,
-      refreshToken: current.refreshToken || discovered.refreshToken,
-      type: current.type || discovered.type,
-    }));
-    setResetReady(true);
-    if (window.location.hash || query.has("code") || query.has("access_token") || query.has("refresh_token")) {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
+    const frame = window.requestAnimationFrame(() => {
+      const query = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const discovered: ResetCredentials = {
+        code: query.get("code") || "",
+        accessToken: query.get("access_token") || hash.get("access_token") || "",
+        refreshToken: query.get("refresh_token") || hash.get("refresh_token") || "",
+        type: query.get("type") || hash.get("type") || "",
+      };
+      setCredentials((current) => ({
+        code: current.code || discovered.code,
+        accessToken: current.accessToken || discovered.accessToken,
+        refreshToken: current.refreshToken || discovered.refreshToken,
+        type: current.type || discovered.type,
+      }));
+      setResetReady(true);
+      if (window.location.hash || query.has("code") || query.has("access_token") || query.has("refresh_token")) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [view]);
 
   useEffect(() => {
-    if (demoMode && window.location.search.includes("demoSuccess")) {
+    if (!demoMode || !window.location.search.includes("demoSuccess")) return;
+    const frame = window.requestAnimationFrame(() => {
       setView("request-success");
       window.history.replaceState(null, "", "/register");
-    }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [demoMode]);
 
   useEffect(() => {
@@ -304,7 +309,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
     if (name === "city") return clean.length >= 2 ? "" : "Enter your city.";
     if (name === "rera_agent_number") return /^[A-Za-z0-9/-]{1,100}$/.test(clean) ? "" : "Enter a valid RERA agent number.";
     if (name === "rera_state") return clean.length >= 2 ? "" : "Enter your RERA state.";
-    if (name === "consent") return checked ? "" : "Please agree before sending your request.";
+    if (name === "consent") return checked ? "" : "Please agree to the Terms & Conditions and acknowledge the Privacy Policy.";
     return "";
   }
 
@@ -494,8 +499,14 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
       <div className="auth-background-glow auth-background-glow--two" aria-hidden="true" />
       <div className="auth-background-glow auth-background-glow--three" aria-hidden="true" />
       <header className="auth-scene-header">
-        <Link href="/" className="auth-brand" aria-label="Waseem Realty home"><span className="auth-brand-mark">W</span><span>WASEEM REALTY<small>AGENCY WORKSPACE</small></span></Link>
-        <span className="auth-secure-label"><span aria-hidden="true">●</span> Secure workspace access</span>
+        <Link href="/" className="auth-brand" aria-label="Namma Boomi home">
+          <BrandMark size={34} />
+          <span>NAMMA BOOMI<small>REAL ESTATE MARKETPLACE</small></span>
+        </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span className="auth-secure-label"><span aria-hidden="true">●</span> Secure workspace access</span>
+          <ThemeToggle compact />
+        </div>
       </header>
       <div className="auth-layout">
         <section className="auth-story">
@@ -522,7 +533,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
                 {loginLockSeconds > 0 && <StatusMessage>Too many attempts. Try again in {loginLockSeconds} seconds.</StatusMessage>}
                 <div className="auth-form-row"><label className="auth-check"><input type="checkbox" name="remember" defaultChecked /><span>Remember me</span></label><button className="auth-text-link" type="button" onClick={() => setRoute("forgot")}>Forgot password?</button></div>
                 <AuthButton loading={pending} success={success} disabled={loginLockSeconds > 0}>Sign in <span aria-hidden="true">→</span></AuthButton>
-                <p className="auth-switch-copy">New to Waseem Realty? <button className="auth-text-link" type="button" onClick={() => setRoute("request")}>Request access</button></p>
+                <p className="auth-switch-copy">New to Namma Boomi? <button className="auth-text-link" type="button" onClick={() => setRoute("request")}>Request access</button></p>
               </form>
               {demoMode && <aside className="auth-demo-panel" aria-label="Demo access options">
                 <div className="auth-demo-panel-heading"><span>Demo access</span><span className="auth-demo-badge">Local only</span></div>
@@ -542,7 +553,6 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
             {view === "request" && (
               <form
                 action={register}
-                encType="multipart/form-data"
                 className="auth-form auth-form--request"
                 noValidate
                 onSubmit={(event) => {
@@ -569,7 +579,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
                   </label>
                 </div>
                 <div className="auth-consent-wrap">
-                  <label className="auth-check auth-consent"><input type="checkbox" name="consent" value="yes" aria-describedby={fieldErrors.consent ? "auth-consent-error" : undefined} aria-invalid={Boolean(fieldErrors.consent)} /><span>I agree that Waseem Realty may contact me about this request.</span></label>
+                  <label className="auth-check auth-consent"><input type="checkbox" name="consent" value="yes" aria-describedby={fieldErrors.consent ? "auth-consent-error" : undefined} aria-invalid={Boolean(fieldErrors.consent)} /><span>I agree to the <Link href="/terms-and-conditions" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", fontWeight: 600 }}>Terms &amp; Conditions</Link> and acknowledge the <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", fontWeight: 600 }}>Privacy Policy</Link>.</span></label>
                   {fieldErrors.consent && <span className="auth-field-error" id="auth-consent-error">{fieldErrors.consent}</span>}
                 </div>
                 <AuthButton loading={pending} success={success}>Register agency <span aria-hidden="true">→</span></AuthButton>
@@ -601,10 +611,10 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
 
             {view === "reset-success" && <div className="auth-success-state" role="status"><span className="auth-success-mark" aria-hidden="true">✓</span><h3 tabIndex={-1}>Password updated</h3><p>{notice || "Your new password is ready. Redirecting you to sign in…"}</p><button className="auth-secondary-link" type="button" onClick={() => setRoute("signin", true)}>Go to sign in <span aria-hidden="true">→</span></button></div>}
           </div>
-          <footer className="auth-card-footer"><span>Waseem Realty</span><span>Private workspace · Secure sign in</span></footer>
+          <footer className="auth-card-footer"><span>Namma Boomi</span><span>Private workspace · Secure sign in</span></footer>
         </GlassCard>
       </div>
-      <div className="auth-scene-footer">© {new Date().getFullYear()} Waseem Realty <span>·</span> Your agency, thoughtfully managed</div>
+      <div className="auth-scene-footer">© {new Date().getFullYear()} Namma Boomi <span>·</span> Your agency, thoughtfully managed</div>
       {loginStage && <LoginProgressDialog stage={loginStage} />}
     </main>
   );

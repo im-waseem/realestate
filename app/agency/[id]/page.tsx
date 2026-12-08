@@ -5,6 +5,9 @@ import Image from "next/image";
 import { submitAgencyQrEnquiry } from "@/app/actions";
 import { AgencyQrUpdateForm } from "@/components/agency-qr-update-form";
 import { AgencyCatalogResults } from "@/components/agency-catalog-results";
+import { SiteFooter } from "@/components/site-footer";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { UiIcon } from "@/components/ui-icon";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { PublicProperty } from "@/lib/supabase/database.types";
@@ -18,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const agency = await publicAgencyByIdOrSlug(id);
   const title = agency ? `${agency.name} | Property listings` : "Agency property listings";
-  const description = agency ? `Browse current properties from ${agency.name}, view listing details, and contact the agency directly.` : "Browse local properties and contact a Waseem Realty agency.";
+  const description = agency ? `Browse current properties from ${agency.name}, view listing details, and contact the agency directly.` : "Browse local properties and contact a Namma Boomi agency.";
   return {
     title,
     description,
@@ -95,7 +98,7 @@ export default async function AgencyQrPage({ params, searchParams }: {
 
   return (
     <main className="agency-qr-page">
-      <header className="agency-qr-header"><Link href="/" className="agency-qr-brand">Waseem Realty</Link><span>Agency enquiry</span></header>
+      <header className="agency-qr-header"><Link href="/" className="agency-qr-brand">NAMMA BOOMI</Link><div style={{ display: "flex", alignItems: "center", gap: 12 }}><span>Agency portfolio</span><ThemeToggle compact /></div></header>
       {agency ? (
         <div className="agency-qr-content" style={agencyThemeStyle}>
           <section className="agency-qr-intro">
@@ -112,8 +115,8 @@ export default async function AgencyQrPage({ params, searchParams }: {
               <Link className={intent === "lease" ? "active" : ""} href={catalogHref({ intent: "lease", page: "" })}>For Lease ({leaseCount})</Link>
             </nav>
             <form className="agency-catalog-filters" action={`/${encodeURIComponent(publicSlug)}`}>
-              <label className="agency-catalog-search"><span aria-hidden="true">⌕</span><input type="search" name="q" defaultValue={searchText} maxLength={100} placeholder="Search properties by title or location..." /></label>
-              <details className="agency-catalog-filter-menu"><summary>☷ Filters</summary><div className="agency-catalog-filter-fields">
+              <label className="agency-catalog-search"><span aria-hidden="true"><UiIcon name="search" size={16} /></span><input type="search" name="q" defaultValue={searchText} maxLength={100} placeholder="Search properties by title or location..." /></label>
+              <details className="agency-catalog-filter-menu"><summary><UiIcon name="filter" size={15} /> Filters</summary><div className="agency-catalog-filter-fields">
                 <label>Property type<select name="type" defaultValue={propertyType}><option value="">All types</option>{publicPropertyTypes.map(type => <option key={type}>{type}</option>)}</select></label>
                 <label>Minimum price<input type="number" name="min" min="0" defaultValue={query.min || ""} placeholder="No minimum" /></label>
                 <label>Maximum price<input type="number" name="max" min="0" defaultValue={query.max || ""} placeholder="No maximum" /></label>
@@ -164,7 +167,7 @@ export default async function AgencyQrPage({ params, searchParams }: {
       ) : (
         <section className="agency-qr-unavailable"><p className="kicker">QR LINK UNAVAILABLE</p><h1>This agency page isn’t available.</h1><p>Ask the agency for an up-to-date QR code or return to the property catalogue.</p><Link href="/properties">Browse properties</Link></section>
       )}
-      <footer className="agency-qr-footer">Powered by Waseem Realty</footer>
+      <SiteFooter agencyName={agency?.name} />
     </main>
   );
 }

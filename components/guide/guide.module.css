@@ -816,3 +816,37 @@
   .articlePager a:last-child { text-align: left; }
   .footer { flex-wrap: wrap; }
 }
+
+/* Namma Boomi Theme Alignment (Light + Dark) */
+.page { background: var(--nb-bg); color: var(--nb-text); }
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--nb-glass); border-bottom-color: var(--nb-glass-border); backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%); }
+.brand, .homeLink, .footer a, .backToGuide { color: var(--nb-text); }
+.brand span { border-left-color: var(--nb-border); color: var(--nb-text-secondary); }
+.hero { background: var(--nb-band-bg); color: var(--nb-band-text); border-bottom: 1px solid var(--nb-band-border); }
+.hero .eyebrow { color: var(--nb-accent); }
+.hero h1 em { color: var(--nb-accent); font-style: italic; }
+.heroCopy { color: var(--nb-band-muted); }
+.heroMeta span { border-color: var(--nb-band-border); color: var(--nb-band-text); }
+.eyebrow { color: var(--nb-accent); }
+.sectionHeading > p, .resultCount { color: var(--nb-text-secondary); }
+.searchLabel { color: var(--nb-text); }
+.searchLabel input { border-color: var(--nb-border); background: var(--nb-surface); color: var(--nb-text); }
+.articleCard, .workspaceGuide, .articleSidebar, .tableScroller, .articlePager a, .workspaceArticlePager button, .guideQuickLink, .officialSearches, .officialSearchLinks a, .guideCategoryFilters button, .topicActionLink, .documentStage, .propertyTypeChecklist, .propertyTypeChecklist article, .clearChecklist, .documentsProgress {
+  background: var(--nb-surface);
+  border-color: var(--nb-border);
+  color: var(--nb-text);
+}
+.articleCard:hover, .guideQuickLink:hover { border-color: var(--nb-accent); }
+.articleCard h2, .workspaceCardTitle, .article h1, .workspaceArticleTitle, .markdownContent h2, .markdownContent h3, .markdownContent strong, .guideWelcome h3, .guideLibraryHeading h3, .documentsChecklistIntro h3, .documentStageHeading h4, .propertyTypeChecklist article strong { color: var(--nb-text); }
+.articleCard p, .workspaceCardExcerpt, .workspaceIntro, .markdownContent, .guideWelcome p, .guideLibraryHeading > p, .officialSearches p, .guideQuickLink small, .documentsChecklistIntro p, .documentStageHeading p, .documentStage li label, .propertyTypeChecklist article small, .articleSidebar nav a { color: var(--nb-text-secondary); }
+.articleNumber, .quickLinkIcon, .documentStageHeading > span { background: var(--nb-accent-soft); color: var(--nb-accent); }
+.readLink, .markdownContent a, .backToArticles, .quickLinkArrow { color: var(--nb-accent); }
+.articleSidebar nav a:hover, .articleSidebar nav a.currentArticle, .guideCategoryFilters button.guideCategoryActive { background: var(--nb-btn-bg); color: var(--nb-btn-text); }
+.guideWelcome, .documentsChecklistIntro, .topicActions { background: var(--nb-surface-elevated); border-color: var(--nb-border); }
+.disclaimer, .workspaceDisclaimer, .articleDisclaimer, .markdownContent blockquote {
+  background: var(--nb-warn-bg); border-color: var(--nb-warn-border); color: var(--nb-warn-text);
+}
+.markdownContent code { background: var(--nb-bg-secondary); color: var(--nb-text); }
+.tableScroller th { background: var(--nb-surface-muted); color: var(--nb-text-secondary); }
+.tableScroller td, .tableScroller th, .articlePager, .workspaceArticlePager, .documentStageHeading { border-color: var(--nb-border); }
+

@@ -20,7 +20,7 @@ export function WorkspaceExcelExport() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] || "waseem-realty-workspace.xlsx";
+      anchor.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] || "namma-boomi-workspace.xlsx";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();

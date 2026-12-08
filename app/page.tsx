@@ -10,10 +10,10 @@ import { createDemoSeed } from "@/lib/demo/seed";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: { absolute: "Waseem Realty | Your agency. Your properties. Your workspace." },
-  description: "A real estate workspace for agencies to manage property listings, customer enquiries, and their team in one place.",
+  title: { absolute: "Namma Boomi | Find Your Place. Own Your Future." },
+  description: "Namma Boomi is a real estate marketplace and agency workspace to discover properties, manage customer enquiries, and connect with verified agencies.",
   alternates: { canonical: "/" },
-  openGraph: { title: "Waseem Realty | Your agency. Your properties. Your workspace.", description: "A real estate workspace for agencies to manage property listings, customer enquiries, and their team in one place.", url: "/", type: "website", images: [{ url: "/images/architecture.jpg", width: 1600, height: 1000, alt: "A light-filled Waseem Realty home" }] },
+  openGraph: { title: "Namma Boomi | Find Your Place. Own Your Future.", description: "Discover exceptional properties, connect with verified agencies, and manage listings in one place.", url: "/", type: "website", images: [{ url: "/images/architecture.jpg", width: 1600, height: 1000, alt: "Namma Boomi contemporary architectural home" }] },
 };
 
 export default async function HomePage() {

@@ -2,17 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { NearbyPlace, NearbyPlaceCategory } from "@/lib/db";
+import { UiIcon, type UiIconName } from "@/components/ui-icon";
 import styles from "./agency-property-detail.module.css";
 
-const filters: { label: string; category: NearbyPlaceCategory | "all"; icon: string }[] = [
-  { label: "All nearby", category: "all", icon: "⌖" },
-  { label: "Railway", category: "railway", icon: "▤" },
-  { label: "Metro", category: "metro", icon: "▣" },
-  { label: "Bus stops", category: "bus", icon: "▰" },
-  { label: "Parks", category: "park", icon: "♧" },
-  { label: "Schools", category: "school", icon: "⌂" },
-  { label: "Hospitals", category: "hospital", icon: "✚" },
-  { label: "Markets", category: "market", icon: "◇" },
+const filters: { label: string; category: NearbyPlaceCategory | "all"; icon: UiIconName }[] = [
+  { label: "All nearby", category: "all", icon: "map" },
+  { label: "Railway", category: "railway", icon: "train" },
+  { label: "Metro", category: "metro", icon: "metro" },
+  { label: "Bus stops", category: "bus", icon: "bus" },
+  { label: "Parks", category: "park", icon: "park" },
+  { label: "Schools", category: "school", icon: "school" },
+  { label: "Hospitals", category: "hospital", icon: "hospital" },
+  { label: "Markets", category: "market", icon: "market" },
 ];
 
 function distanceLabel(distance: number) {
@@ -51,10 +52,10 @@ export function AgencyNearbyPlaces({ places, locality, city, postalCode, lat, ln
     <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>THE NEIGHBOURHOOD</p><h2 id="nearby-title">Around this property</h2></div><span className={styles.nearbyCount}>{latestPlaces.length} places</span></div>
     <p className={styles.nearbySubtitle}>{[locality, city, postalCode].filter(Boolean).join(", ")} <span>· Nearby distances are approximate</span></p>
     <div className={styles.nearbyFilters} role="group" aria-label="Filter nearby places">
-      {filters.map(item => <button type="button" key={item.category} className={filter === item.category ? styles.filterActive : ""} aria-pressed={filter === item.category} onClick={() => setFilter(item.category)}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}
+      {filters.map(item => <button type="button" key={item.category} className={filter === item.category ? styles.filterActive : ""} aria-pressed={filter === item.category} onClick={() => setFilter(item.category)}><span aria-hidden="true"><UiIcon name={item.icon} size={14} /></span>{item.label}</button>)}
     </div>
     {visible.length ? <ul className={styles.nearbyList}>{visible.map((place, index) => <li key={`${place.category}-${place.name}-${index}`}>
-      <span className={styles.nearbyIcon} aria-hidden="true">{filters.find(item => item.category === place.category)?.icon || "⌖"}</span>
+      <span className={styles.nearbyIcon} aria-hidden="true"><UiIcon name={filters.find(item => item.category === place.category)?.icon || "map"} size={15} /></span>
       <span className={styles.nearbyName}><strong>{place.name}</strong><small>{filters.find(item => item.category === place.category)?.label.replace(/s$/, "")}</small></span>
       <span className={styles.distance}>{distanceLabel(place.distance_m)}</span>
     </li>)}</ul> : <div className={styles.nearbyEmpty}>{latestPlaces.length ? `No ${selectedFilter?.label.toLowerCase()} found in the 10 closest places.` : loading ? "Finding the 10 closest places…" : lookupMessage || "Nearby places are temporarily unavailable for this map point. Please check back soon."}</div>}

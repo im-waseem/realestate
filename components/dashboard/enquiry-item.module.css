@@ -719,3 +719,30 @@
     font-size: 12px;
   }
 }
+
+/* Namma Boomi Theme Alignment (Light + Dark) */
+.tableScroller, .dialog, .openButton, .closeButton, .whatsappShare select, .whatsappPreview {
+  background: var(--nb-surface);
+  border-color: var(--nb-border);
+  color: var(--nb-text);
+}
+.head, .table th { background: var(--nb-surface-muted); color: var(--nb-text-secondary); border-bottom-color: var(--nb-border); }
+.table { color: var(--nb-text); }
+.row, .table td, .dialogHeader, .form, .deleteForm { border-color: var(--nb-border); }
+.row:nth-of-type(even) { background: var(--nb-surface-elevated); }
+.row:hover { background: var(--nb-bg-secondary); }
+.rowOpen { background: var(--nb-accent-soft); box-shadow: inset 4px 0 0 var(--nb-accent); }
+.customerCopy strong, .customerRef, .whatsappShare label, .form label { color: var(--nb-text); }
+.customerCopy small, .cellAgency, .agency, .maskedPhone, .requirements, .enquiryPagination, .whatsappShare small { color: var(--nb-text-secondary); }
+.cellContact a, .contact a, .openButton:hover { color: var(--nb-accent); }
+.avatar, .badgeIntent { background: var(--nb-accent-soft); color: var(--nb-accent); }
+.whatsappShare, .notes { background: var(--nb-surface-elevated); border-color: var(--nb-border); color: var(--nb-text-secondary); }
+.form input, .form select, .form textarea { background: var(--nb-surface-elevated); border-color: var(--nb-border); color: var(--nb-text); }
+.enquiryPagination a { background: var(--nb-surface); border-color: var(--nb-border); color: var(--nb-text); }
+.enquiryPagination a:hover { border-color: var(--nb-accent); color: var(--nb-accent); }
+.enquiryPagination [aria-disabled="true"] { background: var(--nb-surface-muted); border-color: var(--nb-border); color: var(--nb-text-tertiary); }
+@media (max-width: 760px) {
+  .row, .row:nth-of-type(even), .row:hover { background: var(--nb-surface); border-color: var(--nb-border); }
+  .rowOpen { background: var(--nb-accent-soft); border-color: var(--nb-accent); }
+}
+

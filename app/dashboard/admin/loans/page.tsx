@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { logout, updateAgencyLoanFields, updateAgencyLoanProduct } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
 import { LoanLeadActionForm } from "@/components/dashboard/loan-lead-action-form";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { UiIcon } from "@/components/ui-icon";
 import { DeleteLoanLeadButton } from "@/components/dashboard/delete-loan-lead-button";
 import { loanStatusLabel } from "@/lib/loan-status";
 import { requireUser } from "@/lib/auth";
@@ -59,23 +61,23 @@ export default async function AdminLoansPage({ searchParams }: { searchParams: P
 
   return <WorkspaceShell theme="platform" defaultView="loans" allowedViews={[]}>
     <aside className="dashboard-sidebar">
-      <Link className="dashboard-sidebar-brand" href="/dashboard"><span className="dashboard-sidebar-brandmark">W</span><span className="dashboard-sidebar-brandtext">WASEEM REALTY<small>WORKSPACE</small></span></Link>
+      <Link className="dashboard-sidebar-brand" href="/dashboard"><span className="dashboard-sidebar-brandmark">N</span><span className="dashboard-sidebar-brandtext">NAMMA BOOMI<small>WORKSPACE</small></span></Link>
       <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{user.name}</strong><small>Super admin</small></span></div>
       <p className="dashboard-sidebar-label">WORKSPACE</p>
       <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav">
-        <Link href="/dashboard"><span aria-hidden="true">▦</span><span>Overview</span></Link>
-        <Link href="/dashboard#agencies"><span aria-hidden="true">▣</span><span>Agencies</span></Link>
-        <Link href="/dashboard/admin/agencies"><span aria-hidden="true">✓</span><span>Agency approvals</span></Link>
-        <Link href="/dashboard#inventory"><span aria-hidden="true">⌂</span><span>Properties</span></Link>
-        <Link href="/dashboard/admin/loans" aria-current="page"><span aria-hidden="true">◤</span><span>Loan applications</span></Link>
-        <Link href="/dashboard#loan-settings"><span aria-hidden="true">⚙</span><span>Loan settings</span></Link>
-        <Link href="/dashboard#team"><span aria-hidden="true">♧</span><span>Team</span></Link>
+        <Link href="/dashboard"><span aria-hidden="true"><UiIcon name="overview" size={16} /></span><span>Overview</span></Link>
+        <Link href="/dashboard#agencies"><span aria-hidden="true"><UiIcon name="agencies" size={16} /></span><span>Agencies</span></Link>
+        <Link href="/dashboard/admin/agencies"><span aria-hidden="true"><UiIcon name="check" size={16} /></span><span>Agency approvals</span></Link>
+        <Link href="/dashboard#inventory"><span aria-hidden="true"><UiIcon name="home" size={16} /></span><span>Properties</span></Link>
+        <Link href="/dashboard/admin/loans" aria-current="page"><span aria-hidden="true"><UiIcon name="loans" size={16} /></span><span>Loan applications</span></Link>
+        <Link href="/dashboard#loan-settings"><span aria-hidden="true"><UiIcon name="settings" size={16} /></span><span>Loan settings</span></Link>
+        <Link href="/dashboard#team"><span aria-hidden="true"><UiIcon name="team" size={16} /></span><span>Team</span></Link>
       </nav>
       <div className="dashboard-sidebar-bottom"><Link className="dashboard-sidebar-public" href="/">View public website</Link><form action={logout}><button className="dashboard-sidebar-signout" type="submit">Sign out</button></form></div>
     </aside>
     <div className="dashboard-main">
       <main className="workspace dashboard platform-dashboard-page">
-        <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><details className="dashboard-user-menu"><summary><span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{user.name}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{user.name}</strong><small>{user.email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></header>
+        <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><div className="workspace-topbar-actions"><ThemeToggle compact /><details className="dashboard-user-menu"><summary><span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{user.name}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{user.name}</strong><small>{user.email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></div></header>
         <p className="kicker">PLATFORM ADMINISTRATION</p>
         <h1>Loan <em>applications.</em></h1>
         {q.message && <p className="notice" role="status">{q.message}</p>}

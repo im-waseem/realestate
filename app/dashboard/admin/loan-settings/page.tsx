@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { logout, saveCommissionRule, saveLender, saveLoanType } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { UiIcon, type UiIconName } from "@/components/ui-icon";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
@@ -33,25 +35,25 @@ function RuleFields({ rule, loanTypes, lenders, agencies }: { rule?: CommissionR
 }
 
 function Sidebar({ children, userName, email }: { children: ReactNode; userName: string; email: string }) {
-  const links: [string, string, string][] = [
-    ["/dashboard", "▦", "Overview"],
-    ["/dashboard#agencies", "▣", "Agencies"],
-    ["/dashboard/admin/agencies", "✓", "Agency approvals"],
-    ["/dashboard#inventory", "⌂", "Properties"],
-    ["/dashboard#loans", "▤", "Loans"],
-    ["/dashboard/admin/loan-settings", "⚙", "Loan settings"],
-    ["/dashboard#team", "♧", "Team"],
+  const links: [string, UiIconName, string][] = [
+    ["/dashboard", "overview", "Overview"],
+    ["/dashboard#agencies", "agencies", "Agencies"],
+    ["/dashboard/admin/agencies", "check", "Agency approvals"],
+    ["/dashboard#inventory", "home", "Properties"],
+    ["/dashboard#loans", "loans", "Loans"],
+    ["/dashboard/admin/loan-settings", "settings", "Loan settings"],
+    ["/dashboard#team", "team", "Team"],
   ];
   return <WorkspaceShell theme="platform" defaultView="loans" allowedViews={[]}>
     <aside className="dashboard-sidebar">
-      <Link className="dashboard-sidebar-brand" href="/dashboard"><span className="dashboard-sidebar-brandmark">W</span><span className="dashboard-sidebar-brandtext">WASEEM REALTY<small>WORKSPACE</small></span></Link>
+      <Link className="dashboard-sidebar-brand" href="/dashboard"><span className="dashboard-sidebar-brandmark">N</span><span className="dashboard-sidebar-brandtext">NAMMA BOOMI<small>WORKSPACE</small></span></Link>
       <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{userName.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{userName}</strong><small>Super admin</small></span></div>
       <p className="dashboard-sidebar-label">WORKSPACE</p>
-      <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav">{links.map(([href, icon, label]) => <Link key={href} href={href} aria-current={label === "Loan settings" ? "page" : undefined}><span aria-hidden="true">{icon}</span><span>{label}</span></Link>)}</nav>
+      <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav">{links.map(([href, icon, label]) => <Link key={href} href={href} aria-current={label === "Loan settings" ? "page" : undefined}><span aria-hidden="true"><UiIcon name={icon} size={16} /></span><span>{label}</span></Link>)}</nav>
       <div className="dashboard-sidebar-bottom"><Link className="dashboard-sidebar-public" href="/">View public website</Link><form action={logout}><button className="dashboard-sidebar-signout" type="submit">Sign out</button></form></div>
     </aside>
     <div className="dashboard-main"><main className="workspace dashboard platform-dashboard-page">
-      <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><details className="dashboard-user-menu"><summary><span className="dashboard-user-avatar">{userName.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{userName}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{userName}</strong><small>{email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></header>
+      <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><div className="workspace-topbar-actions"><ThemeToggle compact /><details className="dashboard-user-menu"><summary><span className="dashboard-user-avatar">{userName.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{userName}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{userName}</strong><small>{email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></div></header>
       {children}
     </main></div>
   </WorkspaceShell>;

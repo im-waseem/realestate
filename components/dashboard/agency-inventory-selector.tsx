@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Property } from "@/lib/db";
 import { PropertyTable } from "@/components/dashboard/property-table";
+import { UiIcon } from "@/components/ui-icon";
 
 type AgencyOption = { id: string; name: string; status?: string };
 type InventoryProperty = Property & { agency_name?: string };
@@ -37,7 +38,7 @@ export function AgencyInventorySelector({ agencies, properties }: { agencies: Ag
       </select></label>
     </div>
     <div className="agency-inventory-current" aria-live="polite">
-      <span className="agency-inventory-current-icon" aria-hidden="true">⌂</span>
+      <span className="agency-inventory-current-icon" aria-hidden="true"><UiIcon name="home" size={16} /></span>
       <span><strong>{selectedAgency?.name || "All agency listings"}</strong><small>{visibleProperties.length} {visibleProperties.length === 1 ? "property" : "properties"} shown</small></span>
       {agencyId && <button type="button" className="text-button" onClick={() => setAgencyId("")}>Show all agencies</button>}
     </div>

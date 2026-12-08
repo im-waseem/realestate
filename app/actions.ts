@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { createHash, createHmac, randomInt, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
@@ -17,6 +17,12 @@ import { canAgencyEditLoanLead } from "@/lib/loan-leads/access";
 import { getDemoRole, isDemoCredentials } from "@/lib/demo-auth";
 import { DEMO_MODE, DEMO_SESSION_COOKIE } from "@/lib/demo/config";
 import { SESSION_ONLY_COOKIE } from "@/lib/auth/session";
+import {
+  CONTACT_CATEGORIES,
+  LEGAL_VERSION,
+  PRIVACY_REQUEST_TYPES,
+  REPORT_REASONS,
+} from "@/lib/site-config";
 import { z } from "zod";
 
 function field(form: FormData, key: string, max = 500) {
@@ -146,6 +152,7 @@ const agencyRegistrationSchema = z.object({
   rera_agent_number: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9/-]+$/),
   rera_state: z.string().trim().min(2).max(100),
   certificate: z.instanceof(File),
+  consent: z.literal("yes", { message: "Please agree to the Terms & Conditions and acknowledge the Privacy Policy." }),
 });
 const agencyAccessRequestSchema = z.object({
   agency: z.string().trim().min(2).max(150),
@@ -687,6 +694,7 @@ export async function register(form: FormData) {
       rera_agent_number: form.get("rera_agent_number"),
       rera_state: form.get("rera_state"),
       certificate: form.get("rera_certificate"),
+      consent: form.get("consent"),
     });
     if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Check the agency registration details.");
     const { name, agency: agencyName, email: emailAddress, phone, password: newPassword, rera_agent_number: reraAgentNumber, rera_state: reraState, certificate } = parsed.data;
@@ -760,7 +768,7 @@ export async function register(form: FormData) {
       id: randomUUID(),
       agency_id: agencyId,
       actor: name,
-      action: "Registered agency and is awaiting admin approval",
+      action: `Registered agency and is awaiting admin approval (Terms & Privacy v${LEGAL_VERSION} accepted @ ${new Date().toISOString()})`,
     });
     if (activityError) {
       await admin.storage.from("agency-rera-documents").remove([certificatePath]);
@@ -2542,4 +2550,225 @@ export async function deleteAdminLoanLead(form: FormData) {
   revalidatePath("/dashboard/admin/loans");
   revalidatePath("/dashboard/loans");
   redirect(`/dashboard/admin/loans?agency=${encodeURIComponent(lead.agency_id)}&message=Loan+application+deleted#agency-details`);
+}
+
+function makeSupportReference(prefix: "INQ" | "REP" | "PRV") {
+  const datePart = new Date().toISOString().slice(2, 10).replaceAll("-", "");
+  const codePart = randomUUID().slice(0, 6).toUpperCase();
+  return `NB-${prefix}-${datePart}-${codePart}`;
+}
+
+const supportContactSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name.").max(100, "Full name is too long."),
+  email: z.string().trim().email("Enter a valid email address.").max(254).transform((value) => value.toLowerCase()),
+  phone: z.string().trim().regex(/^[+\d ()-]{7,25}$/, "Enter a valid phone number."),
+  subject: z.string().trim().min(3, "Enter a short subject.").max(140, "Subject is too long."),
+  category: z.enum(CONTACT_CATEGORIES),
+  message: z.string().trim().min(10, "Please share at least 10 characters in your message.").max(2000),
+  consent: z.literal("yes", { message: "Please acknowledge the Privacy Policy before submitting." }),
+});
+
+export async function submitSupportContact(form: FormData) {
+  if (String(form.get("website") || "").trim()) {
+    return { ok: false as const, message: "Unable to process your request. Please reload the page and try again." };
+  }
+  const parsed = supportContactSchema.safeParse({
+    name: form.get("name"),
+    email: form.get("email"),
+    phone: form.get("phone"),
+    subject: form.get("subject"),
+    category: form.get("category"),
+    message: form.get("message"),
+    consent: form.get("consent"),
+  });
+  if (!parsed.success) {
+    return { ok: false as const, message: parsed.error.issues[0]?.message || "Please check all required fields." };
+  }
+  const reference = makeSupportReference("INQ");
+  if (DEMO_MODE) {
+    return {
+      ok: true as const,
+      demo: true,
+      reference,
+      message: "Demo mode: your enquiry passed validation locally. Connect Supabase in production to store and route live enquiries.",
+    };
+  }
+  try {
+    const admin = createSupabaseAdminClient();
+    const clientIp = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rateKey = createHash("sha256").update(`support-contact:${clientIp}`).digest("hex");
+    const { data: allowed, error: rateError } = await admin.rpc("realty_take_rate_limit", {
+      target_key: rateKey,
+      max_attempts: 5,
+      window_seconds: 3600,
+    });
+    throwIfError(rateError);
+    if (!allowed) {
+      return { ok: false as const, message: "Too many enquiries submitted recently. Please wait before trying again." };
+    }
+    const consentTimestamp = new Date().toISOString();
+    const { error } = await admin.from("activity").insert({
+      id: randomUUID(),
+      agency_id: null,
+      actor: `${parsed.data.name} <${parsed.data.email}>`,
+      action: `[Support Contact] ${reference} | Category: ${parsed.data.category} | Subject: ${parsed.data.subject} | Phone: ${parsed.data.phone} | Consent: v${LEGAL_VERSION} @ ${consentTimestamp} | Message: ${parsed.data.message}`,
+    });
+    throwIfError(error);
+    revalidatePath("/dashboard");
+    return {
+      ok: true as const,
+      demo: false,
+      reference,
+      message: "Your enquiry has been recorded for review by the Namma Boomi support team.",
+    };
+  } catch (error) {
+    return {
+      ok: false as const,
+      message: error instanceof Error && /Missing|Configure/i.test(error.message)
+        ? "Support submission is temporarily unavailable. Please email our support address directly."
+        : "We could not save your enquiry right now. Please try again shortly or email our support team directly.",
+    };
+  }
+}
+
+const listingReportSchema = z.object({
+  name: z.string().trim().min(2, "Enter your name.").max(100),
+  email: z.string().trim().email("Enter a valid email address.").max(254).transform((value) => value.toLowerCase()),
+  phone: z.string().trim().max(25).refine((value) => !value || /^[+\d ()-]{7,25}$/.test(value), "Enter a valid phone number."),
+  listing_reference: z.string().trim().min(2, "Enter the property title, ID, or listing link.").max(300),
+  agency_name: z.string().trim().max(150),
+  reason: z.enum(REPORT_REASONS),
+  details: z.string().trim().min(10, "Please describe the issue (at least 10 characters).").max(2000),
+  consent: z.literal("yes", { message: "Please acknowledge the Privacy Policy before sending a report." }),
+});
+
+export async function submitListingReport(form: FormData) {
+  if (String(form.get("website") || "").trim()) {
+    return { ok: false as const, message: "Unable to process your report. Please reload and try again." };
+  }
+  const parsed = listingReportSchema.safeParse({
+    name: form.get("name"),
+    email: form.get("email"),
+    phone: form.get("phone") || "",
+    listing_reference: form.get("listing_reference"),
+    agency_name: form.get("agency_name") || "",
+    reason: form.get("reason"),
+    details: form.get("details"),
+    consent: form.get("consent"),
+  });
+  if (!parsed.success) {
+    return { ok: false as const, message: parsed.error.issues[0]?.message || "Please check all required fields." };
+  }
+  const reference = makeSupportReference("REP");
+  if (DEMO_MODE) {
+    return {
+      ok: true as const,
+      demo: true,
+      reference,
+      message: "Demo mode: report validated locally. In production, listing reports are logged for trust & moderation review.",
+    };
+  }
+  try {
+    const admin = createSupabaseAdminClient();
+    const clientIp = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rateKey = createHash("sha256").update(`listing-report:${clientIp}`).digest("hex");
+    const { data: allowed, error: rateError } = await admin.rpc("realty_take_rate_limit", {
+      target_key: rateKey,
+      max_attempts: 5,
+      window_seconds: 3600,
+    });
+    throwIfError(rateError);
+    if (!allowed) {
+      return { ok: false as const, message: "Too many reports submitted recently. Please wait before trying again." };
+    }
+    const consentTimestamp = new Date().toISOString();
+    const { error } = await admin.from("activity").insert({
+      id: randomUUID(),
+      agency_id: null,
+      actor: `${parsed.data.name} <${parsed.data.email}>`,
+      action: `[Listing Report] ${reference} | Listing: ${parsed.data.listing_reference}${parsed.data.agency_name ? ` | Agency: ${parsed.data.agency_name}` : ""} | Reason: ${parsed.data.reason}${parsed.data.phone ? ` | Phone: ${parsed.data.phone}` : ""} | Consent: v${LEGAL_VERSION} @ ${consentTimestamp} | Details: ${parsed.data.details}`,
+    });
+    throwIfError(error);
+    revalidatePath("/dashboard");
+    return {
+      ok: true as const,
+      demo: false,
+      reference,
+      message: "Thank you. Your listing concern has been logged for moderator review.",
+    };
+  } catch {
+    return {
+      ok: false as const,
+      message: "Unable to record your listing report right now. Please try again or email our support inbox.",
+    };
+  }
+}
+
+const privacyRequestSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name.").max(100),
+  email: z.string().trim().email("Enter the email associated with your records.").max(254).transform((value) => value.toLowerCase()),
+  request_type: z.enum(PRIVACY_REQUEST_TYPES),
+  account_context: z.string().trim().min(2, "Indicate whether you are a visitor, enquirer, agent, or agency admin.").max(200),
+  details: z.string().trim().min(10, "Please describe what record or action you are requesting.").max(2000),
+  consent: z.literal("yes", { message: "Please confirm the acknowledgement before sending your request." }),
+});
+
+export async function submitPrivacyRequest(form: FormData) {
+  if (String(form.get("website") || "").trim()) {
+    return { ok: false as const, message: "Unable to submit request. Please reload the page and try again." };
+  }
+  const parsed = privacyRequestSchema.safeParse({
+    name: form.get("name"),
+    email: form.get("email"),
+    request_type: form.get("request_type"),
+    account_context: form.get("account_context"),
+    details: form.get("details"),
+    consent: form.get("consent"),
+  });
+  if (!parsed.success) {
+    return { ok: false as const, message: parsed.error.issues[0]?.message || "Please check all required fields." };
+  }
+  const reference = makeSupportReference("PRV");
+  if (DEMO_MODE) {
+    return {
+      ok: true as const,
+      demo: true,
+      reference,
+      message: "Demo mode: request validated locally. In production, DPDP privacy and deletion requests are queued for verification.",
+    };
+  }
+  try {
+    const admin = createSupabaseAdminClient();
+    const clientIp = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rateKey = createHash("sha256").update(`privacy-request:${clientIp}`).digest("hex");
+    const { data: allowed, error: rateError } = await admin.rpc("realty_take_rate_limit", {
+      target_key: rateKey,
+      max_attempts: 5,
+      window_seconds: 3600,
+    });
+    throwIfError(rateError);
+    if (!allowed) {
+      return { ok: false as const, message: "Too many requests from this network. Please try again later." };
+    }
+    const consentTimestamp = new Date().toISOString();
+    const { error } = await admin.from("activity").insert({
+      id: randomUUID(),
+      agency_id: null,
+      actor: `${parsed.data.name} <${parsed.data.email}>`,
+      action: `[Privacy Request] ${reference} | Type: ${parsed.data.request_type} | Role/Context: ${parsed.data.account_context} | Consent: v${LEGAL_VERSION} @ ${consentTimestamp} | Details: ${parsed.data.details}`,
+    });
+    throwIfError(error);
+    revalidatePath("/dashboard");
+    return {
+      ok: true as const,
+      demo: false,
+      reference,
+      message: "Your privacy request has been received for identity verification and processing. Account deletion is not automated immediately upon submission and will only occur after verification.",
+    };
+  } catch {
+    return {
+      ok: false as const,
+      message: "Unable to save your privacy request right now. Please email our support address directly.",
+    };
+  }
 }

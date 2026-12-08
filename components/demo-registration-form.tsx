@@ -10,7 +10,7 @@ export function DemoRegistrationForm({ submittedInitially = false }: { submitted
     <span aria-hidden="true">✓</span>
     <h3>Request received - demo mode</h3>
     <p>This was a demo submission. Nothing was sent to a server or saved.</p>
-    <Link className="btn" href="/">Return to Waseem Realty</Link>
+    <Link className="btn" href="/">Return to Namma Boomi</Link>
   </section>;
 
   return <form className="stack" onSubmit={(event) => { event.preventDefault(); setSubmitted(true); }}>

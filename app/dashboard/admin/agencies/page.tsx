@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { decideAgencyApproval, logout, updateAgencyFeature, verifyAgencyRera } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
 import { AgencyCatalogLink } from "@/components/dashboard/agency-catalog-link";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { UiIcon } from "@/components/ui-icon";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { supabaseData } from "@/lib/supabase/results";
@@ -34,23 +36,23 @@ export default async function AdminAgenciesPage({ searchParams }: { searchParams
   return (
     <WorkspaceShell theme="platform" defaultView="agencies" allowedViews={[]}>
       <aside className="dashboard-sidebar">
-        <Link className="dashboard-sidebar-brand" href="/dashboard"><span className="dashboard-sidebar-brandmark">W</span><span className="dashboard-sidebar-brandtext">WASEEM REALTY<small>WORKSPACE</small></span></Link>
+        <Link className="dashboard-sidebar-brand" href="/dashboard"><span className="dashboard-sidebar-brandmark">N</span><span className="dashboard-sidebar-brandtext">NAMMA BOOMI<small>WORKSPACE</small></span></Link>
         <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{user.name}</strong><small>Super admin</small></span></div>
         <p className="dashboard-sidebar-label">WORKSPACE</p>
         <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav">
-          <Link href="/dashboard"><span aria-hidden="true">▦</span><span>Overview</span></Link>
-          <Link href="/dashboard#agencies"><span aria-hidden="true">▣</span><span>Agencies</span></Link>
-          <Link href="/dashboard/admin/agencies" aria-current="page"><span aria-hidden="true">✓</span><span>Agency approvals</span></Link>
-          <Link href="/dashboard#inventory"><span aria-hidden="true">⌂</span><span>Properties</span></Link>
-          <Link href="/dashboard#guide"><span aria-hidden="true">▤</span><span>Real estate guide</span></Link>
-          <Link href="/dashboard#loans"><span aria-hidden="true">▤</span><span>Loans</span></Link>
-          <Link href="/dashboard#team"><span aria-hidden="true">♧</span><span>Team</span></Link>
+          <Link href="/dashboard"><span aria-hidden="true"><UiIcon name="overview" size={16} /></span><span>Overview</span></Link>
+          <Link href="/dashboard#agencies"><span aria-hidden="true"><UiIcon name="agencies" size={16} /></span><span>Agencies</span></Link>
+          <Link href="/dashboard/admin/agencies" aria-current="page"><span aria-hidden="true"><UiIcon name="check" size={16} /></span><span>Agency approvals</span></Link>
+          <Link href="/dashboard#inventory"><span aria-hidden="true"><UiIcon name="home" size={16} /></span><span>Properties</span></Link>
+          <Link href="/dashboard#guide"><span aria-hidden="true"><UiIcon name="guide" size={16} /></span><span>Real estate guide</span></Link>
+          <Link href="/dashboard#loans"><span aria-hidden="true"><UiIcon name="loans" size={16} /></span><span>Loans</span></Link>
+          <Link href="/dashboard#team"><span aria-hidden="true"><UiIcon name="team" size={16} /></span><span>Team</span></Link>
         </nav>
         <div className="dashboard-sidebar-bottom"><Link className="dashboard-sidebar-public" href="/">View public website</Link><form action={logout}><button className="dashboard-sidebar-signout" type="submit">Sign out</button></form></div>
       </aside>
       <div className="dashboard-main">
       <main className="workspace dashboard platform-dashboard-page">
-        <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><details className="dashboard-user-menu"><summary aria-label={`Account menu for ${user.name}`}><span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{user.name}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{user.name}</strong><small>{user.email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></header>
+        <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><div className="workspace-topbar-actions"><ThemeToggle compact /><details className="dashboard-user-menu"><summary aria-label={`Account menu for ${user.name}`}><span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{user.name}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{user.name}</strong><small>{user.email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></div></header>
         <div className="workspace-title">
           <div><p className="kicker">PLATFORM ADMINISTRATION</p><h1>Agency <em>approvals.</em></h1><p className="muted">Review registrations, RERA documents, and workspace access.</p></div>
         </div>

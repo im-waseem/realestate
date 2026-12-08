@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { logout } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { UiIcon } from "@/components/ui-icon";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
@@ -39,9 +41,9 @@ export default async function AdminLoanDocumentsPage() {
     <WorkspaceShell theme="platform" defaultView="loans" allowedViews={[]}>
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/dashboard">
-          <span className="dashboard-sidebar-brandmark">W</span>
+          <span className="dashboard-sidebar-brandmark">N</span>
           <span className="dashboard-sidebar-brandtext">
-            WASEEM REALTY<small>WORKSPACE</small>
+            NAMMA BOOMI<small>WORKSPACE</small>
           </span>
         </Link>
         <div className="dashboard-sidebar-account">
@@ -55,14 +57,14 @@ export default async function AdminLoanDocumentsPage() {
         </div>
         <p className="dashboard-sidebar-label">WORKSPACE</p>
         <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav">
-          <Link href="/dashboard"><span aria-hidden="true">▦</span><span>Overview</span></Link>
-          <Link href="/dashboard#agencies"><span aria-hidden="true">▣</span><span>Agencies</span></Link>
-          <Link href="/dashboard/admin/agencies"><span aria-hidden="true">✓</span><span>Agency approvals</span></Link>
-          <Link href="/dashboard#inventory"><span aria-hidden="true">⌂</span><span>Properties</span></Link>
-          <Link href="/dashboard/admin/loans"><span aria-hidden="true">◤</span><span>Loan applications</span></Link>
-          <Link href="/dashboard/admin/loans/documents" aria-current="page"><span aria-hidden="true">📄</span><span>Submitted documents</span></Link>
-          <Link href="/dashboard#loan-settings"><span aria-hidden="true">⚙</span><span>Loan settings</span></Link>
-          <Link href="/dashboard#team"><span aria-hidden="true">♧</span><span>Team</span></Link>
+          <Link href="/dashboard"><span aria-hidden="true"><UiIcon name="overview" size={16} /></span><span>Overview</span></Link>
+          <Link href="/dashboard#agencies"><span aria-hidden="true"><UiIcon name="agencies" size={16} /></span><span>Agencies</span></Link>
+          <Link href="/dashboard/admin/agencies"><span aria-hidden="true"><UiIcon name="check" size={16} /></span><span>Agency approvals</span></Link>
+          <Link href="/dashboard#inventory"><span aria-hidden="true"><UiIcon name="home" size={16} /></span><span>Properties</span></Link>
+          <Link href="/dashboard/admin/loans"><span aria-hidden="true"><UiIcon name="loans" size={16} /></span><span>Loan applications</span></Link>
+          <Link href="/dashboard/admin/loans/documents" aria-current="page"><span aria-hidden="true"><UiIcon name="document" size={16} /></span><span>Submitted documents</span></Link>
+          <Link href="/dashboard#loan-settings"><span aria-hidden="true"><UiIcon name="settings" size={16} /></span><span>Loan settings</span></Link>
+          <Link href="/dashboard#team"><span aria-hidden="true"><UiIcon name="team" size={16} /></span><span>Team</span></Link>
         </nav>
         <div className="dashboard-sidebar-bottom">
           <Link className="dashboard-sidebar-public" href="/">View public website</Link>
@@ -71,7 +73,7 @@ export default async function AdminLoanDocumentsPage() {
       </aside>
       <div className="dashboard-main">
         <main className="workspace dashboard platform-dashboard-page">
-          <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><details className="dashboard-user-menu"><summary><span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{user.name}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{user.name}</strong><small>{user.email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></header>
+          <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Platform control center</div><div className="workspace-topbar-actions"><ThemeToggle compact /><details className="dashboard-user-menu"><summary><span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-user-copy"><strong>{user.name}</strong><small>Administrator</small></span><span className="dashboard-user-chevron" aria-hidden="true">⌄</span></summary><div className="dashboard-user-menu-panel"><strong>{user.name}</strong><small>{user.email}</small><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></details></div></header>
           <p className="kicker">PLATFORM ADMINISTRATION</p>
           <h1>Submitted loan <em>documents.</em></h1>
           <section className="panel dashboard-section table-wrap">

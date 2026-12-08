@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { refreshSupabaseSession } from "@/lib/supabase/middleware";
 import { DEMO_MODE, DEMO_SESSION_COOKIE } from "@/lib/demo/config";
 
+import { PUBLIC_TRUST_PATHS } from "@/lib/site-config";
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (DEMO_MODE) {
@@ -18,7 +20,19 @@ export async function proxy(request: NextRequest) {
       if (pathname !== "/dashboard") return NextResponse.redirect(new URL("/dashboard", request.url));
       return NextResponse.next();
     }
-    if (pathname === "/" || pathname === "/login" || pathname === "/register" || pathname === "/guide" || pathname.startsWith("/guide/") || pathname === "/demo") {
+    if (
+      pathname === "/"
+      || pathname === "/login"
+      || pathname === "/register"
+      || pathname === "/properties"
+      || pathname.startsWith("/properties/")
+      || pathname === "/guide"
+      || pathname.startsWith("/guide/")
+      || pathname === "/sitemap.xml"
+      || pathname === "/robots.txt"
+      || (PUBLIC_TRUST_PATHS as readonly string[]).includes(pathname)
+      || pathname === "/demo"
+    ) {
       if (pathname === "/demo") return NextResponse.redirect(new URL("/dashboard", request.url));
       return NextResponse.next();
     }

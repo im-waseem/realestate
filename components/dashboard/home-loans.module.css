@@ -384,3 +384,27 @@
     flex-direction: column-reverse;
   }
 }
+
+/* Namma Boomi Theme Alignment (Light + Dark) */
+.controls label, .editForm label, .createForm label, .contact, .documentHeading, .documentFile { color: var(--nb-text); }
+.controls input, .controls select, .editForm select, .editForm textarea, .createForm input, .createForm select, .createForm textarea, .uploadButton, .drawerHeader button {
+  background: var(--nb-surface-elevated);
+  border-color: var(--nb-border);
+  color: var(--nb-text);
+}
+.tableWrap, .empty, .summaryGrid > div, .editForm {
+  background: var(--nb-surface);
+  border-color: var(--nb-border);
+  color: var(--nb-text);
+}
+.drawer { background: var(--nb-bg); color: var(--nb-text); }
+.drawerHeader, .documentRow { border-color: var(--nb-border); }
+.tableWrap td small, .empty p:not(.kicker), .drawerHeader p:last-child, .summaryGrid small, .sectionHeading > small, .documentFile > span:first-child small, .noDocuments, .privacyNote {
+  color: var(--nb-text-secondary);
+}
+.detailsButton, .verifyButton { color: var(--nb-accent); }
+.status { background: var(--nb-bg-secondary); color: var(--nb-text-secondary); }
+.status[data-status="sanctioned"], .status[data-status="disbursed"], .verified { background: var(--nb-success-bg); color: var(--nb-success-text); }
+.status[data-status="rejected"] { background: var(--nb-danger-bg); color: var(--nb-danger-text); }
+.status[data-status="submitted"], .unverified { background: var(--nb-warn-bg); color: var(--nb-warn-text); }
+

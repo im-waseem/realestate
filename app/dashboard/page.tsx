@@ -36,6 +36,7 @@ import { GuideWorkspace } from "@/components/guide/guide-workspace";
 import { getGuideArticles } from "@/lib/real-estate-guide";
 import { DemoWorkspace } from "@/app/demo/workspace";
 import { ActionToast } from "@/components/dashboard/action-toast";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { DEMO_MODE } from "@/lib/demo/config";
 
 type Agency = {
@@ -264,7 +265,7 @@ function SidebarIcon({ name }: { name: string }) {
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ toast?: string; message?: string; leadsPage?: string; enquiryStatus?: string; enquirySearch?: string; assignedTo?: string; propertyId?: string; openAgency?: string; openLoanAgency?: string }> }) {
   const query = await searchParams;
-  if (DEMO_MODE) return <><ActionToast event={query.toast} /><DemoWorkspace /></>;
+  if (DEMO_MODE) return <><ActionToast event={query.toast} /><DemoWorkspace guideArticles={getGuideArticles()} /></>;
   const user = await currentUser();
   if (!user) redirect("/no-access");
   if (user.role !== "super_admin" && user.agency_status !== "approved") {
@@ -278,17 +279,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <WorkspaceShell theme="agency" defaultView="overview" allowedViews={[]}>
         <ActionToast event={query.toast} />
         <aside className="dashboard-sidebar">
-          <Link className="dashboard-sidebar-brand" href="/"><span className="dashboard-sidebar-brandmark">{agency?.name?.slice(0, 1).toUpperCase() || "W"}</span><span className="dashboard-sidebar-brandtext">{agency?.name || "WASEEM REALTY"}<small>WORKSPACE</small></span></Link>
+          <Link className="dashboard-sidebar-brand" href="/"><span className="dashboard-sidebar-brandmark">{agency?.name?.slice(0, 1).toUpperCase() || "N"}</span><span className="dashboard-sidebar-brandtext">{agency?.name || "NAMMA BOOMI"}<small>WORKSPACE</small></span></Link>
           <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{user.name.slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{user.name}</strong><small>Agency workspace</small></span></div>
           <p className="dashboard-sidebar-label">WORKSPACE</p>
           <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav"><Link href="/dashboard" aria-current="page">Account status</Link></nav>
-          <div className="dashboard-sidebar-footer"><form action={logout}><button type="submit"><SidebarIcon name="logout" /> Sign out</button></form></div>
+          <div className="dashboard-sidebar-bottom"><form action={logout}><button className="dashboard-sidebar-signout" type="submit"><SidebarIcon name="logout" /> Sign out</button></form></div>
         </aside>
         <main className="dashboard-main">
-          <header className="dashboard-topbar"><p className="kicker">AGENCY WORKSPACE</p><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></header>
+          <div className="workspace dashboard">
+          <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Agency workspace</div><div className="workspace-topbar-actions"><ThemeToggle compact /><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></header>
           <section className="dashboard-content">
-            <div className="workspace-title"><div><p className="kicker">WORKSPACE ACCESS</p><h1>{suspended ? "Access suspended" : rejected ? "Application not approved" : "Awaiting approval"}</h1><p className="muted">{suspended ? "Your agency workspace is suspended. Contact Waseem Realty support for help restoring access." : rejected ? "Your agency registration was not approved. Contact Waseem Realty support if you need more information." : "Your registration and RERA documents are waiting for review. Dashboard access will be available after approval."}</p>{rejected && agency?.rejection_reason && <p><strong>Reason:</strong> {agency.rejection_reason}</p>}</div></div>
+            <div className="workspace-title"><div><p className="kicker">WORKSPACE ACCESS</p><h1>{suspended ? "Access suspended" : rejected ? "Application not approved" : "Awaiting approval"}</h1><p className="muted">{suspended ? "Your agency workspace is suspended. Contact Namma Boomi support for help restoring access." : rejected ? "Your agency registration was not approved. Contact Namma Boomi support if you need more information." : "Your registration and RERA documents are waiting for review. Dashboard access will be available after approval."}</p>{rejected && agency?.rejection_reason && <p><strong>Reason:</strong> {agency.rejection_reason}</p>}</div></div>
           </section>
+          </div>
         </main>
       </WorkspaceShell>
     );
@@ -494,15 +497,25 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     property_title: lead.property_id ? propertyTitleById.get(lead.property_id) : undefined,
     assignee_name: lead.assigned_to ? staffById.get(lead.assigned_to) : undefined,
   }));
-  const loanUpdatesResult = isSuperAdmin
-    ? await supabase.from("activity")
-      .select("id,agency_id,actor,action,created_at")
-      .like("action", "Updated home-loan request:%")
-      .order("created_at", { ascending: false })
-      .limit(8)
-    : null;
+  const [loanUpdatesResult, supportInboxResult] = isSuperAdmin
+    ? await Promise.all([
+        supabase.from("activity")
+          .select("id,agency_id,actor,action,created_at")
+          .like("action", "Updated home-loan request:%")
+          .order("created_at", { ascending: false })
+          .limit(8),
+        supabase.from("activity")
+          .select("id,agency_id,actor,action,created_at")
+          .or("action.like.[Support Contact]%,action.like.[Listing Report]%,action.like.[Privacy Request]%")
+          .order("created_at", { ascending: false })
+          .limit(12),
+      ])
+    : [null, null];
   const recentLoanUpdates = loanUpdatesResult
     ? supabaseData(loanUpdatesResult.data, loanUpdatesResult.error, "Unable to load recent loan updates")
+    : [];
+  const recentSupportItems = supportInboxResult
+    ? supabaseData(supportInboxResult.data, supportInboxResult.error, "Unable to load support and trust reports")
     : [];
   const agencyName = agencyDetails?.name;
   const pendingProperties = summary.pending;
@@ -568,8 +581,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <ActionToast event={query.toast} />
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/">
-          <span className="dashboard-sidebar-brandmark">{isSuperAdmin ? "W" : agencyName?.trim().slice(0, 1).toUpperCase() || "W"}</span>
-          <span className="dashboard-sidebar-brandtext">{isSuperAdmin ? "WASEEM REALTY" : agencyName || "AGENCY"}<small>WORKSPACE</small></span>
+          <span className="dashboard-sidebar-brandmark">{isSuperAdmin ? "N" : agencyName?.trim().slice(0, 1).toUpperCase() || "N"}</span>
+          <span className="dashboard-sidebar-brandtext">{isSuperAdmin ? "NAMMA BOOMI" : agencyName || "AGENCY"}<small>WORKSPACE</small></span>
         </Link>
 
         <div className="dashboard-sidebar-account">
@@ -613,17 +626,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <main className={`workspace dashboard ${isSuperAdmin ? "platform-dashboard-page" : "agency-dashboard-page"}`}>
         <header className="workspace-topbar">
           <div><span className="workspace-status-dot" /> {isSuperAdmin ? "Platform control center" : "Agency workspace"}</div>
-          <details className="dashboard-user-menu">
-            <summary aria-label={`Account menu for ${user.name}`}>
-              <span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span>
-              <span className="dashboard-user-copy"><strong>{user.name}</strong><small>{isSuperAdmin ? "Administrator" : agencyName || "Agency workspace"}</small></span>
-              <span className="dashboard-user-chevron" aria-hidden="true">⌄</span>
-            </summary>
-            <div className="dashboard-user-menu-panel">
-              <strong>{user.name}</strong><small>{user.email}</small>
-              <form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form>
-            </div>
-          </details>
+          <div className="workspace-topbar-actions">
+            <ThemeToggle compact />
+            <details className="dashboard-user-menu">
+              <summary aria-label={`Account menu for ${user.name}`}>
+                <span className="dashboard-user-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span>
+                <span className="dashboard-user-copy"><strong>{user.name}</strong><small>{isSuperAdmin ? "Administrator" : agencyName || "Agency workspace"}</small></span>
+                <span className="dashboard-user-chevron" aria-hidden="true">⌄</span>
+              </summary>
+              <div className="dashboard-user-menu-panel">
+                <strong>{user.name}</strong><small>{user.email}</small>
+                <form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form>
+              </div>
+            </details>
+          </div>
         </header>
         <Notice message={query.message} />
         <WorkspaceSection id="overview">
@@ -691,10 +707,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
         {isSuperAdmin && <WorkspaceSection id="analytics" className="dashboard-section">
           <div className="dashboard-section-heading">
-            <div><p className="kicker">SITE PERFORMANCE</p><h2>Analytics</h2></div>
-            <p className="muted">Production page views and popular routes from Vercel Web Analytics.</p>
+            <div><p className="kicker">SITE PERFORMANCE</p><h2>Analytics &amp; support inbox</h2></div>
+            <p className="muted">Production page views alongside customer contact enquiries, listing reports, and privacy requests.</p>
           </div>
           <AdminAnalyticsPanel />
+          <section className="panel dashboard-section" aria-label="Support, safety, and privacy inbox">
+            <div className="dashboard-section-heading">
+              <div><p className="kicker">TRUST &amp; SUPPORT LOG</p><h3>Contact enquiries, listing reports &amp; privacy requests</h3></div>
+            </div>
+            {recentSupportItems.length ? <div className="dashboard-list">{recentSupportItems.map((entry) => <article className="workspace-card" key={entry.id}><p><strong>{entry.action}</strong></p><p className="muted">{entry.actor} · {new Date(entry.created_at).toLocaleString("en-IN")}</p></article>)}</div> : <p className="muted">Submissions from Contact Us, Safety Center listing reports, and DPDP privacy requests appear here.</p>}
+          </section>
         </WorkspaceSection>}
 
         {!isSuperAdmin && agencyDetails && (

@@ -33,3 +33,15 @@
 .colorControl code { color:#64766b; font-size:10px; }
 @media(max-width:650px) { .editor { grid-template-columns:1fr; } .map { height:360px; min-height:360px; } }
 @media(max-width:760px) { .businessCard { grid-template-columns:1fr; } }
+
+/* Namma Boomi Theme Alignment */
+.businessCard { background: var(--nb-surface-elevated); border-color: var(--nb-border); box-shadow: var(--nb-shadow-sm); }
+.cardCopy h3 { color: var(--nb-text); font-family: var(--serif); }
+.cardCopy > p:not(.kicker) { color: var(--nb-text-secondary); }
+.livePill { background: var(--nb-surface); border-color: var(--nb-border); color: var(--nb-text); }
+.colorControl { background: var(--nb-surface); border-color: var(--nb-border); }
+.colorControl code { color: var(--nb-text-secondary); }
+.results { border-color: var(--nb-border); background: var(--nb-surface); }
+.results button { background: var(--nb-surface); color: var(--nb-text); }
+.results button:hover { background: var(--nb-surface-elevated); }
+

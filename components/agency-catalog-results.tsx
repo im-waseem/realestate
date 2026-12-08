@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import type { PublicProperty } from "@/lib/supabase/database.types";
 import { PropertyCard } from "@/components/property-card";
+import { UiIcon } from "@/components/ui-icon";
 import styles from "./agency-catalog-results.module.css";
 
 export function AgencyCatalogResults({ properties, agencySlug, emptyMessage, theme }: { properties: PublicProperty[]; agencySlug: string; emptyMessage: string; theme: { color: string; accent: string; font: string } }) {
@@ -29,12 +30,12 @@ export function AgencyCatalogResults({ properties, agencySlug, emptyMessage, the
     }
   }
 
-  if (!properties.length) return <div className={styles.empty}><span aria-hidden="true">⌂</span><strong>No properties match these filters</strong><p>{emptyMessage}</p></div>;
+  if (!properties.length) return <div className={styles.empty}><span aria-hidden="true"><UiIcon name="home" size={24} /></span><strong>No properties match these filters</strong><p>{emptyMessage}</p></div>;
   return <section className={styles.results} style={themeStyle} aria-label="Agency properties">
     <div className={styles.toolbar}>
       <div className={styles.views} role="group" aria-label="Listing view">
-        <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}>▦ <span>Grid</span></button>
-        <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>◎ <span>Map</span></button>
+        <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}><UiIcon name="grid" size={15} /> <span>Grid</span></button>
+        <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}><UiIcon name="map" size={15} /> <span>Map</span></button>
       </div>
       <button className={styles.share} type="button" onClick={() => void shareCatalog()} aria-label="Share agency catalog">↗ <span>Share collection</span></button>
     </div>

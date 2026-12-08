@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { UiIcon } from "@/components/ui-icon";
 import styles from "./agency-property-detail.module.css";
 
 export function AgencyPropertyGallery({ title, images }: { title: string; images: string[] }) {
@@ -12,7 +13,7 @@ export function AgencyPropertyGallery({ title, images }: { title: string; images
     <div className={`${styles.gallery} ${visibleImages.length === 1 ? styles.gallerySingle : ""}`}>
       {visibleImages.slice(0, 5).map((src, index) => <div className={`${styles.photo} ${index === 0 ? styles.photoMain : ""}`} key={`${src}-${index}`}>
         <Image src={src} alt={`${title}, photo ${index + 1}`} fill sizes={index === 0 ? "(max-width:700px) 100vw, 55vw" : "(max-width:700px) 50vw, 25vw"} priority={index === 0} unoptimized={src.startsWith("https://")} />
-        {index === 4 && images.length > 5 && !showAll && <button type="button" className={styles.showPhotos} onClick={() => setShowAll(true)}><span aria-hidden="true">▦</span> Show all {images.length} photos</button>}
+        {index === 4 && images.length > 5 && !showAll && <button type="button" className={styles.showPhotos} onClick={() => setShowAll(true)}><span aria-hidden="true"><UiIcon name="photos" size={15} /></span> Show all {images.length} photos</button>}
       </div>)}
     </div>
     {showAll && <div className={styles.extraPhotos}>
