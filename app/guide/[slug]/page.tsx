@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MarkdownContent } from "@/components/guide/markdown-content";
+import { PlatformHeader } from "@/components/platform";
 import { SiteFooter } from "@/components/site-footer";
-import { ThemeToggle } from "@/components/theme-toggle";
 import styles from "@/components/guide/guide.module.css";
 import { getGuideArticle, getGuideArticles } from "@/lib/real-estate-guide";
 
@@ -31,8 +31,8 @@ export default async function GuideArticlePage({ params }: { params: Promise<{ s
   const previous = articles[articleIndex - 1];
   const next = articles[articleIndex + 1];
 
-  return <main className={styles.page}>
-    <header className={styles.topbar}><Link href="/" className={styles.brand}>NAMMA BOOMI <span>PROPERTY GUIDE</span></Link><div style={{ display: "flex", alignItems: "center", gap: 12 }}><ThemeToggle compact /><Link href="/guide" className={styles.homeLink}>All guide articles</Link></div></header>
+  return <main className={styles.page} id="top">
+    <PlatformHeader />
     <div className={styles.articleLayout}>
       <aside className={styles.articleSidebar} aria-label="Guide navigation">
         <Link className={styles.backToGuide} href="/guide">← All articles</Link>

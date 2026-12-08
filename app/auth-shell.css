@@ -148,7 +148,6 @@
   border-color: var(--nb-glass-border);
   background: rgba(24, 25, 23, 0.86);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 .auth-card-topline { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 26px 32px 0; }
 .auth-card-step { color: var(--nb-text-secondary); font-size: 9px; font-weight: 700; letter-spacing: 0.14em; }

@@ -4,6 +4,7 @@ import { logout } from "@/app/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
 import { BrandMark } from "@/components/brand-mark";
+import { PagesDropdown, PlatformMobileMenu } from "@/components/nav-menus";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DEMO_MODE } from "@/lib/demo/config";
 
@@ -16,6 +17,56 @@ export async function PlatformHeader() {
     agencyName = supabaseData(data, error, "Unable to load agency branding")?.name;
   }
 
+  const primaryLinks = DEMO_MODE
+    ? [
+        { href: "/properties", label: "Catalog" },
+        { href: "/guide", label: "Property guide" },
+        { href: "/dashboard", label: "Workspace" },
+        { href: "/contact", label: "Contact" },
+      ]
+    : agencyName
+      ? [
+          { href: "/dashboard", label: "Workspace" },
+          { href: "/dashboard/properties", label: "My properties" },
+          { href: "/properties", label: "Catalog" },
+          { href: "/guide", label: "Guide" },
+        ]
+      : [
+          { href: "/properties", label: "Properties" },
+          { href: "/about", label: "About" },
+          { href: "/safety", label: "Safety" },
+          { href: "/contact", label: "Contact" },
+          ...(user ? [{ href: "/dashboard", label: "Workspace" }] : []),
+        ];
+
+  const mobileCtaHref = DEMO_MODE
+    ? "/dashboard"
+    : agencyName
+      ? "/dashboard/properties/new"
+      : user
+        ? "/dashboard"
+        : "/register";
+
+  const mobileCtaLabel = DEMO_MODE
+    ? "Workspace"
+    : agencyName
+      ? "+ Add property"
+      : user
+        ? "Dashboard"
+        : "List Property";
+
+  const mobileSecondaryHref = DEMO_MODE
+    ? "/login"
+    : !agencyName && !user
+      ? "/login"
+      : undefined;
+
+  const mobileSecondaryLabel = DEMO_MODE
+    ? "Demo sign in"
+    : !agencyName && !user
+      ? "Sign in"
+      : undefined;
+
   return (
     <header className="platform-header">
       <div className="platform-header-pill">
@@ -26,32 +77,16 @@ export async function PlatformHeader() {
             <small>{agencyName ? "AGENCY WORKSPACE" : "REAL ESTATE MARKETPLACE"}</small>
           </span>
         </Link>
-        <nav aria-label="Platform navigation">
-          {DEMO_MODE ? (
-            <>
-              <Link href="/properties">Catalog</Link>
-              <Link href="/guide">Property guide</Link>
-              <Link href="/dashboard">Workspace</Link>
-              <Link href="/register">For agencies</Link>
-            </>
-          ) : agencyName ? (
-            <>
-              <Link href="/dashboard">Workspace</Link>
-              <Link href="/dashboard/properties">My properties</Link>
-              <Link href="/properties">Catalog</Link>
-              <Link href="/guide">Guide</Link>
-            </>
-          ) : (
-            <>
-              <Link href="/properties">Properties</Link>
-              <Link href="/about">About</Link>
-              <Link href="/guide">Guide</Link>
-              <Link href="/safety">Safety</Link>
-              <Link href="/contact">Contact</Link>
-              {user && <Link href="/dashboard">Workspace</Link>}
-            </>
-          )}
+
+        <nav className="platform-desktop-nav" aria-label="Platform navigation">
+          {primaryLinks.map((item) => (
+            <Link key={item.href} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
+          <PagesDropdown />
         </nav>
+
         <div className="platform-header-actions">
           <ThemeToggle compact />
           {DEMO_MODE ? (
@@ -75,6 +110,14 @@ export async function PlatformHeader() {
               <Link className="btn small" href="/register">List Property <span aria-hidden="true">→</span></Link>
             </>
           )}
+
+          <PlatformMobileMenu
+            primaryLinks={primaryLinks}
+            ctaHref={mobileCtaHref}
+            ctaLabel={mobileCtaLabel}
+            secondaryHref={mobileSecondaryHref}
+            secondaryLabel={mobileSecondaryLabel}
+          />
         </div>
       </div>
     </header>

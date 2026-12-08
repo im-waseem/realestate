@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { logout, submitSupportContact } from "@/app/actions";
 import { BrandMark } from "@/components/brand-mark";
+import { PagesDropdown, PLATFORM_PAGE_LINKS } from "@/components/nav-menus";
 import { PropertyDetailsDialog, type PropertyDetails } from "@/components/property-details-dialog";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -348,14 +349,15 @@ export default function HomeClient({
                 {(DEMO_MODE || realEstateGuideEnabled) && (
                   <Link href={DEMO_MODE ? "/guide" : "/dashboard#guide"}>Guide</Link>
                 )}
+                <PagesDropdown />
               </>
             ) : (
               <>
                 <Link href="/properties">Properties</Link>
                 <Link href="/about">About</Link>
                 <Link href="/guide">Property Guide</Link>
-                <Link href="/safety">Safety</Link>
                 <Link href="/contact">Contact</Link>
+                <PagesDropdown />
                 {DEMO_MODE && <Link href="/demo">Demo</Link>}
               </>
             )}
@@ -394,12 +396,14 @@ export default function HomeClient({
               ref={menuButton}
               type="button"
               className="nb-menu-btn"
-              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-label={menuOpen ? "Close pages and navigation menu" : "Open pages and navigation menu"}
               aria-expanded={menuOpen}
               aria-controls="nb-mobile-nav"
               onClick={() => setMenuOpen((value) => !value)}
             >
-              <Icon name={menuOpen ? "close" : "menu"} size={18} />
+              <Icon name={menuOpen ? "close" : "menu"} size={16} />
+              <span className="nb-menu-label">Pages</span>
+              <span className="nb-menu-caret" aria-hidden="true">{menuOpen ? "▴" : "▾"}</span>
             </button>
           </div>
         </div>
@@ -412,18 +416,41 @@ export default function HomeClient({
               <Link href={DEMO_MODE ? "/dashboard#properties" : "/dashboard/properties/new"} onClick={() => setMenuOpen(false)}>Add Property</Link>
               <Link href="/properties" onClick={() => setMenuOpen(false)}>Agency Catalog</Link>
               {(DEMO_MODE || realEstateGuideEnabled) && <Link href={DEMO_MODE ? "/guide" : "/dashboard#guide"} onClick={() => setMenuOpen(false)}>Property Guide</Link>}
+              <details className="nb-mobile-pages-details" open>
+                <summary>
+                  <span>All Pages &amp; Trust Center</span>
+                  <span aria-hidden="true">▾</span>
+                </summary>
+                <div className="nb-mobile-links-grid">
+                  {PLATFORM_PAGE_LINKS.map((item) => (
+                    <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+                      <span>{item.label}</span>
+                      <small>{item.tag}</small>
+                    </Link>
+                  ))}
+                </div>
+              </details>
             </>
           ) : (
             <>
               <Link href="/properties" onClick={() => setMenuOpen(false)}>Browse Properties</Link>
-              <Link href="/about" onClick={() => setMenuOpen(false)}>About Namma Boomi</Link>
-              <Link href="/faq" onClick={() => setMenuOpen(false)}>FAQ &amp; Help</Link>
-              <Link href="/safety" onClick={() => setMenuOpen(false)}>Safety Center</Link>
-              <Link href="/contact" onClick={() => setMenuOpen(false)}>Contact Support</Link>
-              <Link href="/guide" onClick={() => setMenuOpen(false)}>Karnataka Property Guide</Link>
               <Link href="/login" onClick={() => setMenuOpen(false)}>Agency Sign In</Link>
               <Link href="/register" onClick={() => setMenuOpen(false)}>List Your Property</Link>
               {DEMO_MODE && <Link href="/demo" onClick={() => setMenuOpen(false)}>Interactive Demo</Link>}
+              <details className="nb-mobile-pages-details" open>
+                <summary>
+                  <span>All Pages &amp; Trust Center</span>
+                  <span aria-hidden="true">▾</span>
+                </summary>
+                <div className="nb-mobile-links-grid">
+                  {PLATFORM_PAGE_LINKS.map((item) => (
+                    <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+                      <span>{item.label}</span>
+                      <small>{item.tag}</small>
+                    </Link>
+                  ))}
+                </div>
+              </details>
             </>
           )}
           <div className="nb-mobile-drawer-footer">

@@ -111,14 +111,23 @@ export default async function Detail({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <PlatformHeader />
-      <main className={styles.market}>
+      <main className={`${styles.market} ${styles.detailWrap}`}>
         <Link className={styles.backLink} href="/properties">← Back to properties</Link>
-        <p className="kicker">{property.type} · FOR {property.intent.toUpperCase()}</p>
-        <h1>{property.title}</h1>
-        <p className={styles.intro}>{property.locality}, {property.city} · Listed by {property.agency_name}</p>
+
+        <header className={styles.detailHero}>
+          <p className="kicker">{property.type} · FOR {property.intent.toUpperCase()}</p>
+          <h1>{property.title}</h1>
+          <p className={styles.detailHeroSubtitle}>{property.locality}, {property.city} · Listed by {property.agency_name}</p>
+          <div className={styles.detailHeroPills}>
+            <span className={styles.detailHeroPill}><Money value={property.price} />{property.intent === "rent" ? " / month" : ""}</span>
+            {property.beds > 0 && <span className={styles.detailHeroPill}>{property.beds} {property.beds === 1 ? "Bedroom" : "Bedrooms"}</span>}
+            {property.baths > 0 && <span className={styles.detailHeroPill}>{property.baths} {property.baths === 1 ? "Bathroom" : "Bathrooms"}</span>}
+            <span className={styles.detailHeroPill}>{property.area.toLocaleString("en-IN")} sq ft</span>
+          </div>
+        </header>
 
         {images.length > 0 && (
-          <div className={styles.gallery} aria-label="Property photos">
+          <div className={`${styles.gallery} ${images.length === 1 ? styles.gallerySingle : ""}`} aria-label="Property photos">
             {images.map((image, index) => (
               <div key={image}>
                 <Image

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { GuideIndex } from "@/components/guide/guide-index";
+import { PlatformHeader } from "@/components/platform";
 import { SiteFooter } from "@/components/site-footer";
-import { ThemeToggle } from "@/components/theme-toggle";
 import styles from "@/components/guide/guide.module.css";
 import { getGuideArticles } from "@/lib/real-estate-guide";
 
@@ -14,8 +13,8 @@ export const metadata: Metadata = {
 
 export default function GuidePage() {
   const articles = getGuideArticles();
-  return <main className={styles.page}>
-    <header className={styles.topbar}><Link href="/" className={styles.brand}>NAMMA BOOMI <span>PROPERTY GUIDE</span></Link><div style={{ display: "flex", alignItems: "center", gap: 12 }}><ThemeToggle compact /><Link href="/" className={styles.homeLink}>Back to home</Link></div></header>
+  return <main className={styles.page} id="top">
+    <PlatformHeader />
     <section className={styles.hero}>
       <p className={styles.eyebrow}>KARNATAKA REAL ESTATE · BUY, SELL, DOCUMENTS</p>
       <h1>Understand the process.<br /><em>Protect your decision.</em></h1>

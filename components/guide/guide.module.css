@@ -819,7 +819,7 @@
 
 /* Namma Boomi Theme Alignment (Light + Dark) */
 .page { background: var(--nb-bg); color: var(--nb-text); }
-.topbar { position: sticky; top: 0; z-index: 40; background: var(--nb-glass); border-bottom-color: var(--nb-glass-border); backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%); }
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--nb-glass); border-bottom-color: var(--nb-glass-border); backdrop-filter: blur(22px) saturate(165%); }
 .brand, .homeLink, .footer a, .backToGuide { color: var(--nb-text); }
 .brand span { border-left-color: var(--nb-border); color: var(--nb-text-secondary); }
 .hero { background: var(--nb-band-bg); color: var(--nb-band-text); border-bottom: 1px solid var(--nb-band-border); }

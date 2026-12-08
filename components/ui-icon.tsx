@@ -26,7 +26,9 @@ export type UiIconName =
   | "bus"
   | "hospital"
   | "market"
-  | "plus";
+  | "plus"
+  | "menu"
+  | "close";
 
 export function UiIcon({
   name,
@@ -190,6 +192,8 @@ export function UiIcon({
       </>
     ),
     plus: <path d="M12 5v14M5 12h14" />,
+    menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+    close: <path d="m6 6 12 12M6 18 18 6" />,
   };
 
   return (

@@ -11,7 +11,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   max-width: 1280px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 32px);
   background: var(--nb-glass); border-bottom: 1px solid var(--nb-glass-border);
-  backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
 }
 .topbarRight {
   display: flex; align-items: center; gap: 12px;

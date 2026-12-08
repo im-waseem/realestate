@@ -11,7 +11,7 @@
 
 .header {
   position: fixed; top: 0; left: 256px; right: 0; height: 66px; padding: 0 28px;
-  background: var(--nb-glass); backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%);
+  background: var(--nb-glass); backdrop-filter: blur(22px) saturate(165%);
   border-bottom: 1px solid var(--nb-glass-border); z-index: 30;
   display: flex; align-items: center; justify-content: space-between;
 }
