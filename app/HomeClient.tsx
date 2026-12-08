@@ -738,30 +738,62 @@ export default function HomeClient({
                 ))}
               </div>
             ) : (
-              <div className="panel empty">
+              <div className="nb-empty-state">
                 <p className="kicker">NO MATCHING PROPERTIES</p>
                 <h3>No properties match your current filter.</h3>
-                <p className="muted">Adjust your search keywords, intent, or category to view more listings.</p>
+                <p>Adjust your search keywords, intent, or category to view more listings.</p>
                 <button
                   type="button"
-                  className="btn"
+                  className="nb-pill-cta"
                   onClick={() => { setSearchQuery(""); setSearchIntent(""); setSearchType(""); }}
                 >
-                  Reset search filters
+                  <span>Reset search filters</span>
+                  <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
                 </button>
               </div>
             )
           ) : (
-            <div className="panel empty">
-              <p className="kicker">PRIVATE AGENCY MARKETPLACE</p>
-              <h3>Sign in to view your agency&apos;s live listings.</h3>
-              <p className="muted">
-                On NammaBhoomi, property portfolios are private to each approved agency until shared via their public QR catalog link. Sign in to manage your properties or register a new agency workspace.
-              </p>
-              <div className="property-page-actions" style={{ justifyContent: "center", marginTop: 18 }}>
-                <Link href="/login" className="btn">Agency Sign In <Icon name="arrow" size={15} /></Link>
-                <Link href="/register" className="btn workspace-secondary">Register an Agency</Link>
-                {DEMO_MODE && <Link href="/demo" className="btn workspace-secondary">Try Demo Workspace</Link>}
+            <div className="nb-private-card">
+              <div className="nb-private-copy">
+                <p className="kicker">PRIVATE AGENCY MARKETPLACE</p>
+                <h3>
+                  Sign in to view your agency&apos;s <em>live listings.</em>
+                </h3>
+                <p>
+                  On NammaBhoomi, property portfolios stay private to each approved agency until shared via their public QR catalog link. Sign in to manage your properties or register a new agency workspace.
+                </p>
+                <div className="property-page-actions">
+                  <Link href="/login" className="nb-pill-cta">
+                    <span>Agency Sign In</span>
+                    <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
+                  </Link>
+                  <Link href="/register" className="btn workspace-secondary">Register an Agency</Link>
+                  {DEMO_MODE && <Link href="/demo" className="btn workspace-secondary">Try Demo Workspace</Link>}
+                </div>
+              </div>
+
+              <div className="nb-private-highlights" aria-label="Workspace highlights">
+                <div className="nb-private-item">
+                  <span className="nb-highlight-icon"><Icon name="shield" size={18} /></span>
+                  <div>
+                    <strong>Private Agency Isolation</strong>
+                    <span>Listings, client enquiries, and photos remain strictly isolated to your workspace.</span>
+                  </div>
+                </div>
+                <div className="nb-private-item">
+                  <span className="nb-highlight-icon"><Icon name="pin" size={18} /></span>
+                  <div>
+                    <strong>Shareable QR Catalogs</strong>
+                    <span>Share customer-visible property collections instantly with a branded agency link.</span>
+                  </div>
+                </div>
+                <div className="nb-private-item">
+                  <span className="nb-highlight-icon"><Icon name="home" size={18} /></span>
+                  <div>
+                    <strong>RERA Verified Onboarding</strong>
+                    <span>Built for trusted agencies managing residential, plot, and commercial deals.</span>
+                  </div>
+                </div>
               </div>
             </div>
           )}
