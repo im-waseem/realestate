@@ -11,12 +11,12 @@ import styles from "@/components/trust/trust.module.css";
 export const metadata: Metadata = {
   title: "About Us",
   description:
-    "Discover the mission, architectural design ethos, transparency principles, and agency workspace platform behind Namma Boomi.",
+    "Discover the mission, architectural design ethos, transparency principles, and agency workspace platform behind NammaBhoomi.",
   alternates: { canonical: "/about" },
   openGraph: {
-    title: "About Us | Namma Boomi",
+    title: "About Us | NammaBhoomi",
     description:
-      "How Namma Boomi brings structured clarity, regional property knowledge, and accountable agencies together.",
+      "How NammaBhoomi brings structured clarity, regional property knowledge, and accountable agencies together.",
     url: "/about",
     type: "website",
   },
@@ -35,7 +35,7 @@ export default function AboutPage() {
             Clarity in land, homes, and <em>ownership.</em>
           </h1>
           <p className={styles.heroLead}>
-            Namma Boomi connects property seekers with RERA-registered real estate agencies inside a calm, architectural workspace designed for accuracy rather than noisy portal clutter.
+            NammaBhoomi connects property seekers with RERA-registered real estate agencies inside a calm, architectural workspace designed for accuracy rather than noisy portal clutter.
           </p>
         </header>
 
@@ -44,7 +44,7 @@ export default function AboutPage() {
           <div className={styles.storyImageWrap}>
             <Image
               src="/images/architecture.jpg"
-              alt="Contemporary residence architecture on Namma Boomi"
+              alt="Contemporary residence architecture on NammaBhoomi"
               fill
               sizes="(max-width: 900px) 100vw, 48vw"
               priority
@@ -89,7 +89,7 @@ export default function AboutPage() {
           </article>
         </section>
 
-        {/* What We Do & Why Namma Boomi */}
+        {/* What We Do & Why NammaBhoomi */}
         <section className={`${styles.darkEditorialBand} ${styles.sectionSpace}`} aria-labelledby="what-we-do-heading">
           <p className="kicker" style={{ margin: "0 0 8px", color: "#DFC7A2" }}>WHAT WE DO</p>
           <h2 id="what-we-do-heading" style={{ fontFamily: "var(--serif)", fontSize: "clamp(26px, 3.2vw, 38px)", fontWeight: 500, margin: "0 0 18px" }}>
@@ -155,7 +155,7 @@ export default function AboutPage() {
         </section>
 
         {/* Contact CTA */}
-        <section className={`${styles.editorialBand} ${styles.sectionSpace}`} aria-label="Connect with Namma Boomi">
+        <section className={`${styles.editorialBand} ${styles.sectionSpace}`} aria-label="Connect with NammaBhoomi">
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 18 }}>
             <div>
               <p className="kicker" style={{ margin: "0 0 6px" }}>WORK WITH US</p>

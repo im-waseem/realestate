@@ -1,4 +1,4 @@
-# Namma Boomi
+# NammaBhoomi
 
 A multi-tenant real estate marketplace, public agency catalog, and workspace platform built with **Next.js 16** (App Router, React 19, TypeScript, Tailwind CSS) and **Supabase** (Auth, PostgreSQL with Row-Level Security, and private Storage), plus an optional browser-only Demo Mode.
 
@@ -51,7 +51,7 @@ NEXT_PUBLIC_DEMO_MODE=false
 
 # Optional
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_BUSINESS_EMAIL=hello@nammaboomi.com
+NEXT_PUBLIC_BUSINESS_EMAIL=hello@nammabhoomi.com
 ADMIN_NAME="Platform Admin"
 ADMIN_EMAIL=admin@example.com
 ```

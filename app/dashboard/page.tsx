@@ -293,7 +293,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <WorkspaceShell theme="agency" defaultView="overview" allowedViews={[]}>
         <ActionToast event={query.toast} />
         <aside className="dashboard-sidebar">
-          <Link className="dashboard-sidebar-brand" href="/"><BrandMark size={40} /><span className="dashboard-sidebar-brandtext">{agency?.name || "NAMMA BOOMI"}<small>WORKSPACE</small></span></Link>
+          <Link className="dashboard-sidebar-brand" href="/"><BrandMark size={40} /><span className="dashboard-sidebar-brandtext">{agency?.name || "NAMMABHOOMI"}<small>WORKSPACE</small></span></Link>
           <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{user.name.slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{user.name}</strong><small>Agency workspace</small></span></div>
           <p className="dashboard-sidebar-label">WORKSPACE</p>
           <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav"><Link href="/dashboard" aria-current="page">Account status</Link></nav>
@@ -303,7 +303,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="workspace dashboard">
           <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Agency workspace</div><div className="workspace-topbar-actions"><ThemeToggle compact /><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></header>
           <section className="dashboard-content">
-            <div className="workspace-title"><div><p className="kicker">WORKSPACE ACCESS</p><h1>{suspended ? "Access suspended" : rejected ? "Application not approved" : "Awaiting approval"}</h1><p className="muted">{suspended ? "Your agency workspace is suspended. Contact Namma Boomi support for help restoring access." : rejected ? "Your agency registration was not approved. Contact Namma Boomi support if you need more information." : "Your registration and RERA documents are waiting for review. Dashboard access will be available after approval."}</p>{rejected && agency?.rejection_reason && <p><strong>Reason:</strong> {agency.rejection_reason}</p>}</div></div>
+            <div className="workspace-title"><div><p className="kicker">WORKSPACE ACCESS</p><h1>{suspended ? "Access suspended" : rejected ? "Application not approved" : "Awaiting approval"}</h1><p className="muted">{suspended ? "Your agency workspace is suspended. Contact NammaBhoomi support for help restoring access." : rejected ? "Your agency registration was not approved. Contact NammaBhoomi support if you need more information." : "Your registration and RERA documents are waiting for review. Dashboard access will be available after approval."}</p>{rejected && agency?.rejection_reason && <p><strong>Reason:</strong> {agency.rejection_reason}</p>}</div></div>
           </section>
           </div>
         </main>
@@ -665,7 +665,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/">
           <BrandMark size={40} />
-          <span className="dashboard-sidebar-brandtext">{isSuperAdmin ? "NAMMA BOOMI" : agencyName || "AGENCY"}<small>WORKSPACE</small></span>
+          <span className="dashboard-sidebar-brandtext">{isSuperAdmin ? "NAMMABHOOMI" : agencyName || "AGENCY"}<small>WORKSPACE</small></span>
         </Link>
 
         <div className="dashboard-sidebar-account">

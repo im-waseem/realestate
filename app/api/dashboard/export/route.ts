@@ -96,11 +96,11 @@ export async function GET() {
       : [];
 
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = "Namma Boomi";
+    workbook.creator = "NammaBhoomi";
     workbook.created = new Date();
     const overview = workbook.addWorksheet("Overview");
     overview.addRows([
-      ["Namma Boomi workspace export", ""],
+      ["NammaBhoomi workspace export", ""],
       ["Scope", isAdmin ? "All agencies" : agencies[0]?.name || "Agency workspace"],
       ["Exported at", new Date().toISOString()],
       ["Properties", properties.length], ["Enquiries", leads.length], ["Orders and deals", deals.length],
@@ -121,7 +121,7 @@ export async function GET() {
     if (isAdmin) addDataSheet(workbook, "Activity", activity as unknown as Record<string, unknown>[]);
 
     const bytes = await workbook.xlsx.writeBuffer();
-    const filename = `namma-boomi-workspace-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const filename = `nammabhoomi-workspace-${new Date().toISOString().slice(0, 10)}.xlsx`;
     return new Response(bytes, { headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="${filename}"`,

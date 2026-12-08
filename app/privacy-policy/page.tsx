@@ -8,12 +8,12 @@ import { BUSINESS_EMAIL, SITE_NAME } from "@/lib/site-config";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How Namma Boomi collects, uses, stores, and protects personal data in accordance with the Digital Personal Data Protection Act, 2023 and platform architecture.",
+    "How NammaBhoomi collects, uses, stores, and protects personal data in accordance with the Digital Personal Data Protection Act, 2023 and platform architecture.",
   alternates: { canonical: "/privacy-policy" },
   openGraph: {
-    title: "Privacy Policy | Namma Boomi",
+    title: "Privacy Policy | NammaBhoomi",
     description:
-      "Learn how Namma Boomi handles property enquiries, agency accounts, documents, cookies, and data rights under India's DPDP Act, 2023.",
+      "Learn how NammaBhoomi handles property enquiries, agency accounts, documents, cookies, and data rights under India's DPDP Act, 2023.",
     url: "/privacy-policy",
     type: "website",
   },
@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
       eyebrow="PRIVACY & DATA PROTECTION · DPDP ACT 2023"
       title="Privacy"
       accentWord="Policy."
-      subtitle="A transparent explanation of what personal data Namma Boomi collects, why it is processed across property discovery and agency workspaces, and how you can exercise your data rights under Indian law."
+      subtitle="A transparent explanation of what personal data NammaBhoomi collects, why it is processed across property discovery and agency workspaces, and how you can exercise your data rights under Indian law."
       breadcrumbLabel="Privacy Policy"
       sections={SECTIONS}
     >

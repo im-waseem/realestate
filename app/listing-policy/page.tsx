@@ -8,12 +8,12 @@ import { SITE_NAME } from "@/lib/site-config";
 export const metadata: Metadata = {
   title: "Property Listing Policy",
   description:
-    "Standards, RERA declarations, photography rules, pricing honesty, duplicate listing rules, and moderation enforcement for property listings on Namma Boomi.",
+    "Standards, RERA declarations, photography rules, pricing honesty, duplicate listing rules, and moderation enforcement for property listings on NammaBhoomi.",
   alternates: { canonical: "/listing-policy" },
   openGraph: {
-    title: "Property Listing Policy | Namma Boomi",
+    title: "Property Listing Policy | NammaBhoomi",
     description:
-      "Rules for publishing residential, commercial, and land properties on Namma Boomi and reporting listing violations.",
+      "Rules for publishing residential, commercial, and land properties on NammaBhoomi and reporting listing violations.",
     url: "/listing-policy",
     type: "website",
   },

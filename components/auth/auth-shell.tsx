@@ -119,7 +119,7 @@ function LoginProgressDialog({ stage }: { stage: Exclude<LoginStage, null> }) {
             <path className="auth-progress-checkmark" d="m169 39 6 6 12-13" />
           </svg>
         </div>
-        <span className="auth-progress-eyebrow">NAMMA BOOMI</span>
+        <span className="auth-progress-eyebrow">NAMMABHOOMI</span>
         <h2 id="auth-progress-title">{isSuccess ? "You’re signed in" : "Welcome back"}</h2>
         <p>{isSuccess ? "Your workspace is ready. Taking you to your dashboard…" : "Securely preparing your agency workspace…"}</p>
         {!isSuccess && <div className="auth-progress-track" aria-label="Signing in"><span /></div>}
@@ -499,9 +499,9 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
       <div className="auth-background-glow auth-background-glow--two" aria-hidden="true" />
       <div className="auth-background-glow auth-background-glow--three" aria-hidden="true" />
       <header className="auth-scene-header">
-        <Link href="/" className="auth-brand" aria-label="Namma Boomi home">
+        <Link href="/" className="auth-brand" aria-label="NammaBhoomi home">
           <BrandMark size={34} />
-          <span>NAMMA BOOMI<small>REAL ESTATE MARKETPLACE</small></span>
+          <span>NAMMABHOOMI<small>REAL ESTATE MARKETPLACE</small></span>
         </Link>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span className="auth-secure-label"><span aria-hidden="true">●</span> Secure workspace access</span>
@@ -533,7 +533,7 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
                 {loginLockSeconds > 0 && <StatusMessage>Too many attempts. Try again in {loginLockSeconds} seconds.</StatusMessage>}
                 <div className="auth-form-row"><label className="auth-check"><input type="checkbox" name="remember" defaultChecked /><span>Remember me</span></label><button className="auth-text-link" type="button" onClick={() => setRoute("forgot")}>Forgot password?</button></div>
                 <AuthButton loading={pending} success={success} disabled={loginLockSeconds > 0}>Sign in <span aria-hidden="true">→</span></AuthButton>
-                <p className="auth-switch-copy">New to Namma Boomi? <button className="auth-text-link" type="button" onClick={() => setRoute("request")}>Request access</button></p>
+                <p className="auth-switch-copy">New to NammaBhoomi? <button className="auth-text-link" type="button" onClick={() => setRoute("request")}>Request access</button></p>
               </form>
               {demoMode && <aside className="auth-demo-panel" aria-label="Demo access options">
                 <div className="auth-demo-panel-heading"><span>Demo access</span><span className="auth-demo-badge">Local only</span></div>
@@ -611,10 +611,10 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
 
             {view === "reset-success" && <div className="auth-success-state" role="status"><span className="auth-success-mark" aria-hidden="true">✓</span><h3 tabIndex={-1}>Password updated</h3><p>{notice || "Your new password is ready. Redirecting you to sign in…"}</p><button className="auth-secondary-link" type="button" onClick={() => setRoute("signin", true)}>Go to sign in <span aria-hidden="true">→</span></button></div>}
           </div>
-          <footer className="auth-card-footer"><span>Namma Boomi</span><span>Private workspace · Secure sign in</span></footer>
+          <footer className="auth-card-footer"><span>NammaBhoomi</span><span>Private workspace · Secure sign in</span></footer>
         </GlassCard>
       </div>
-      <div className="auth-scene-footer">© {new Date().getFullYear()} Namma Boomi <span>·</span> Your agency, thoughtfully managed</div>
+      <div className="auth-scene-footer">© {new Date().getFullYear()} NammaBhoomi <span>·</span> Your agency, thoughtfully managed</div>
       {loginStage && <LoginProgressDialog stage={loginStage} />}
     </main>
   );

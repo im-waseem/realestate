@@ -80,14 +80,14 @@ function detailsText(property: ShareableProperty, origin = "") {
     }
   }
 
-  return `${details.join("\n")}\n\nShared by Namma Boomi`;
+  return `${details.join("\n")}\n\nShared by NammaBhoomi`;
 }
 
 export function PropertyShareActions({ property, compact = false }: { property: ShareableProperty; compact?: boolean }) {
   const toast = useToast();
   const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "");
   const text = detailsText(property, origin);
-  const subject = `${property.title} | Namma Boomi`;
+  const subject = `${property.title} | NammaBhoomi`;
 
   async function copyDetails() {
     try {

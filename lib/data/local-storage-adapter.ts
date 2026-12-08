@@ -3,7 +3,7 @@ import type { DemoEnquiry, DemoLoan, DemoOrder, DemoProperty, DemoServiceProvide
 import type { CrudRepository, DemoBrowserRepository } from "./contracts";
 import { DEMO_AUTH_ACTIVITY_STORAGE_KEY } from "@/lib/demo/config";
 
-export const DEMO_WORKSPACE_STORAGE_KEY = "namma_boomi_demo_v2_workspace";
+export const DEMO_WORKSPACE_STORAGE_KEY = "nammabhoomi_demo_v2_workspace";
 
 function load(): DemoWorkspaceData {
   if (typeof window === "undefined") throw new Error("The demo data store is available in the browser only.");

@@ -22,7 +22,7 @@ export function SiteFooter({
             <Link href="/" className="nb-footer-brand" aria-label={`${agencyName || SITE_NAME} home`}>
               <BrandMark size={36} />
               <span>
-                <strong>{agencyName || "NAMMA BOOMI"}</strong>
+                <strong>{agencyName || "NAMMABHOOMI"}</strong>
                 <small>{agencyName ? "AGENCY WORKSPACE" : "REAL ESTATE MARKETPLACE"}</small>
               </span>
             </Link>

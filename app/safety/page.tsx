@@ -10,10 +10,10 @@ import styles from "@/components/trust/trust.module.css";
 export const metadata: Metadata = {
   title: "Safety & Fraud Prevention Center",
   description:
-    "Practical steps to verify property ownership, check RERA records, avoid advance-payment scams, protect OTPs, and report suspicious listings on Namma Boomi.",
+    "Practical steps to verify property ownership, check RERA records, avoid advance-payment scams, protect OTPs, and report suspicious listings on NammaBhoomi.",
   alternates: { canonical: "/safety" },
   openGraph: {
-    title: "Safety & Fraud Prevention Center | Namma Boomi",
+    title: "Safety & Fraud Prevention Center | NammaBhoomi",
     description:
       "Protect yourself when buying, selling, or renting property. Learn essential checks and report suspicious listings.",
     url: "/safety",
@@ -50,12 +50,12 @@ const SAFETY_PRACTICES: { icon: UiIconName; title: string; body: string }[] = [
   {
     icon: "services",
     title: "Verify agent identity",
-    body: "Check the agency profile on Namma Boomi, confirm the representative's name, telephone, and RERA agent registration, and cross-check written owner authorization.",
+    body: "Check the agency profile on NammaBhoomi, confirm the representative's name, telephone, and RERA agent registration, and cross-check written owner authorization.",
   },
   {
     icon: "settings",
     title: "Never share OTPs or passwords",
-    body: "Namma Boomi and legitimate banks will never ask for your account password, banking PIN, or one-time passcodes (OTPs) over phone calls or chat.",
+    body: "NammaBhoomi and legitimate banks will never ask for your account password, banking PIN, or one-time passcodes (OTPs) over phone calls or chat.",
   },
   {
     icon: "filter",

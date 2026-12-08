@@ -62,7 +62,7 @@ export default async function AdminLoansPage({ searchParams }: { searchParams: P
 
   return <WorkspaceShell theme="platform" defaultView="loans" allowedViews={[]}>
     <aside className="dashboard-sidebar">
-      <Link className="dashboard-sidebar-brand" href="/dashboard"><BrandMark size={40} /><span className="dashboard-sidebar-brandtext">NAMMA BOOMI<small>WORKSPACE</small></span></Link>
+      <Link className="dashboard-sidebar-brand" href="/dashboard"><BrandMark size={40} /><span className="dashboard-sidebar-brandtext">NAMMABHOOMI<small>WORKSPACE</small></span></Link>
       <div className="dashboard-sidebar-account"><span className="dashboard-sidebar-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span><span className="dashboard-sidebar-account-copy"><strong>{user.name}</strong><small>Super admin</small></span></div>
       <p className="dashboard-sidebar-label">WORKSPACE</p>
       <nav aria-label="Dashboard sections" className="dashboard-sidebar-nav">

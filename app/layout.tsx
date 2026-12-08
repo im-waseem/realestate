@@ -32,14 +32,14 @@ const playfair = Playfair_Display({
   style: ["normal", "italic"],
 });
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("namma-boomi-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("nammabhoomi-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app"),
-  title: { default: "Namma Boomi | Find Your Place. Own Your Future.", template: "%s | Namma Boomi" },
-  description: "Namma Boomi is a modern real estate marketplace and agency workspace for discovering properties, managing enquiries, and owning your future.",
+  title: { default: "NammaBhoomi | Find Your Place. Own Your Future.", template: "%s | NammaBhoomi" },
+  description: "NammaBhoomi is a modern real estate marketplace and agency workspace for discovering properties, managing enquiries, and owning your future.",
   robots: DEMO_MODE ? { index: false, follow: false } : undefined,
-  applicationName: "Namma Boomi",
+  applicationName: "NammaBhoomi",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
@@ -49,15 +49,15 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "Namma Boomi | Find Your Place. Own Your Future.",
-    description: "Discover exceptional properties, connect with verified agencies, and manage your real estate portfolio on Namma Boomi.",
-    siteName: "Namma Boomi",
+    title: "NammaBhoomi | Find Your Place. Own Your Future.",
+    description: "Discover exceptional properties, connect with verified agencies, and manage your real estate portfolio on NammaBhoomi.",
+    siteName: "NammaBhoomi",
     locale: "en_IN",
     type: "website",
     url: "/",
-    images: [{ url: "/images/architecture.jpg", width: 1600, height: 1000, alt: "Namma Boomi architectural residence" }],
+    images: [{ url: "/images/architecture.jpg", width: 1600, height: 1000, alt: "NammaBhoomi architectural residence" }],
   },
-  twitter: { card: "summary_large_image", title: "Namma Boomi | Real Estate Marketplace", description: "Discover exceptional properties and manage listings, enquiries, and teams on Namma Boomi.", images: ["/images/architecture.jpg"] },
+  twitter: { card: "summary_large_image", title: "NammaBhoomi | Real Estate Marketplace", description: "Discover exceptional properties and manage listings, enquiries, and teams on NammaBhoomi.", images: ["/images/architecture.jpg"] },
   formatDetection: { telephone: false },
 };
 

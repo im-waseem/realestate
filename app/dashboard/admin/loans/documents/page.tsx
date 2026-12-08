@@ -44,7 +44,7 @@ export default async function AdminLoanDocumentsPage() {
         <Link className="dashboard-sidebar-brand" href="/dashboard">
           <BrandMark size={40} />
           <span className="dashboard-sidebar-brandtext">
-            NAMMA BOOMI<small>WORKSPACE</small>
+            NAMMABHOOMI<small>WORKSPACE</small>
           </span>
         </Link>
         <div className="dashboard-sidebar-account">

@@ -720,7 +720,7 @@
   }
 }
 
-/* Namma Boomi Theme Alignment (Light + Dark) */
+/* NammaBhoomi Theme Alignment (Light + Dark) */
 .tableScroller, .dialog, .openButton, .closeButton, .whatsappShare select, .whatsappPreview {
   background: var(--nb-surface);
   border-color: var(--nb-border);

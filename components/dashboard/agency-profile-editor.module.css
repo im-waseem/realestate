@@ -34,7 +34,7 @@
 @media(max-width:650px) { .editor { grid-template-columns:1fr; } .map { height:360px; min-height:360px; } }
 @media(max-width:760px) { .businessCard { grid-template-columns:1fr; } }
 
-/* Namma Boomi Theme Alignment */
+/* NammaBhoomi Theme Alignment */
 .businessCard { background: var(--nb-surface-elevated); border-color: var(--nb-border); box-shadow: var(--nb-shadow-sm); }
 .cardCopy h3 { color: var(--nb-text); font-family: var(--serif); }
 .cardCopy > p:not(.kicker) { color: var(--nb-text-secondary); }

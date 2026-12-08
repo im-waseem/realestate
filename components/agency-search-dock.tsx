@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { PropertyTypeDropdown } from "@/components/property-type-dropdown";
 
 type AgencySearchDockProps = {
   publicSlug: string;
@@ -107,15 +108,11 @@ export function AgencySearchDock({
           />
         </label>
 
-        <label className="nb-search-field">
-          <span>Property Type</span>
-          <select name="type" value={propertyType} onChange={(event) => handleTypeChange(event.target.value)}>
-            <option value="">All types</option>
-            {propertyTypes.map((type) => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </select>
-        </label>
+        <PropertyTypeDropdown
+          value={propertyType}
+          onChange={handleTypeChange}
+          options={propertyTypes}
+        />
 
         <button type="submit" className="btn" disabled={isPending}>
           <svg

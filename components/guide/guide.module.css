@@ -817,7 +817,7 @@
   .footer { flex-wrap: wrap; }
 }
 
-/* Namma Boomi Theme Alignment (Light + Dark) */
+/* NammaBhoomi Theme Alignment (Light + Dark) */
 .page { background: var(--nb-bg); color: var(--nb-text); }
 .topbar { position: sticky; top: 0; z-index: 40; background: var(--nb-glass); border-bottom-color: var(--nb-glass-border); backdrop-filter: blur(22px) saturate(165%); }
 .brand, .homeLink, .footer a, .backToGuide { color: var(--nb-text); }

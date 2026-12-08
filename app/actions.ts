@@ -2619,7 +2619,7 @@ export async function submitSupportContact(form: FormData) {
       ok: true as const,
       demo: false,
       reference,
-      message: "Your enquiry has been recorded for review by the Namma Boomi support team.",
+      message: "Your enquiry has been recorded for review by the NammaBhoomi support team.",
     };
   } catch (error) {
     return {

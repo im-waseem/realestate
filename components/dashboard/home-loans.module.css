@@ -385,7 +385,7 @@
   }
 }
 
-/* Namma Boomi Theme Alignment (Light + Dark) */
+/* NammaBhoomi Theme Alignment (Light + Dark) */
 .controls label, .editForm label, .createForm label, .contact, .documentHeading, .documentFile { color: var(--nb-text); }
 .controls input, .controls select, .editForm select, .editForm textarea, .createForm input, .createForm select, .createForm textarea, .uploadButton, .drawerHeader button {
   background: var(--nb-surface-elevated);

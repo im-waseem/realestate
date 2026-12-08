@@ -18,12 +18,12 @@ import styles from "@/components/trust/trust.module.css";
 export const metadata: Metadata = {
   title: "Contact Us",
   description:
-    "Contact Namma Boomi for property enquiries, agency onboarding partnerships, technical support, or safety assistance.",
+    "Contact NammaBhoomi for property enquiries, agency onboarding partnerships, technical support, or safety assistance.",
   alternates: { canonical: "/contact" },
   openGraph: {
-    title: "Contact Us | Namma Boomi",
+    title: "Contact Us | NammaBhoomi",
     description:
-      "Have a question about a property, listing, partnership, or our platform? Reach Namma Boomi support.",
+      "Have a question about a property, listing, partnership, or our platform? Reach NammaBhoomi support.",
     url: "/contact",
     type: "website",
   },

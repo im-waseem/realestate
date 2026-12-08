@@ -83,7 +83,7 @@ export function ContactForm({
     <section className={styles.formCard} aria-labelledby="contact-form-heading">
       <div className={styles.formHeading}>
         <p className="kicker" style={{ margin: "0 0 6px" }}>SEND AN ENQUIRY</p>
-        <h2 id="contact-form-heading">Write to Namma Boomi</h2>
+        <h2 id="contact-form-heading">Write to NammaBhoomi</h2>
         <p>Select a category and include a few specifics so the right team can assist you.</p>
       </div>
 

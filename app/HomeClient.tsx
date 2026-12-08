@@ -8,6 +8,7 @@ import { logout, submitSupportContact } from "@/app/actions";
 import { BrandMark } from "@/components/brand-mark";
 import { PagesDropdown, PLATFORM_PAGE_LINKS } from "@/components/nav-menus";
 import { PropertyDetailsDialog, type PropertyDetails } from "@/components/property-details-dialog";
+import { PropertyTypeDropdown } from "@/components/property-type-dropdown";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PrivacyConsent } from "@/components/trust/privacy-consent";
@@ -52,7 +53,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 
-const SAVED_STORAGE_KEY = "namma-boomi-saved-ids";
+const SAVED_STORAGE_KEY = "nammabhoomi-saved-ids";
 
 const PROPERTY_CATEGORIES = [
   { key: "Residential", title: "Residential", description: "Thoughtfully planned family residences across quiet neighbourhoods.", icon: "home" as IconName, image: "/images/architecture.jpg", filterTypes: ["Apartment", "Villa", "Independent house", "Builder floor", "Penthouse", "Studio", "Duplex"] },
@@ -204,7 +205,7 @@ export default function HomeClient({
   realEstateGuideEnabled?: boolean;
 }) {
   const router = useRouter();
-  const businessEmail = process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "hello@nammaboomi.com";
+  const businessEmail = process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "hello@nammabhoomi.com";
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchIntent, setSearchIntent] = useState("");
@@ -331,10 +332,10 @@ export default function HomeClient({
       {/* SECTION 1: PREMIUM FLOATING NAVIGATION */}
       <header className="nb-header">
         <div className="nb-header-bar">
-          <Link href="/" className="nb-brand" aria-label={`${agencyName || "Namma Boomi"} home`}>
+          <Link href="/" className="nb-brand" aria-label={`${agencyName || "NammaBhoomi"} home`}>
             <BrandMark size={34} />
             <span className="nb-brand-text">
-              <strong>{agencyName || "NAMMA BOOMI"}</strong>
+              <strong>{agencyName || "NAMMABHOOMI"}</strong>
               <small>{agencyName ? "AGENCY WORKSPACE" : "REAL ESTATE MARKETPLACE"}</small>
             </span>
           </Link>
@@ -492,7 +493,7 @@ export default function HomeClient({
             </div>
 
             <div className="nb-hero-watermark" aria-hidden="true">
-              <span>{agencyName ? agencyName : "NAMMA BOOMI"}</span>
+              <span>{agencyName ? agencyName : "NAMMABHOOMI"}</span>
               <small>LAND · HOMES · ARCHITECTURE</small>
             </div>
 
@@ -573,15 +574,11 @@ export default function HomeClient({
                 />
               </label>
 
-              <label className="nb-search-field">
-                <span>Property Type</span>
-                <select name="type" value={searchType} onChange={(e) => setSearchType(e.target.value)}>
-                  <option value="">All types</option>
-                  {["Apartment", "Villa", "Independent house", "Builder floor", "Penthouse", "Studio", "Plot", "Farm house", "Office", "Shop", "Showroom", "Warehouse"].map((type) => (
-                    <option key={type} value={type}>{type}</option>
-                  ))}
-                </select>
-              </label>
+              <PropertyTypeDropdown
+                value={searchType}
+                onChange={setSearchType}
+                options={["Apartment", "Villa", "Independent house", "Builder floor", "Penthouse", "Studio", "Plot", "Farm house", "Office", "Shop", "Showroom", "Warehouse"]}
+              />
 
               <button type="submit" className="btn">
                 <Icon name="search" size={16} />
@@ -597,16 +594,16 @@ export default function HomeClient({
           </div>
         </section>
 
-        {/* SECTION 3: INTRODUCTION / ABOUT NAMMA BOOMI */}
+        {/* SECTION 3: INTRODUCTION / ABOUT NAMMABHOOMI */}
         <section id="our-approach" className="nb-section" aria-labelledby="about-heading">
           <div className="nb-about-grid">
             <div className="nb-about-copy">
-              <p className="kicker">ABOUT NAMMA BOOMI</p>
+              <p className="kicker">ABOUT NAMMABHOOMI</p>
               <h2 id="about-heading">
                 Built on trust.<br />Designed for <em>modern living.</em>
               </h2>
               <p>
-                Namma Boomi brings together discerning buyers, families, and approved real estate agencies in an editorial workspace designed for clarity. From verified residential homes to clear-title plots and commercial spaces, every listing stays structured, transparent, and personal.
+                NammaBhoomi brings together discerning buyers, families, and approved real estate agencies in an editorial workspace designed for clarity. From verified residential homes to clear-title plots and commercial spaces, every listing stays structured, transparent, and personal.
               </p>
 
               <div className="nb-about-highlights">
@@ -646,7 +643,7 @@ export default function HomeClient({
                 sizes="(max-width: 1023px) 100vw, 50vw"
               />
               <div className="nb-about-float-card">
-                <small>Namma Boomi Standard</small>
+                <small>NammaBhoomi Standard</small>
                 <strong>Clarity First</strong>
                 <p>Connecting land, homes, and trusted teams under one architectural roof.</p>
               </div>
@@ -662,7 +659,7 @@ export default function HomeClient({
               <h2 id="categories-heading">Explore spaces tailored to <em>your goals.</em></h2>
             </div>
             <p className="nb-section-lead">
-              Browse residential residences, plotted developments, commercial offices, and agricultural acreage supported across the Namma Boomi platform.
+              Browse residential residences, plotted developments, commercial offices, and agricultural acreage supported across the NammaBhoomi platform.
             </p>
           </div>
 
@@ -759,7 +756,7 @@ export default function HomeClient({
               <p className="kicker">PRIVATE AGENCY MARKETPLACE</p>
               <h3>Sign in to view your agency&apos;s live listings.</h3>
               <p className="muted">
-                On Namma Boomi, property portfolios are private to each approved agency until shared via their public QR catalog link. Sign in to manage your properties or register a new agency workspace.
+                On NammaBhoomi, property portfolios are private to each approved agency until shared via their public QR catalog link. Sign in to manage your properties or register a new agency workspace.
               </p>
               <div className="property-page-actions" style={{ justifyContent: "center", marginTop: 18 }}>
                 <Link href="/login" className="btn">Agency Sign In <Icon name="arrow" size={15} /></Link>
@@ -779,7 +776,7 @@ export default function HomeClient({
                 {showcaseHome ? showcaseHome.name : "Modern living. Timeless value."}
               </h2>
               <p>
-                {showcaseHome?.description || "Every Namma Boomi listing highlights clear specifications, verified location context, and direct access to the agency managing the property."}
+                {showcaseHome?.description || "Every NammaBhoomi listing highlights clear specifications, verified location context, and direct access to the agency managing the property."}
               </p>
               {showcaseHome ? (
                 <>
@@ -853,15 +850,15 @@ export default function HomeClient({
           </section>
         )}
 
-        {/* SECTION 7: WHY CHOOSE NAMMA BOOMI */}
+        {/* SECTION 7: WHY CHOOSE NAMMABHOOMI */}
         <section className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="why-heading">
           <div className="nb-section-header">
             <div>
-              <p className="kicker">WHY NAMMA BOOMI</p>
+              <p className="kicker">WHY NAMMABHOOMI</p>
               <h2 id="why-heading">Built for clarity from <em>search to closing.</em></h2>
             </div>
             <p className="nb-section-lead">
-              Every workflow in Namma Boomi is built around real Indian real estate transactions — from enquiry tracking to financing tools.
+              Every workflow in NammaBhoomi is built around real Indian real estate transactions — from enquiry tracking to financing tools.
             </p>
           </div>
 
@@ -917,7 +914,7 @@ export default function HomeClient({
                   Before you <em style={{ fontStyle: "italic", color: "var(--nb-accent)" }}>get started.</em>
                 </h2>
                 <p className="muted">
-                  How Namma Boomi protects agency inventory, connects buyers directly, and supports onboarding.
+                  How NammaBhoomi protects agency inventory, connects buyers directly, and supports onboarding.
                 </p>
                 <Link href="/faq" className="nb-pill-cta" style={{ marginTop: 18 }}>
                   <span>Browse all FAQs</span>
@@ -935,7 +932,7 @@ export default function HomeClient({
                     answer: "No. Property listings, client enquiries, and photos are strictly isolated to the agency workspace they belong to.",
                   },
                   {
-                    question: "How can I get an agency workspace on Namma Boomi?",
+                    question: "How can I get an agency workspace on NammaBhoomi?",
                     answer: "Submit your agency registration with RERA details. Once approved, your team can sign in, publish listings, manage enquiries, and access built-in financing tools.",
                   },
                 ].map((item) => (
@@ -958,7 +955,7 @@ export default function HomeClient({
                 Your next chapter starts with the <em>right property.</em>
               </h2>
               <p>
-                Explore properties, connect with trusted agencies, and discover real estate opportunities across Namma Boomi.
+                Explore properties, connect with trusted agencies, and discover real estate opportunities across NammaBhoomi.
               </p>
               <div className="nb-cta-buttons">
                 <Link href="/properties" className="nb-cta-btn-light">

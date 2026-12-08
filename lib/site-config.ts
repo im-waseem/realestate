@@ -1,11 +1,11 @@
-export const SITE_NAME = "Namma Boomi";
+export const SITE_NAME = "NammaBhoomi";
 
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app"
 ).replace(/\/$/, "");
 
 export const BUSINESS_EMAIL =
-  process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || "hello@nammaboomi.com";
+  process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || "hello@nammabhoomi.com";
 
 export const SUPPORT_PHONE =
   process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || "";
@@ -27,7 +27,7 @@ export const LEGAL_VERSION = "2026-12-08";
 export const LEGAL_UPDATED_LABEL = "8 December 2026";
 
 export const LEGAL_COUNSEL_REVIEW_NOTE =
-  "Prepared for Namma Boomi based on current platform architecture and Indian regulatory frameworks (including the Digital Personal Data Protection Act, 2023 and applicable RERA requirements). Have this text reviewed and approved by a qualified Indian legal practitioner before formal commercial publication.";
+  "Prepared for NammaBhoomi based on current platform architecture and Indian regulatory frameworks (including the Digital Personal Data Protection Act, 2023 and applicable RERA requirements). Have this text reviewed and approved by a qualified Indian legal practitioner before formal commercial publication.";
 
 export const CONTACT_CATEGORIES = [
   "Buying a Property",

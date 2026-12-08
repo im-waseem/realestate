@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   NAMMA BOOMI — ARCHITECTURAL EDITORIAL DESIGN SYSTEM
+   NAMMABHOOMI — ARCHITECTURAL EDITORIAL DESIGN SYSTEM
    Default Theme: Light Mode (#F5F3EE / #EAE7DF / #FFFFFF / #20211F / #A68A64)
    Dark Theme:    [data-theme="dark"] (#101110 / #181917 / #222320 / #F2F0E9 / #B79A70)
    ========================================================================== */
@@ -608,7 +608,7 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
 .editor .panel { margin-top: 24px; }
 
 /* ==========================================================================
-   NAMMA BOOMI HOMEPAGE — EDITORIAL ARCHITECTURAL LAYOUT
+   NAMMABHOOMI HOMEPAGE — EDITORIAL ARCHITECTURAL LAYOUT
    Inspired by Aakriti Architects visual language
    ========================================================================== */
 
@@ -1162,7 +1162,7 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
 /* Floating Search Dock below Hero */
 .nb-search-dock {
   position: relative;
-  z-index: 10;
+  z-index: 30;
   width: min(1140px, calc(100% - 32px));
   margin: -34px auto 0;
   padding: 16px 20px;
@@ -1215,7 +1215,7 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
   border-left: 1px solid var(--nb-border);
   min-width: 0;
 }
-.nb-search-field span {
+.nb-search-field > span {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -1232,6 +1232,117 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
   box-shadow: none;
 }
 .nb-search-field input:focus, .nb-search-field select:focus { box-shadow: none; }
+
+/* Custom Glassy Blur Property Type Dropdown */
+.nb-type-dropdown {
+  position: relative;
+}
+.nb-glass-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--nb-text);
+  font: 500 14px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.nb-glass-select-trigger:focus-visible {
+  outline: none;
+  color: var(--nb-accent);
+}
+.nb-glass-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-glass-select-chevron {
+  flex-shrink: 0;
+  color: var(--nb-text-secondary);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.nb-glass-select-trigger.is-open .nb-glass-select-chevron {
+  transform: rotate(180deg);
+  color: var(--nb-accent);
+}
+.nb-glass-select-menu {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  width: min(370px, calc(100vw - 40px));
+  max-height: min(330px, 52svh);
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: var(--nb-radius-lg);
+  border: 1px solid var(--nb-glass-border);
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  box-shadow: var(--nb-shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  z-index: 90;
+  scrollbar-width: thin;
+}
+:root[data-theme="dark"] .nb-glass-select-menu {
+  background: rgba(24, 26, 23, 0.68);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: var(--nb-shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.nb-glass-select-title {
+  margin: 0 0 10px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nb-accent);
+}
+.nb-glass-select-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.nb-glass-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(166, 138, 100, 0.12);
+  background: rgba(255, 255, 255, 0.44);
+  font: 500 12.5px/1.3 var(--sans);
+  color: var(--nb-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+}
+:root[data-theme="dark"] .nb-glass-select-option {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+}
+.nb-glass-select-option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-glass-select-option:hover {
+  border-color: var(--nb-accent);
+  background: var(--nb-accent-soft);
+}
+.nb-glass-select-option.is-selected {
+  border-color: var(--nb-accent);
+  background: var(--nb-accent-soft);
+  font-weight: 600;
+}
+.nb-glass-select-option.is-selected svg {
+  flex-shrink: 0;
+  color: var(--nb-accent);
+}
 
 .nb-trust-strip {
   display: flex;
@@ -1703,7 +1814,7 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
 }
 .nb-showcase-media img { object-fit: cover; }
 
-/* Section 7: Why Choose Namma Boomi */
+/* Section 7: Why Choose NammaBhoomi */
 .nb-trust-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1971,6 +2082,7 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
   .nb-intent-pills { grid-column: 1 / -1; justify-self: start; }
   .nb-search-field { border-left: 0; padding-left: 0; border-top: 1px solid var(--nb-border); padding-top: 10px; }
   .nb-search-form > button { grid-column: 1 / -1; }
+  .nb-glass-select-menu { left: 0; right: auto; width: min(380px, 100%); }
   .nb-about-grid, .nb-showcase, .nb-faq-grid, .nb-cta-band { grid-template-columns: 1fr; }
   .nb-featured-grid, .nb-trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nb-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2001,6 +2113,7 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
 
 @media (max-width: 520px) {
   .nb-header-actions .nb-icon-btn { display: none; }
+  .nb-glass-select-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 400px) {

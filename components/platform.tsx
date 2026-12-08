@@ -73,7 +73,7 @@ export async function PlatformHeader() {
         <Link href="/" className="platform-brand">
           <BrandMark size={32} />
           <span>
-            {agencyName || "NAMMA BOOMI"}
+            {agencyName || "NAMMABHOOMI"}
             <small>{agencyName ? "AGENCY WORKSPACE" : "REAL ESTATE MARKETPLACE"}</small>
           </span>
         </Link>

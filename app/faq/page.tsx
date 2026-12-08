@@ -9,12 +9,12 @@ import styles from "@/components/trust/trust.module.css";
 export const metadata: Metadata = {
   title: "Frequently Asked Questions (FAQ)",
   description:
-    "Searchable answers about buying and selling properties, agency accounts, safety verification, DPDP privacy rights, and Namma Boomi platform rules.",
+    "Searchable answers about buying and selling properties, agency accounts, safety verification, DPDP privacy rights, and NammaBhoomi platform rules.",
   alternates: { canonical: "/faq" },
   openGraph: {
-    title: "FAQ | Namma Boomi",
+    title: "FAQ | NammaBhoomi",
     description:
-      "Find clear answers about searching properties, agency registration, document due diligence, and support on Namma Boomi.",
+      "Find clear answers about searching properties, agency registration, document due diligence, and support on NammaBhoomi.",
     url: "/faq",
     type: "website",
   },
@@ -41,7 +41,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: "Buying Properties",
     question: "How do I arrange a property visit?",
     answer:
-      "Submit your preferred dates and viewing notes using the enquiry form on the listing page or contact the listed agency using the phone/WhatsApp link on their catalog page. Namma Boomi does not schedule site visits on an agency's behalf — the agency coordinates visits directly.",
+      "Submit your preferred dates and viewing notes using the enquiry form on the listing page or contact the listed agency using the phone/WhatsApp link on their catalog page. NammaBhoomi does not schedule site visits on an agency's behalf — the agency coordinates visits directly.",
   },
   {
     id: "buy-docs",
@@ -57,7 +57,7 @@ const FAQ_ITEMS: FaqItem[] = [
     category: "Selling Properties",
     question: "How do I list my property?",
     answer:
-      "Public listings on Namma Boomi are published through approved real estate agency workspaces. Real estate agencies can apply on the Register page with business contact details and a RERA certificate (PDF or JPG). Once approved by a platform administrator, the agency can create, manage, and publish listings from its dashboard.",
+      "Public listings on NammaBhoomi are published through approved real estate agency workspaces. Real estate agencies can apply on the Register page with business contact details and a RERA certificate (PDF or JPG). Once approved by a platform administrator, the agency can create, manage, and publish listings from its dashboard.",
   },
   {
     id: "sell-required",
@@ -138,16 +138,16 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: "platform-owner",
     category: "Platform",
-    question: "Is Namma Boomi a property owner?",
+    question: "Is NammaBhoomi a property owner?",
     answer:
-      "No. Namma Boomi is a real estate marketplace and agency workspace platform. Properties listed on the site are marketed by independent agencies and property owners, not owned or sold by Namma Boomi.",
+      "No. NammaBhoomi is a real estate marketplace and agency workspace platform. Properties listed on the site are marketed by independent agencies and property owners, not owned or sold by NammaBhoomi.",
   },
   {
     id: "platform-guarantee",
     category: "Platform",
-    question: "Does Namma Boomi guarantee property ownership or RERA approval?",
+    question: "Does NammaBhoomi guarantee property ownership or RERA approval?",
     answer:
-      "No. While agencies upload RERA details during onboarding and listings undergo basic portal moderation checks, listing visibility on Namma Boomi does not guarantee legal title, municipal compliance, or property availability. Independent verification is always essential.",
+      "No. While agencies upload RERA details during onboarding and listings undergo basic portal moderation checks, listing visibility on NammaBhoomi does not guarantee legal title, municipal compliance, or property availability. Independent verification is always essential.",
   },
   {
     id: "platform-support",
@@ -171,7 +171,7 @@ export default function FaqPage() {
             Frequently Asked <em>Questions.</em>
           </h1>
           <p className={styles.heroLead}>
-            Clear, accurate answers grounded in how Namma Boomi works across property discovery, agency workspaces, account privacy, and safety due diligence.
+            Clear, accurate answers grounded in how NammaBhoomi works across property discovery, agency workspaces, account privacy, and safety due diligence.
           </p>
         </header>
 

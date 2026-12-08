@@ -38,7 +38,7 @@ export function CookiePreferencesPanel() {
 
   function clearOptionalLocalData() {
     try {
-      window.localStorage.removeItem("namma-boomi-saved-ids");
+      window.localStorage.removeItem("nammabhoomi-saved-ids");
       setSavedNotice("Cleared saved property shortlist from browser local storage.");
     } catch {
       setSavedNotice("Could not clear browser local storage.");

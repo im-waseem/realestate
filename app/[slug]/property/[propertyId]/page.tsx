@@ -174,6 +174,6 @@ export default async function AgencyPropertyDetailPage({ params, searchParams }:
       <strong>{money(property.price)}{property.intent === "rent" ? "/mo" : ""}</strong>
       <a href="#enquiry" className="btn small">Enquire now →</a>
     </div>
-    <footer className={styles.footer}>Powered by Namma Boomi · {agency.name}</footer>
+    <footer className={styles.footer}>Powered by NammaBhoomi · {agency.name}</footer>
   </main>;
 }

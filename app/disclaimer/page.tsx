@@ -10,9 +10,9 @@ export const metadata: Metadata = {
     "Important real estate disclaimers regarding third-party property listings, RERA verification, pricing, photographs, financial tools, and independent due diligence.",
   alternates: { canonical: "/disclaimer" },
   openGraph: {
-    title: "Real Estate Disclaimer | Namma Boomi",
+    title: "Real Estate Disclaimer | NammaBhoomi",
     description:
-      "Understand listing contributor responsibility, independent document verification, and what Namma Boomi does and does not verify.",
+      "Understand listing contributor responsibility, independent document verification, and what NammaBhoomi does and does not verify.",
     url: "/disclaimer",
     type: "website",
   },
@@ -37,7 +37,7 @@ export default function DisclaimerPage() {
       eyebrow="DISCLOSURE & DUE DILIGENCE"
       title="Real Estate"
       accentWord="Disclaimer."
-      subtitle="Clear disclosures on third-party property listings, independent verification expectations, financial calculators, and Namma Boomi's role as a marketplace technology platform."
+      subtitle="Clear disclosures on third-party property listings, independent verification expectations, financial calculators, and NammaBhoomi's role as a marketplace technology platform."
       breadcrumbLabel="Disclaimer"
       sections={SECTIONS}
     >

@@ -4,8 +4,8 @@ import { useSyncExternalStore } from "react";
 
 export type ThemeMode = "light" | "dark";
 
-const THEME_STORAGE_KEY = "namma-boomi-theme";
-const THEME_EVENT = "namma-boomi-theme-change";
+const THEME_STORAGE_KEY = "nammabhoomi-theme";
+const THEME_EVENT = "nammabhoomi-theme-change";
 
 function readTheme(): ThemeMode {
   if (typeof document === "undefined") return "light";

@@ -16,7 +16,7 @@ export function DashboardRouteShell({ user, children, title = "Dashboard" }: { u
       <aside className="dashboard-sidebar">
         <Link className="dashboard-sidebar-brand" href="/dashboard">
           <BrandMark size={40} />
-          <span className="dashboard-sidebar-brandtext">NAMMA BOOMI<small>WORKSPACE</small></span>
+          <span className="dashboard-sidebar-brandtext">NAMMABHOOMI<small>WORKSPACE</small></span>
         </Link>
         <div className="dashboard-sidebar-account">
           <span className="dashboard-sidebar-avatar">{user.name.trim().slice(0, 1).toUpperCase()}</span>

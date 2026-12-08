@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Page not found",
-  description: "The requested Namma Boomi page could not be found.",
+  description: "The requested NammaBhoomi page could not be found.",
   robots: { index: false, follow: false },
 };
 

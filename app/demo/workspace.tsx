@@ -123,7 +123,7 @@ export function DemoWorkspace({ guideArticles = [] }: { guideArticles?: GuideArt
     try {
       const properties = data.properties.map(({ image, ...property }) => ({ ...property, image: image.startsWith("data:") ? "Photo remains in this browser demo storage" : image }));
       const overview = [{ agency: data.agency.name, exported_at: new Date().toISOString(), properties: data.properties.length, enquiries: data.enquiries.length, orders: data.orders.length, loans: data.loans.length, service_providers: data.serviceProviders.length, team_members: data.team.length, storage: "This workbook was generated from browser-local demo data." }];
-      await downloadExcelWorkbook(`namma-boomi-demo-${new Date().toISOString().slice(0, 10)}.xlsx`, [
+      await downloadExcelWorkbook(`nammabhoomi-demo-${new Date().toISOString().slice(0, 10)}.xlsx`, [
         { name: "Overview", rows: overview },
         { name: "Agency profile", rows: [data.agency] },
         { name: "Properties", rows: properties },
@@ -270,7 +270,7 @@ export function DemoWorkspace({ guideArticles = [] }: { guideArticles?: GuideArt
   const recentDemoActivity = [...demoActivityLog, ...demoSeedActivity].slice(0, 6);
 
   return <main className={`${styles.page} ${collapsed ? styles.pageCollapsed : ""}`}>
-    <header className={styles.header}><Link className={styles.brand} href="/"><BrandMark size={30} /><span>NAMMA BOOMI</span></Link><div className={styles.headerRight}><ThemeToggle compact /><span className={styles.localBadge}><i />Demo</span><form action={logout} onSubmit={clearDemoSession}><button className={styles.contact} type="submit">Sign out</button></form></div></header>
+    <header className={styles.header}><Link className={styles.brand} href="/"><BrandMark size={30} /><span>NAMMABHOOMI</span></Link><div className={styles.headerRight}><ThemeToggle compact /><span className={styles.localBadge}><i />Demo</span><form action={logout} onSubmit={clearDemoSession}><button className={styles.contact} type="submit">Sign out</button></form></div></header>
     <div className={styles.notice}><strong>Demo mode - changes are saved only in your browser.</strong><button className={styles.resetButton} onClick={resetDemo}>Reset demo data</button></div>
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
@@ -342,7 +342,7 @@ export function DemoWorkspace({ guideArticles = [] }: { guideArticles?: GuideArt
         {tab === "services" && <><div className={styles.pageTitle}><div><p className={styles.kicker}>LOCAL SERVICE DIRECTORY</p><h1>Service providers</h1><p>Manage sample tradespeople and service contacts. Nothing is sent to Supabase.</p></div><button className={styles.primary} onClick={() => setEditing({ kind: "service", id: "new" })}>＋ Add provider</button></div>{editing?.kind === "service" && <ServiceProviderForm key={editing.id} provider={data.serviceProviders.find((row) => row.id === editing.id)} save={saveServiceProvider} cancel={() => setEditing(null)} />}{data.serviceProviders.map((provider) => <RecordRow key={provider.id} title={provider.name} detail={`${provider.category} · ${provider.serviceArea} · ${provider.isActive ? "Available" : "Inactive"} · ${provider.phone}`} value={provider.email} edit={() => setEditing({ kind: "service", id: provider.id })} remove={() => void removeRecord("service", provider.id, provider.name)} />)}</>}
         {tab === "guide" && <><div className={styles.pageTitle}><div><p className={styles.kicker}>KARNATAKA PROPERTY GUIDE</p><h1>Real estate guide</h1><p>Browse plain-language property records, approvals, and checklists inside your workspace.</p></div><Link className={styles.secondary} href="/guide">Open full guide page →</Link></div><GuideWorkspace articles={guideArticles} /></>}
         {tab === "team" && <><div className={styles.pageTitle}><div><p className={styles.kicker}>PEOPLE</p><h1>Your team</h1><p>Explore agency team management with sample members stored locally.</p></div><button className={styles.primary} onClick={() => setEditing({ kind: "team", id: "new" })}>＋ Add team member</button></div>{editing?.kind === "team" && <TeamForm key={editing.id} member={data.team.find((row) => row.id === editing.id)} save={saveTeamMember} cancel={() => setEditing(null)} />}{data.team.map((member) => <RecordRow key={member.id} title={member.name} detail={`${member.role} · ${member.phone} · ${member.status}`} value={member.email} edit={() => setEditing({ kind: "team", id: member.id })} remove={() => void removeRecord("team", member.id, member.name)} />)}</>}
-        <footer className={styles.footer}>Demo workspace · Stored in your browser · <Link href="/">Namma Boomi</Link></footer>
+        <footer className={styles.footer}>Demo workspace · Stored in your browser · <Link href="/">NammaBhoomi</Link></footer>
       </section>
     </div>
   </main>;

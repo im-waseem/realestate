@@ -1,6 +1,6 @@
 # Agency Overview Dashboard SQL Architecture
 
-This document explains the PostgreSQL aggregation migration ([`sql/migrations/20270102_agency_overview_metrics.sql`](../sql/migrations/20270102_agency_overview_metrics.sql)) and how every metric on the Namma Boomi Agency Overview page is calculated directly from existing agency-scoped tables.
+This document explains the PostgreSQL aggregation migration ([`sql/migrations/20270102_agency_overview_metrics.sql`](../sql/migrations/20270102_agency_overview_metrics.sql)) and how every metric on the NammaBhoomi Agency Overview page is calculated directly from existing agency-scoped tables.
 
 ## 1. Tables & Columns Used
 

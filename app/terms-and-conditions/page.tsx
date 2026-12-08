@@ -7,12 +7,12 @@ import { BUSINESS_EMAIL, SITE_NAME } from "@/lib/site-config";
 export const metadata: Metadata = {
   title: "Terms & Conditions",
   description:
-    "Terms governing use of the Namma Boomi real estate discovery marketplace and agency workspace platform in India.",
+    "Terms governing use of the NammaBhoomi real estate discovery marketplace and agency workspace platform in India.",
   alternates: { canonical: "/terms-and-conditions" },
   openGraph: {
-    title: "Terms & Conditions | Namma Boomi",
+    title: "Terms & Conditions | NammaBhoomi",
     description:
-      "Rules, responsibilities, property listing terms, and legal disclaimers for buyers, sellers, agents, and visitors on Namma Boomi.",
+      "Rules, responsibilities, property listing terms, and legal disclaimers for buyers, sellers, agents, and visitors on NammaBhoomi.",
     url: "/terms-and-conditions",
     type: "website",
   },
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 const SECTIONS = [
   { id: "acceptance", number: 1, title: "Acceptance of Terms" },
-  { id: "about-platform", number: 2, title: "About Namma Boomi" },
+  { id: "about-platform", number: 2, title: "About NammaBhoomi" },
   { id: "platform-services", number: 3, title: "Platform Services" },
   { id: "eligibility", number: 4, title: "User Eligibility" },
   { id: "account-registration", number: 5, title: "Account Registration" },
@@ -54,7 +54,7 @@ export default function TermsAndConditionsPage() {
       eyebrow="PLATFORM GOVERNANCE · TERMS OF USE"
       title="Terms &"
       accentWord="Conditions."
-      subtitle="Clear rules explaining how Namma Boomi operates as a real estate discovery marketplace and agency workspace, what buyers and agents are responsible for verifying, and the boundaries of platform liability."
+      subtitle="Clear rules explaining how NammaBhoomi operates as a real estate discovery marketplace and agency workspace, what buyers and agents are responsible for verifying, and the boundaries of platform liability."
       breadcrumbLabel="Terms & Conditions"
       sections={SECTIONS}
     >
@@ -65,7 +65,7 @@ export default function TermsAndConditionsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="about-platform" number={2} title="About Namma Boomi">
+      <LegalSection id="about-platform" number={2} title="About NammaBhoomi">
         <p>
           {SITE_NAME} is a real estate discovery and agency workspace marketplace. It enables approved real estate agencies to publish property listings, share agency catalogs via dedicated links or QR pages, manage customer enquiries and internal deal records, and connect buyers or tenants with agencies.
         </p>

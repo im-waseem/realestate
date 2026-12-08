@@ -5,8 +5,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { useEffect, useState } from "react";
 import styles from "@/components/trust/trust.module.css";
 
-export const ANALYTICS_CONSENT_KEY = "namma-boomi-analytics-consent";
-export const ANALYTICS_CONSENT_EVENT = "namma-boomi:analytics-consent";
+export const ANALYTICS_CONSENT_KEY = "nammabhoomi-analytics-consent";
+export const ANALYTICS_CONSENT_EVENT = "nammabhoomi:analytics-consent";
 
 type ConsentState = "unset" | "accepted" | "essential";
 
@@ -51,7 +51,7 @@ export function AnalyticsGate() {
         <aside className={styles.cookieBanner} aria-label="Cookie and analytics preferences">
           <p className={styles.cookieBannerTitle}>Cookies &amp; privacy choices</p>
           <p className={styles.cookieBannerText}>
-            Namma Boomi uses strictly necessary session cookies and local browser storage for your theme and saved properties. You can also allow optional Vercel Web Analytics for aggregate traffic measurement.
+            NammaBhoomi uses strictly necessary session cookies and local browser storage for your theme and saved properties. You can also allow optional Vercel Web Analytics for aggregate traffic measurement.
           </p>
           <div className={styles.cookieBannerActions}>
             <button

@@ -8,7 +8,7 @@ import { PropertyDetailsDialog } from "@/components/property-details-dialog";
 import type { PublicProperty } from "@/lib/supabase/database.types";
 import styles from "./property-market.module.css";
 
-const SAVED_KEY = "namma-boomi-saved-ids";
+const SAVED_KEY = "nammabhoomi-saved-ids";
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 
 function CardIcon({ name }: { name: "home" | "location" | "bed" | "bath" | "area" | "heart" }) {

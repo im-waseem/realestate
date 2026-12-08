@@ -131,7 +131,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const title = agency ? `${agency.name} | Property listings` : "Agency property listings";
   const description = agency
     ? `Browse current properties from ${agency.name}, view listing details, and contact the agency directly.`
-    : "Browse local properties and contact a Namma Boomi agency.";
+    : "Browse local properties and contact a NammaBhoomi agency.";
   return {
     title,
     description,
@@ -175,7 +175,7 @@ export default async function AgencyQrPage({ params, searchParams }: {
   const supabase = await createSupabaseServerClient();
   const agency = await publicAgencyByIdOrSlug(id);
   const publicSlug = agency ? agency.public_catalog_slug || agencySlug(agency.name) : id;
-  const displayName = agency ? agency.card_title || agency.name : "NAMMA BOOMI";
+  const displayName = agency ? agency.card_title || agency.name : "NAMMABHOOMI";
   const agencyThemeStyle = {
     "--agency-brand": agency?.card_color || "#173b30",
     "--agency-accent": agency?.card_accent || "#b8d9bd",

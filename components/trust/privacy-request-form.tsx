@@ -25,7 +25,7 @@ export function PrivacyRequestForm() {
     const next: Record<string, string> = {};
     if (name.trim().length < 2) next.name = "Enter your full name.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Enter the email associated with your enquiry or account.";
-    if (accountContext.trim().length < 2) next.accountContext = "Specify your relationship with Namma Boomi.";
+    if (accountContext.trim().length < 2) next.accountContext = "Specify your relationship with NammaBhoomi.";
     if (details.trim().length < 10) next.details = "Describe your request (at least 10 characters).";
     if (!consent) next.consent = "Please agree to the Terms & Conditions and acknowledge the Privacy Policy.";
     setErrors(next);

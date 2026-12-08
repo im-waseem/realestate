@@ -8,12 +8,12 @@ import { SITE_NAME } from "@/lib/site-config";
 export const metadata: Metadata = {
   title: "Cookie Policy",
   description:
-    "Exact list of authentication cookies, browser local storage keys, and optional analytics preferences actually implemented on Namma Boomi.",
+    "Exact list of authentication cookies, browser local storage keys, and optional analytics preferences actually implemented on NammaBhoomi.",
   alternates: { canonical: "/cookie-policy" },
   openGraph: {
-    title: "Cookie Policy | Namma Boomi",
+    title: "Cookie Policy | NammaBhoomi",
     description:
-      "Transparent breakdown of essential session cookies, localStorage preferences, and optional Vercel Web Analytics on Namma Boomi.",
+      "Transparent breakdown of essential session cookies, localStorage preferences, and optional Vercel Web Analytics on NammaBhoomi.",
     url: "/cookie-policy",
     type: "website",
   },
@@ -35,7 +35,7 @@ export default function CookiePolicyPage() {
       eyebrow="TRANSPARENCY · BROWSER STORAGE"
       title="Cookie"
       accentWord="Policy."
-      subtitle="An exact inventory of the HTTP cookies and browser local storage keys actually used in Namma Boomi, with zero hidden advertising trackers."
+      subtitle="An exact inventory of the HTTP cookies and browser local storage keys actually used in NammaBhoomi, with zero hidden advertising trackers."
       breadcrumbLabel="Cookie Policy"
       sections={SECTIONS}
     >
@@ -61,10 +61,10 @@ export default function CookiePolicyPage() {
           To provide convenience features directly inside your browser without creating a tracking profile on our servers, {SITE_NAME} uses standard browser <code>localStorage</code>:
         </p>
         <ul>
-          <li><code>namma-boomi-theme</code>: Stores your chosen <code>light</code> or <code>dark</code> appearance mode before first paint so pages render in your preferred theme without flashing.</li>
-          <li><code>namma-boomi-saved-ids</code>: Stores the property IDs you bookmark/shortlist using the heart button on the homepage or catalog.</li>
-          <li><code>namma-boomi-analytics-consent</code>: Records whether you selected <code>essential</code> or <code>accepted</code> for optional aggregate Web Analytics.</li>
-          <li><strong>Demo Mode Storage Keys:</strong> When Demo Mode is active, sample workspace records are stored locally in <code>namma_boomi_demo_v2_workspace</code> (plus local demo session/reset state) so nothing leaves your device.</li>
+          <li><code>nammabhoomi-theme</code>: Stores your chosen <code>light</code> or <code>dark</code> appearance mode before first paint so pages render in your preferred theme without flashing.</li>
+          <li><code>nammabhoomi-saved-ids</code>: Stores the property IDs you bookmark/shortlist using the heart button on the homepage or catalog.</li>
+          <li><code>nammabhoomi-analytics-consent</code>: Records whether you selected <code>essential</code> or <code>accepted</code> for optional aggregate Web Analytics.</li>
+          <li><strong>Demo Mode Storage Keys:</strong> When Demo Mode is active, sample workspace records are stored locally in <code>nammabhoomi_demo_v2_workspace</code> (plus local demo session/reset state) so nothing leaves your device.</li>
         </ul>
       </LegalSection>
 
@@ -74,7 +74,7 @@ export default function CookiePolicyPage() {
         </p>
         <ul>
           <li>Vercel Web Analytics is designed as cookie-free aggregate pageview measurement and does not track individuals across external websites.</li>
-          <li>Because traffic analytics is optional rather than strictly necessary for core site operation, Vercel Web Analytics is loaded only when your <code>namma-boomi-analytics-consent</code> preference is set to <code>accepted</code>.</li>
+          <li>Because traffic analytics is optional rather than strictly necessary for core site operation, Vercel Web Analytics is loaded only when your <code>nammabhoomi-analytics-consent</code> preference is set to <code>accepted</code>.</li>
         </ul>
       </LegalSection>
 
