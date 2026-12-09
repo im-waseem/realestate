@@ -274,7 +274,7 @@ export function DemoWorkspace({ guideArticles = [] }: { guideArticles?: GuideArt
     <div className={styles.notice}><strong>Demo mode - changes are saved only in your browser.</strong><button className={styles.resetButton} onClick={resetDemo}>Reset demo data</button></div>
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
-        <div className={styles.agency}><BrandMark size={38} /><div><strong>{data.agency.name}</strong><small>DEMO WORKSPACE</small></div></div>
+        <div className={styles.agency}><BrandMark size={38} tone="dark" /><div><strong>{data.agency.name}</strong><small>DEMO WORKSPACE</small></div></div>
         <nav className={styles.nav} aria-label="Demo workspace">
           {tabs.map(([key, icon, label]) => (
             <button key={key} className={tab === key ? styles.active : ""} title={label} onClick={() => { setTab(key); setEditing(null); }}>

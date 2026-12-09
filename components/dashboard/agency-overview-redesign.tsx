@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { UiIcon, type UiIconName } from "@/components/ui-icon";
+import { prefersReducedMotion } from "@/lib/motion/motion-config";
 import {
   OVERVIEW_RANGE_OPTIONS,
   type AgencyOverviewMetrics,
@@ -62,6 +63,51 @@ function activityIcon(action: string): UiIconName {
   if (lower.includes("team") || lower.includes("agent") || lower.includes("invited")) return "team";
   if (lower.includes("loan")) return "loans";
   return "settings";
+}
+
+function CountUpNumber({
+  value,
+  format,
+}: {
+  value: number;
+  format?: (n: number) => string;
+}) {
+  const [display, setDisplay] = useState(value);
+  const animatedOnceRef = useRef(false);
+  const prevValueRef = useRef(value);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      prevValueRef.current = value;
+      return;
+    }
+
+    const from = animatedOnceRef.current ? prevValueRef.current : 0;
+    const to = value;
+    animatedOnceRef.current = true;
+    prevValueRef.current = value;
+
+    if (from === to) return;
+
+    const duration = 460;
+    const start = performance.now();
+    let frameId = 0;
+
+    const tick = (now: number) => {
+      const elapsed = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - elapsed, 3);
+      const next = Math.round(from + (to - from) * eased);
+      setDisplay(next);
+      if (elapsed < 1) {
+        frameId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    frameId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [value]);
+
+  return <>{format ? format(display) : display}</>;
 }
 
 function Sparkline({ values, id }: { values: number[]; id: string }) {
@@ -334,7 +380,7 @@ export function AgencyOverviewRedesign({
             <span className={styles.kpiTitle}>Total Properties</span>
           </div>
           <div className={styles.kpiValueRow}>
-            <strong className={styles.kpiValue}>{metrics.total_properties}</strong>
+            <strong className={styles.kpiValue}><CountUpNumber value={metrics.total_properties} /></strong>
             {propertyDelta ? (
               <span className={`${styles.kpiBadge} ${propertyDelta.positive ? styles.kpiBadgePositive : ""}`}>
                 {propertyDelta.text}
@@ -356,7 +402,7 @@ export function AgencyOverviewRedesign({
             <span className={styles.kpiTitle}>New Enquiries</span>
           </div>
           <div className={styles.kpiValueRow}>
-            <strong className={styles.kpiValue}>{metrics.enquiries_in_period}</strong>
+            <strong className={styles.kpiValue}><CountUpNumber value={metrics.enquiries_in_period} /></strong>
             {enquiryDelta ? (
               <span className={`${styles.kpiBadge} ${enquiryDelta.positive ? styles.kpiBadgePositive : ""}`}>
                 {enquiryDelta.text}
@@ -376,7 +422,7 @@ export function AgencyOverviewRedesign({
             <span className={styles.kpiTitle}>Active Deals</span>
           </div>
           <div className={styles.kpiValueRow}>
-            <strong className={styles.kpiValue}>{metrics.active_deals}</strong>
+            <strong className={styles.kpiValue}><CountUpNumber value={metrics.active_deals} /></strong>
             <span className={`${styles.kpiBadge} ${metrics.closed_deals_in_period > 0 ? styles.kpiBadgePositive : ""}`}>
               {metrics.closed_deals_in_period} closed
             </span>
@@ -394,7 +440,7 @@ export function AgencyOverviewRedesign({
             <span className={styles.kpiTitle}>Commission Received</span>
           </div>
           <div className={styles.kpiValueRow}>
-            <strong className={styles.kpiValue}>{formatInr(metrics.commission_received_in_period)}</strong>
+            <strong className={styles.kpiValue}><CountUpNumber value={metrics.commission_received_in_period} format={formatInr} /></strong>
             {metrics.commission_pending_total > 0 ? (
               <span className={`${styles.kpiBadge} ${styles.kpiBadgeWarn}`}>
                 {formatInr(metrics.commission_pending_total)} pending

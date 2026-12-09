@@ -1,11 +1,11 @@
 export const SITE_NAME = "NammaBhoomi";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://nammabhoomi.in"
 ).replace(/\/$/, "");
 
 export const BUSINESS_EMAIL =
-  process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || "hello@nammabhoomi.com";
+  process.env.NEXT_PUBLIC_BUSINESS_EMAIL?.trim() || "hello@nammabhoomi.in";
 
 export const SUPPORT_PHONE =
   process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || "";

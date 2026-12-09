@@ -51,9 +51,9 @@ export function SiteFooter({
               <Link href="/about">About Us</Link>
               <Link href="/contact">Contact Us</Link>
               <Link href="/faq">FAQ</Link>
-              <Link href={!DEMO_MODE && agencyName && realEstateGuideEnabled ? "/dashboard#guide" : "/guide"}>
-                Property Guide
-              </Link>
+              {!DEMO_MODE && agencyName && realEstateGuideEnabled && (
+                <Link href="/dashboard#guide">Property Guide</Link>
+              )}
             </nav>
           </div>
 

@@ -149,13 +149,19 @@
   background: var(--nb-surface);
   border-radius: var(--nb-radius-lg);
   overflow: hidden;
-  transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.22s ease;
 }
 
-.card:hover, .card:focus-within {
-  transform: translateY(-4px);
-  border-color: var(--nb-border-strong);
-  box-shadow: var(--nb-shadow-md);
+@media (hover: hover) {
+  .card:hover, .card:focus-within {
+    transform: translateY(-4px);
+    border-color: var(--nb-accent);
+    box-shadow: var(--nb-shadow-md);
+  }
+}
+
+.card:active {
+  transform: scale(0.99);
 }
 
 .photo {
@@ -178,11 +184,13 @@
 
 .photo img {
   object-fit: cover;
-  transition: transform 0.55s ease;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.card:hover .photo img, .card:focus-within .photo img {
-  transform: scale(1.045);
+@media (hover: hover) {
+  .card:hover .photo img, .card:focus-within .photo img {
+    transform: scale(1.045);
+  }
 }
 
 .photoPlaceholder {
@@ -226,11 +234,18 @@
   background: rgba(24, 25, 23, 0.55);
   backdrop-filter: blur(8px);
   color: #FFFFFF;
-  transition: transform 0.2s ease, background-color 0.2s ease;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.18s ease, border-color 0.18s ease;
 }
-.saveButton:hover { transform: scale(1.08); background: rgba(24, 25, 23, 0.85); }
+.saveButton:hover { transform: scale(1.07); background: rgba(24, 25, 23, 0.85); }
+.saveButton:active { transform: scale(0.93); }
 .saveButton.isSaved { background: var(--nb-accent); border-color: var(--nb-accent); }
-.saveButton.isSaved svg { fill: currentColor; }
+.saveButton.isSaved svg { fill: currentColor; animation: market-heart-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes market-heart-pop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
 
 .cardBody {
   display: flex;
@@ -561,6 +576,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .photo img, .viewButton { transition: none; }
-  .card:hover, .card:focus-within { transform: none; }
+  .card, .photo img, .viewButton, .saveButton { transition: none; }
+  .card:hover, .card:focus-within, .card:active { transform: none; }
+  .saveButton.isSaved svg { animation: none; }
 }

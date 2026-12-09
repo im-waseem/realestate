@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { logout, submitSupportContact } from "@/app/actions";
 import { BrandMark } from "@/components/brand-mark";
 import { PagesDropdown, PLATFORM_PAGE_LINKS } from "@/components/nav-menus";
+import { MotionReveal, MotionStagger } from "@/components/motion";
 import { PropertyDetailsDialog, type PropertyDetails } from "@/components/property-details-dialog";
 import { PropertyTypeDropdown } from "@/components/property-type-dropdown";
 import { SiteFooter } from "@/components/site-footer";
@@ -205,7 +206,7 @@ export default function HomeClient({
   realEstateGuideEnabled?: boolean;
 }) {
   const router = useRouter();
-  const businessEmail = process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "hello@nammabhoomi.com";
+  const businessEmail = process.env.NEXT_PUBLIC_BUSINESS_EMAIL || "hello@nammabhoomi.in";
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchIntent, setSearchIntent] = useState("");
@@ -227,6 +228,8 @@ export default function HomeClient({
 
   useEffect(() => {
     if (!menuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMenuOpen(false);
@@ -234,7 +237,10 @@ export default function HomeClient({
       }
     };
     document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [menuOpen]);
 
   function toggleSave(id: string) {
@@ -348,7 +354,7 @@ export default function HomeClient({
                 <a href="#discover">Portfolio</a>
                 <Link href="/properties">Catalog</Link>
                 {(DEMO_MODE || realEstateGuideEnabled) && (
-                  <Link href={DEMO_MODE ? "/guide" : "/dashboard#guide"}>Guide</Link>
+                  <Link href="/dashboard#guide">Guide</Link>
                 )}
                 <PagesDropdown />
               </>
@@ -356,7 +362,6 @@ export default function HomeClient({
               <>
                 <Link href="/properties">Properties</Link>
                 <Link href="/about">About</Link>
-                <Link href="/guide">Property Guide</Link>
                 <Link href="/contact">Contact</Link>
                 <PagesDropdown />
                 {DEMO_MODE && <Link href="/demo">Demo</Link>}
@@ -420,14 +425,13 @@ export default function HomeClient({
                   <a href="#discover" onClick={() => setMenuOpen(false)}><span>Portfolio</span><small>View</small></a>
                   <Link href="/properties" onClick={() => setMenuOpen(false)}><span>Catalog</span><small>Public</small></Link>
                   {(DEMO_MODE || realEstateGuideEnabled) && (
-                    <Link href={DEMO_MODE ? "/guide" : "/dashboard#guide"} onClick={() => setMenuOpen(false)}><span>Guide</span><small>Karnataka</small></Link>
+                    <Link href="/dashboard#guide" onClick={() => setMenuOpen(false)}><span>Guide</span><small>Karnataka</small></Link>
                   )}
                 </>
               ) : (
                 <>
                   <Link href="/properties" onClick={() => setMenuOpen(false)}><span>Properties</span><small>Catalog</small></Link>
                   <Link href="/about" onClick={() => setMenuOpen(false)}><span>About</span><small>Brand</small></Link>
-                  <Link href="/guide" onClick={() => setMenuOpen(false)}><span>Property Guide</span><small>Karnataka</small></Link>
                   <Link href="/contact" onClick={() => setMenuOpen(false)}><span>Contact</span><small>Support</small></Link>
                   {DEMO_MODE && <Link href="/demo" onClick={() => setMenuOpen(false)}><span>Demo</span><small>Try</small></Link>}
                 </>
@@ -595,7 +599,8 @@ export default function HomeClient({
         </section>
 
         {/* SECTION 3: INTRODUCTION / ABOUT NAMMABHOOMI */}
-        <section id="our-approach" className="nb-section" aria-labelledby="about-heading">
+        <MotionReveal>
+          <section id="our-approach" className="nb-section" aria-labelledby="about-heading">
           <div className="nb-about-grid">
             <div className="nb-about-copy">
               <p className="kicker">ABOUT NAMMABHOOMI</p>
@@ -625,12 +630,12 @@ export default function HomeClient({
               </div>
 
               <div className="property-page-actions">
-                <Link href="/guide" className="nb-pill-cta">
-                  <span>Explore Property Guide</span>
+                <Link href={agencyName ? "/dashboard" : "/properties"} className="nb-pill-cta">
+                  <span>{agencyName ? "Open Workspace" : "Explore Properties"}</span>
                   <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
                 </Link>
-                <Link href={agencyName ? "/dashboard" : "/login"} className="btn workspace-secondary">
-                  {agencyName ? "Open Workspace" : "Agency Sign In"}
+                <Link href={agencyName ? "/properties" : "/login"} className="btn workspace-secondary">
+                  {agencyName ? "Browse Catalog" : "Agency Sign In"}
                 </Link>
               </div>
             </div>
@@ -649,10 +654,12 @@ export default function HomeClient({
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        </MotionReveal>
 
         {/* SECTION 4: PROPERTY CATEGORIES (DARK EDITORIAL BAND) */}
-        <section id="categories" className="nb-dark-band" aria-labelledby="categories-heading">
+        <MotionReveal>
+          <section id="categories" className="nb-dark-band" aria-labelledby="categories-heading">
           <div className="nb-section-header">
             <div>
               <p className="kicker">PROPERTY CATEGORIES</p>
@@ -695,10 +702,12 @@ export default function HomeClient({
               );
             })}
           </div>
-        </section>
+          </section>
+        </MotionReveal>
 
         {/* SECTION 5: FEATURED PROPERTIES */}
-        <section id="discover" className="nb-section" aria-labelledby="discover-heading">
+        <MotionReveal>
+          <section id="discover" className="nb-section" aria-labelledby="discover-heading">
           <div className="nb-section-header">
             <div>
               <p className="kicker">{agencyName ? "AGENCY PORTFOLIO" : "CURATED DISCOVERY"}</p>
@@ -797,10 +806,12 @@ export default function HomeClient({
               </div>
             </div>
           )}
-        </section>
+          </section>
+        </MotionReveal>
 
         {/* SECTION 6: FEATURED PROPERTY SHOWCASE (ASYMMETRICAL 2-COL) */}
-        <section className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="showcase-heading">
+        <MotionReveal>
+          <section className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="showcase-heading">
           <div className="nb-showcase">
             <div className="nb-showcase-copy">
               <p className="kicker">{showcaseHome ? "FEATURED RESIDENCE" : "ARCHITECTURAL STANDARD"}</p>
@@ -825,8 +836,8 @@ export default function HomeClient({
                 </>
               ) : (
                 <div className="property-page-actions">
-                  <Link href="/guide" className="nb-pill-cta">
-                    <span>Read Buyer &amp; Seller Guide</span>
+                  <Link href="/properties" className="nb-pill-cta">
+                    <span>Explore Properties</span>
                     <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
                   </Link>
                 </div>
@@ -843,7 +854,8 @@ export default function HomeClient({
               />
             </div>
           </div>
-        </section>
+          </section>
+        </MotionReveal>
 
         {/* SIGNED-IN AGENCY OFFICE CARD (IF APPLICABLE) */}
         {agencyName && (
@@ -883,7 +895,8 @@ export default function HomeClient({
         )}
 
         {/* SECTION 7: WHY CHOOSE NAMMABHOOMI */}
-        <section className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="why-heading">
+        <MotionReveal>
+          <section className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="why-heading">
           <div className="nb-section-header">
             <div>
               <p className="kicker">WHY NAMMABHOOMI</p>
@@ -894,7 +907,7 @@ export default function HomeClient({
             </p>
           </div>
 
-          <div className="nb-trust-grid">
+          <MotionStagger className="nb-trust-grid">
             {[
               {
                 num: "01",
@@ -916,8 +929,8 @@ export default function HomeClient({
                 num: "03",
                 title: "Loan & Stamp Duty Tools",
                 text: "Built-in EMI, affordability, rental yield, and Karnataka property guidance to help buyers decide confidently.",
-                href: agencyName ? "/dashboard#tools" : "/guide",
-                cta: agencyName ? "Open toolkit" : "Read property guide",
+                href: agencyName ? "/dashboard#tools" : "/login",
+                cta: agencyName ? "Open toolkit" : "Agency toolkit",
                 icon: "area" as IconName,
               },
             ].map((item) => (
@@ -933,12 +946,14 @@ export default function HomeClient({
                 </span>
               </Link>
             ))}
-          </div>
-        </section>
+          </MotionStagger>
+          </section>
+        </MotionReveal>
 
         {/* SECTION 8: FAQ */}
         {!agencyName && (
-          <section id="faq" className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="faq-heading">
+          <MotionReveal>
+            <section id="faq" className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="faq-heading">
             <div className="nb-faq-grid">
               <div>
                 <p className="kicker">QUESTIONS &amp; CLARITY</p>
@@ -975,12 +990,14 @@ export default function HomeClient({
                 ))}
               </div>
             </div>
-          </section>
+            </section>
+          </MotionReveal>
         )}
 
         {/* SECTION 9: CLOSING CALL TO ACTION + CONTACT */}
         {!agencyName && (
-          <section className="nb-cta-band" aria-labelledby="contact-heading">
+          <MotionReveal>
+            <section className="nb-cta-band" aria-labelledby="contact-heading">
             <div className="nb-cta-copy">
               <p className="kicker">START YOUR JOURNEY</p>
               <h2 id="contact-heading">
@@ -1042,7 +1059,8 @@ export default function HomeClient({
                 {contactPending ? "Sending..." : "Send Message"} <Icon name="arrow" size={15} />
               </button>
             </form>
-          </section>
+            </section>
+          </MotionReveal>
         )}
       </main>
 

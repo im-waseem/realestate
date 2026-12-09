@@ -11,7 +11,6 @@ export const PLATFORM_PAGE_LINKS = [
   { href: "/faq", label: "FAQ", tag: "Help" },
   { href: "/safety", label: "Safety Center", tag: "Trust" },
   { href: "/contact", label: "Contact Us", tag: "Support" },
-  { href: "/guide", label: "Property Guide", tag: "Karnataka" },
   { href: "/listing-policy", label: "Listing Policy", tag: "Rules" },
   { href: "/disclaimer", label: "Disclaimer", tag: "Legal" },
   { href: "/privacy-policy", label: "Privacy Policy", tag: "DPDP" },
@@ -98,11 +97,16 @@ export function PlatformMobileMenu({
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpenPath(null);
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   return (

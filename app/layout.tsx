@@ -35,7 +35,7 @@ const playfair = Playfair_Display({
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("nammabhoomi-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://nammabhoomi.in"),
   title: { default: "NammaBhoomi | Find Your Place. Own Your Future.", template: "%s | NammaBhoomi" },
   description: "NammaBhoomi is a modern real estate marketplace and agency workspace for discovering properties, managing enquiries, and owning your future.",
   robots: DEMO_MODE ? { index: false, follow: false } : undefined,

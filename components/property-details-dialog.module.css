@@ -17,11 +17,27 @@
 .dialog[open] {
   display: flex;
   flex-direction: column;
+  animation: nb-modal-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .dialog::backdrop {
   background: rgba(16, 17, 16, 0.72);
   backdrop-filter: blur(8px);
+  animation: nb-backdrop-fade 0.2s ease both;
+}
+
+@keyframes nb-modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes nb-backdrop-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open], .dialog::backdrop { animation: none; }
 }
 
 .header {

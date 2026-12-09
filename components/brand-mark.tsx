@@ -1,19 +1,67 @@
 import Image from "next/image";
 
-export function BrandMark({ size = 34, className = "" }: { size?: number; className?: string }) {
+type BrandMarkProps = {
+  size?: number;
+  className?: string;
+  tone?: "auto" | "light" | "dark";
+};
+
+export function BrandMark({ size = 34, className = "", tone = "auto" }: BrandMarkProps) {
+  const sharedClass = className ? `nb-brand-mark ${className}` : "nb-brand-mark";
+  const sharedStyle = { width: size, height: size };
+
+  if (tone === "light") {
+    return (
+      <Image
+        src="/brand-logo-light.png"
+        alt=""
+        aria-hidden="true"
+        width={size}
+        height={size}
+        unoptimized
+        className={sharedClass}
+        style={{ ...sharedStyle, filter: "none" }}
+      />
+    );
+  }
+
+  if (tone === "dark") {
+    return (
+      <Image
+        src="/brand-logo.png"
+        alt=""
+        aria-hidden="true"
+        width={size}
+        height={size}
+        unoptimized
+        className={sharedClass}
+        style={sharedStyle}
+      />
+    );
+  }
+
   return (
-    <Image
-      src="/brand-logo.png"
-      alt=""
-      aria-hidden="true"
-      width={size}
-      height={size}
-      unoptimized
-      className={className ? `nb-brand-mark ${className}` : "nb-brand-mark"}
-      style={{
-        width: size,
-        height: size,
-      }}
-    />
+    <>
+      <Image
+        src="/brand-logo-light.png"
+        alt=""
+        aria-hidden="true"
+        width={size}
+        height={size}
+        unoptimized
+        className={`${sharedClass} nb-brand-mark--light`}
+        style={sharedStyle}
+      />
+      <Image
+        src="/brand-logo.png"
+        alt=""
+        aria-hidden="true"
+        width={size}
+        height={size}
+        unoptimized
+        className={`${sharedClass} nb-brand-mark--dark`}
+        style={sharedStyle}
+      />
+    </>
   );
 }

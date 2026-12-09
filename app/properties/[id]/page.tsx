@@ -65,7 +65,7 @@ export default async function Detail({
   }
   if (!property) notFound();
   const images = propertyImages(property.images);
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app").replace(/\/$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://nammabhoomi.in").replace(/\/$/, "");
   const listingUrl = `${siteUrl}/properties/${property.id}`;
   const structuredData = {
     "@context": "https://schema.org",

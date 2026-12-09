@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pin
     const office = data?.[0]?.PostOffice?.[0] as { Name?: string; Block?: string; District?: string; State?: string } | undefined;
     if (!office) return NextResponse.json({ error: "No Indian post office found for this PIN code." }, { status: 404 });
     const coordinateResponse = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&country=India&postalcode=${pincode}`, {
-      headers: { "User-Agent": "WaseemRealty/1.0 (+https://realestatewaseem.vercel.app)" },
+      headers: { "User-Agent": "NammaBhoomi/1.0 (+https://nammabhoomi.in)" },
       next: { revalidate: 604800 },
       signal: AbortSignal.timeout(7000),
     }).catch(() => null);

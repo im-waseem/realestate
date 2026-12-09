@@ -28,6 +28,8 @@ export function AgencyCatalogHeader({
 
   useEffect(() => {
     if (!menuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onPointerDown = (event: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
@@ -42,6 +44,7 @@ export function AgencyCatalogHeader({
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
+      document.body.style.overflow = prevOverflow;
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
@@ -60,7 +63,7 @@ export function AgencyCatalogHeader({
     : [
         { href: "/properties", label: "Properties", tag: "Catalog" },
         { href: "/about", label: "About", tag: "Brand" },
-        { href: "/guide", label: "Property Guide", tag: "Karnataka" },
+        { href: "/safety", label: "Safety Center", tag: "Trust" },
         { href: "/contact", label: "Contact", tag: "Support" },
       ];
 

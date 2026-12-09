@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { logout } from "@/app/actions";
 import { WorkspaceShell } from "@/components/dashboard/workspace-shell";
+import { MotionPage } from "@/components/motion";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { User } from "@/lib/db";
@@ -57,7 +58,7 @@ export function DashboardRouteShell({ user, children, title = "Dashboard" }: { u
             </details>
           </div>
         </header>
-        {children}
+        <MotionPage>{children}</MotionPage>
       </div>
     </WorkspaceShell>
   );

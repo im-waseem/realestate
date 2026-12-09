@@ -6,6 +6,7 @@ interface Toast {
   id: string;
   message: string;
   kind: "success" | "info" | "error";
+  exiting?: boolean;
 }
 
 const ToastContext = createContext<{
@@ -18,9 +19,12 @@ export function ToasterProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback((message: string, kind: Toast["kind"] = "info") => {
     const id = crypto.randomUUID();
     setToasts((prev) => [...prev, { id, message, kind }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 4000);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.map((item) => (item.id === id ? { ...item, exiting: true } : item)));
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, 200);
+    }, 3800);
   }, []);
 
   const value = useMemo(() => ({ toast }), [toast]);
@@ -32,11 +36,29 @@ export function ToasterProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((item) => (
           <div
             key={item.id}
-            className={`toast toast-${item.kind}`}
+            className={`toast toast-${item.kind}${item.exiting ? " is-exiting" : ""}`}
             role="status"
           >
-            <span className="toast-dot" />
-            {item.message}
+            {item.kind === "success" ? (
+              <svg
+                className="nb-success-check"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#3d8455"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ flexShrink: 0 }}
+              >
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            ) : (
+              <span className="toast-dot" />
+            )}
+            <span>{item.message}</span>
           </div>
         ))}
       </div>

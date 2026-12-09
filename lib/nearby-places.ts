@@ -63,7 +63,7 @@ export async function getNearbyPlaces(lat: number, lng: number): Promise<NearbyP
   for (const endpoint of OVERPASS_ENDPOINTS) {
     try {
       const response = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
-        headers: { "User-Agent": "WaseemRealty/1.0 (+https://realestatewaseem.vercel.app)" },
+        headers: { "User-Agent": "NammaBhoomi/1.0 (+https://nammabhoomi.in)" },
         next: { revalidate: 86400 },
         signal: AbortSignal.timeout(14000),
       });

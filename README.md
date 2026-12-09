@@ -51,7 +51,7 @@ NEXT_PUBLIC_DEMO_MODE=false
 
 # Optional
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_BUSINESS_EMAIL=hello@nammabhoomi.com
+NEXT_PUBLIC_BUSINESS_EMAIL=hello@nammabhoomi.in
 ADMIN_NAME="Platform Admin"
 ADMIN_EMAIL=admin@example.com
 ```

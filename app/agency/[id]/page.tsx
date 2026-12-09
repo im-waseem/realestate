@@ -7,6 +7,7 @@ import { AgencyCatalogHeader } from "@/components/agency-catalog-header";
 import { AgencyCatalogResults } from "@/components/agency-catalog-results";
 import { AgencyQrUpdateForm } from "@/components/agency-qr-update-form";
 import { AgencySearchDock } from "@/components/agency-search-dock";
+import { MotionReveal } from "@/components/motion";
 import { SiteFooter } from "@/components/site-footer";
 import { UiIcon } from "@/components/ui-icon";
 import { agencySlug } from "@/lib/agency-slug";
@@ -334,7 +335,8 @@ export default async function AgencyQrPage({ params, searchParams }: {
           </section>
 
           {/* SECTION 2: ABOUT AGENCY */}
-          <section id="about-agency" className="nb-section" aria-labelledby="about-agency-heading">
+          <MotionReveal>
+            <section id="about-agency" className="nb-section" aria-labelledby="about-agency-heading">
             <div className="nb-about-grid">
               <div className="nb-about-copy">
                 <p className="kicker">ABOUT {displayName.toUpperCase()}</p>
@@ -400,10 +402,12 @@ export default async function AgencyQrPage({ params, searchParams }: {
                 </div>
               </div>
             </div>
-          </section>
+            </section>
+          </MotionReveal>
 
           {/* SECTION 3: PROPERTY CATEGORIES (DARK EDITORIAL BAND) */}
-          <section id="categories" className="nb-dark-band" aria-labelledby="categories-heading">
+          <MotionReveal>
+            <section id="categories" className="nb-dark-band" aria-labelledby="categories-heading">
             <div className="nb-section-header">
               <div>
                 <p className="kicker">PROPERTY CATEGORIES</p>
@@ -439,7 +443,8 @@ export default async function AgencyQrPage({ params, searchParams }: {
                 </Link>
               ))}
             </div>
-          </section>
+            </section>
+          </MotionReveal>
 
           {/* SECTION 4: FULL AGENCY LISTINGS CATALOG */}
           <section className="nb-section" aria-labelledby="agency-listings-title">
@@ -554,7 +559,8 @@ export default async function AgencyQrPage({ params, searchParams }: {
 
           {/* SECTION 5: FEATURED PROPERTY SHOWCASE */}
           {showcaseProperty && (
-            <section className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="showcase-heading">
+            <MotionReveal>
+              <section className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="showcase-heading">
               <div className="nb-showcase">
                 <div className="nb-showcase-copy">
                   <p className="kicker">FEATURED LISTING</p>
@@ -603,11 +609,13 @@ export default async function AgencyQrPage({ params, searchParams }: {
                   />
                 </div>
               </div>
-            </section>
+              </section>
+            </MotionReveal>
           )}
 
           {/* SECTION 6: AGENCY OFFICE PROFILE & MAP */}
-          <section id="agency-office" className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="agency-office-heading">
+          <MotionReveal>
+            <section id="agency-office" className="nb-section" style={{ paddingTop: 0 }} aria-labelledby="agency-office-heading">
             <div className="nb-section-header">
               <div>
                 <p className="kicker">AGENCY DETAILS</p>
@@ -684,10 +692,12 @@ export default async function AgencyQrPage({ params, searchParams }: {
                 />
               )}
             </div>
-          </section>
+            </section>
+          </MotionReveal>
 
           {/* SECTION 7: CLOSING ENQUIRY BAND */}
-          <section className="nb-cta-band" id="enquiry" aria-labelledby="enquiry-heading">
+          <MotionReveal>
+            <section className="nb-cta-band" id="enquiry" aria-labelledby="enquiry-heading">
             <div className="nb-cta-copy">
               <p className="kicker">CUSTOMER ENQUIRY</p>
               <h2 id="enquiry-heading">
@@ -778,7 +788,8 @@ export default async function AgencyQrPage({ params, searchParams }: {
                 </small>
               </form>
             )}
-          </section>
+            </section>
+          </MotionReveal>
 
           {qrEditsEnabled && (
             <section className="nb-section" style={{ paddingTop: 0 }}>

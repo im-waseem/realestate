@@ -478,7 +478,7 @@ export async function sendAuthPasswordReset(emailValue: string) {
   if (!parsed.success || DEMO_MODE) return { ok: true as const, message: PASSWORD_RESET_NEUTRAL_MESSAGE };
   try {
     const supabase = await createSupabaseServerClient();
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app";
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://nammabhoomi.in";
     await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${origin}/reset-password` });
   } catch {
     // Keep the same response for unknown addresses and delivery/configuration errors.
@@ -614,7 +614,7 @@ export async function logout() {
 export async function forgotPassword(form: FormData) {
   const emailAddress = email(form);
   const origin =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://realestatewaseem.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL || "https://nammabhoomi.in";
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resetPasswordForEmail(emailAddress, {
     redirectTo: `${origin}/reset-password`,
