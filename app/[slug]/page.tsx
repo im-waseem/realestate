@@ -1,5 +1,7 @@
 import { AgencyCatalogView, type AgencyCatalogSearchParams } from "@/components/agency-catalog-page-view";
 import { generateAgencyCatalogMetadata } from "@/lib/seo/agency-metadata";
+import { publicAgencyByIdOrSlug } from "@/lib/public-agency";
+import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -22,5 +24,7 @@ export default async function AgencySlugPage({
   searchParams: Promise<AgencyCatalogSearchParams>;
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const agency = await publicAgencyByIdOrSlug(slug);
+  if (!agency) notFound();
   return <AgencyCatalogView idOrSlug={slug} query={query} />;
 }

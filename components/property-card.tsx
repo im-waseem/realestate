@@ -62,7 +62,7 @@ export function PropertyCard({ property, agencySlug }: { property: PublicPropert
   const photoContent = (
     <>
       {image ? (
-        <Image src={image} alt={photoAlt} fill sizes="(max-width:650px) 100vw, (max-width:1100px) 50vw, 33vw" unoptimized={image.startsWith("https://")} />
+        <Image src={image} alt={photoAlt} fill sizes="(max-width: 650px) 100vw, (max-width: 1023px) 50vw, (max-width: 1360px) 33vw, 453px" unoptimized={image.startsWith("https://")} />
       ) : (
         <span className={styles.photoPlaceholder}>Photos coming soon</span>
       )}

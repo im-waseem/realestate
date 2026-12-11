@@ -1171,6 +1171,16 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
   max-width: 440px;
 }
 
+.nb-hero-subheadline {
+  margin: 0 0 16px;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: clamp(18px, 2.2vw, 24px);
+  line-height: 1.3;
+  color: #DFC7A2;
+  max-width: 560px;
+}
+
 .nb-hero-center-action {
   display: flex;
   justify-content: center;

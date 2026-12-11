@@ -274,7 +274,7 @@ export async function AgencyCatalogView({
                   alt={`${agency.name} architectural property showcase`}
                   fill
                   priority
-                  sizes="(max-width: 767px) 100vw, 1400px"
+                  sizes="(max-width: 767px) 100vw, (max-width: 1360px) 100vw, 1360px"
                 />
                 <div className="nb-hero-scrim" />
               </div>
@@ -405,7 +405,7 @@ export async function AgencyCatalogView({
                     src="/images/interior.jpg"
                     alt={`${agency.name} architectural interiors`}
                     fill
-                    sizes="(max-width: 1023px) 100vw, 50vw"
+                    sizes="(max-width: 767px) 100vw, (max-width: 1360px) 50vw, 680px"
                   />
                   <div className="nb-about-float-card">
                     <small>{agency.rera_verified ? "RERA Verified Partner" : "Agency Portfolio"}</small>
@@ -438,7 +438,7 @@ export async function AgencyCatalogView({
                     className="nb-category-card"
                   >
                     <div className="nb-category-card-bg" aria-hidden="true">
-                      <Image src={category.image} alt="" fill sizes="(max-width: 767px) 100vw, 240px" />
+                      <Image src={category.image} alt="" fill sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 227px" />
                       <div className="nb-category-card-scrim" />
                     </div>
                     <div className="nb-category-content">
@@ -616,7 +616,7 @@ export async function AgencyCatalogView({
                       src={showcaseImage}
                       alt={`${showcaseProperty.title} — ${showcaseProperty.type} in ${showcaseProperty.locality}, ${showcaseProperty.city}`}
                       fill
-                      sizes="(max-width: 1023px) 100vw, 60vw"
+                      sizes="(max-width: 767px) 100vw, (max-width: 1360px) 60vw, 816px"
                       unoptimized={Boolean(showcaseImage.startsWith("https://"))}
                     />
                   </div>

@@ -535,7 +535,7 @@ export default function HomeClient({
                 alt="Contemporary architectural residence opening onto a serene courtyard"
                 fill
                 priority
-                sizes="(max-width: 767px) 100vw, 1400px"
+                sizes="(max-width: 767px) 100vw, (max-width: 1360px) 100vw, 1360px"
               />
               <div className="nb-hero-scrim" />
             </div>
@@ -557,6 +557,11 @@ export default function HomeClient({
                     <>FIND YOUR PLACE.<br /><em>OWN YOUR FUTURE.</em></>
                   )}
                 </h1>
+                {!agencyName && (
+                  <h2 className="nb-hero-subheadline">
+                    Discover Properties and Manage Your Real Estate Agency in One Platform
+                  </h2>
+                )}
                 <p>
                   {agencyName
                     ? `Welcome to ${agencyName}. Explore your agency portfolio, track enquiries, and manage listings with editorial clarity.`
@@ -694,7 +699,7 @@ export default function HomeClient({
                 src="/images/interior.jpg"
                 alt="Warm sunlit living space with natural stone and bespoke wood finishes"
                 fill
-                sizes="(max-width: 1023px) 100vw, 50vw"
+                sizes="(max-width: 767px) 100vw, (max-width: 1360px) 50vw, 680px"
               />
               <div className="nb-about-float-card">
                 <small>NammaBhoomi Standard</small>
@@ -733,7 +738,7 @@ export default function HomeClient({
                   onClick={() => handleCategoryClick(category.key)}
                 >
                   <div className="nb-category-card-bg" aria-hidden="true">
-                    <Image src={category.image} alt="" fill sizes="(max-width: 767px) 100vw, 240px" />
+                    <Image src={category.image} alt="" fill sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 227px" />
                     <div className="nb-category-card-scrim" />
                   </div>
                   <div className="nb-category-content">
@@ -906,7 +911,7 @@ export default function HomeClient({
                 src={showcaseHome?.image || "/images/architecture.jpg"}
                 alt={showcaseHome ? `${showcaseHome.name} — ${showcaseHome.type} in ${showcaseHome.location}` : "NammaBhoomi architectural residence showcase"}
                 fill
-                sizes="(max-width: 1023px) 100vw, 60vw"
+                sizes="(max-width: 767px) 100vw, (max-width: 1360px) 60vw, 816px"
                 unoptimized={Boolean(showcaseHome?.image?.startsWith("https://"))}
               />
             </div>
