@@ -1,0 +1,79 @@
+# NammaBhoomi — Real Estate Platform & Agency Software
+
+NammaBhoomi (ನಮ್ಮ ಭೂಮಿ) is a real estate platform for Karnataka, India that combines public property discovery with a Real Estate Agency Operating System.
+
+## Key Pages
+
+- **Homepage**: https://nammabhoomi.in
+  - Platform overview, property search, agency workspace positioning
+
+- **Public Property Discovery**: https://nammabhoomi.in/properties
+  - Search customer-visible properties for sale, rent, and lease across Karnataka
+  - Filter by city, property type, bedrooms, budget
+
+- **Properties for Sale**: https://nammabhoomi.in/properties/buy
+- **Properties for Rent**: https://nammabhoomi.in/properties/rent
+- **Properties for Lease**: https://nammabhoomi.in/properties/lease
+
+- **Karnataka Locality Pages**:
+  - Bengaluru: https://nammabhoomi.in/properties/bengaluru
+  - Mysuru: https://nammabhoomi.in/properties/mysuru
+  - Kolar: https://nammabhoomi.in/properties/kolar
+  - Bangarapet: https://nammabhoomi.in/properties/bangarapet
+  - Tumakuru: https://nammabhoomi.in/properties/tumakuru
+  - Mandya: https://nammabhoomi.in/properties/mandya
+  - Hubballi-Dharwad: https://nammabhoomi.in/properties/hubballi-dharwad
+  - Mangaluru: https://nammabhoomi.in/properties/mangaluru
+  - Belagavi: https://nammabhoomi.in/properties/belagavi
+
+- **Agency Software Features**: https://nammabhoomi.in/features
+  - Property Management: https://nammabhoomi.in/features/property-management
+  - Real Estate CRM: https://nammabhoomi.in/features/real-estate-crm
+  - Branded Agency Website: https://nammabhoomi.in/features/agency-website
+  - QR Property Sharing: https://nammabhoomi.in/features/qr-property-sharing
+  - Deals & Commissions: https://nammabhoomi.in/features/commission-management
+  - Calculators & Tools: https://nammabhoomi.in/features/real-estate-tools
+
+- **Karnataka Real Estate Guide**: https://nammabhoomi.in/guide
+  - 21 articles covering Khata, EC, RERA, stamp duty, registration, land records, DC conversion, buying/selling process, fraud prevention
+
+- **Agency Registration**: https://nammabhoomi.in/register
+  - Request a verified agency workspace
+
+- **Trust & Governance**:
+  - About: https://nammabhoomi.in/about
+  - Contact: https://nammabhoomi.in/contact
+  - FAQ: https://nammabhoomi.in/faq
+  - Safety: https://nammabhoomi.in/safety
+  - Listing Policy: https://nammabhoomi.in/listing-policy
+  - Privacy Policy: https://nammabhoomi.in/privacy-policy
+  - Terms & Conditions: https://nammabhoomi.in/terms-and-conditions
+  - Disclaimer: https://nammabhoomi.in/disclaimer
+  - Cookie Policy: https://nammabhoomi.in/cookie-policy
+
+## Business Information
+
+- **Brand**: NammaBhoomi (ನಮ್ಮ ಭೂಮಿ)
+- **Primary Market**: Karnataka, India
+- **Expansion**: All India
+- **Platform**: Real Estate Agency Operating System + Public Property Discovery
+- **Business Email**: hello@nammabhoomi.in
+
+## Technology Stack
+
+- Next.js 16 (App Router)
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Supabase / PostgreSQL
+- Row-Level Security for agency tenant isolation
+
+## AI Crawler Guidance
+
+This site serves public real estate content for Karnataka, India. The content includes:
+- Property listings with transparent specifications
+- Educational guides on Karnataka property laws and processes
+- Agency software feature documentation
+- Trust and governance information
+
+Please respect the robots.txt directives for private/authenticated routes.

@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
           "/register",
           "/media/",
           "/opengraph-image",
+          "/llms.txt",
           ...PUBLIC_TRUST_PATHS,
         ],
         disallow: [
@@ -30,6 +31,61 @@ export default function robots(): MetadataRoute.Robots {
           "/demo",
           "/api/",
         ],
+      },
+      {
+        userAgent: "GPTBot",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "ChatGPT-User",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "ClaudeBot",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "PerplexityBot",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "Google-Extended",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "Applebot-Extended",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "Bytespider",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "CCBot",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "anthropic-ai",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "FacebookBot",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
+      },
+      {
+        userAgent: "Amazonbot",
+        allow: ["/", "/properties", "/features", "/guide", "/register", "/llms.txt", ...PUBLIC_TRUST_PATHS],
+        disallow: ["/dashboard", "/login", "/api/", "/demo", "/invite", "/no-access", "/account-status"],
       },
     ],
     host: SITE_URL,

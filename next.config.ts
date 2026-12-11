@@ -23,45 +23,65 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; " +
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com; " +
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+              "font-src 'self' https://fonts.gstatic.com data:; " +
+              "img-src 'self' data: https:; " +
+              "connect-src 'self' https://*.supabase.co https://nammabhoomi.in; " +
+              "frame-ancestors 'self'; " +
+              "base-uri 'self'; " +
+              "form-action 'self';",
+          },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+        ],
+      },
+      {
         source: "/images/:path*",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
       {
         source: "/brand-logo.png",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
       {
         source: "/brand-mark.svg",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
       {
         source: "/apple-icon.png",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
       {
         source: "/favicon.ico",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
       {
         source: "/opengraph-image",
         headers: [
           { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
     ];
