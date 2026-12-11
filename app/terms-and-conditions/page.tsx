@@ -3,20 +3,14 @@ import Link from "next/link";
 import { LegalPageLayout } from "@/components/trust/legal-page-layout";
 import { LegalSection } from "@/components/trust/legal-section";
 import { BUSINESS_EMAIL, SITE_NAME } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Terms & Conditions",
   description:
     "Terms governing use of the NammaBhoomi real estate discovery marketplace and agency workspace platform in India.",
-  alternates: { canonical: "/terms-and-conditions" },
-  openGraph: {
-    title: "Terms & Conditions | NammaBhoomi",
-    description:
-      "Rules, responsibilities, property listing terms, and legal disclaimers for buyers, sellers, agents, and visitors on NammaBhoomi.",
-    url: "/terms-and-conditions",
-    type: "website",
-  },
-};
+  path: "/terms-and-conditions",
+});
 
 const SECTIONS = [
   { id: "acceptance", number: 1, title: "Acceptance of Terms" },

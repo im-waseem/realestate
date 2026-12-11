@@ -26,18 +26,20 @@ export function MotionStagger({
     if (!node || prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
       return;
     }
-    const rect = node.getBoundingClientRect();
-    if (rect.top <= window.innerHeight * 0.96 && rect.bottom >= 0) {
-      return;
-    }
 
-    const frame = window.requestAnimationFrame(() => {
-      setArmed(true);
-      setVisible(false);
-    });
-
+    let initialized = false;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
+        if (!initialized) {
+          initialized = true;
+          if (!entry.isIntersecting && entry.boundingClientRect.top > window.innerHeight * 0.96) {
+            setArmed(true);
+            setVisible(false);
+          } else {
+            observer.disconnect();
+          }
+          continue;
+        }
         if (entry.isIntersecting) {
           setVisible(true);
           observer.disconnect();
@@ -47,7 +49,6 @@ export function MotionStagger({
 
     observer.observe(node);
     return () => {
-      window.cancelAnimationFrame(frame);
       observer.disconnect();
     };
   }, []);

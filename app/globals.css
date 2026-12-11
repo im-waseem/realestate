@@ -190,11 +190,11 @@ body {
   overflow-x: clip;
 }
 
-button, input, select, textarea { font-family: inherit; }
-a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font-family: inherit; touch-action: manipulation; }
+a { color: inherit; text-decoration: none; touch-action: manipulation; }
 button { color: inherit; }
 button, a, select { -webkit-tap-highlight-color: transparent; }
-button, summary, select { cursor: pointer; }
+button, summary, select { cursor: pointer; touch-action: manipulation; }
 
 ::selection { background: var(--nb-accent-soft); color: var(--nb-text); }
 :focus-visible { outline: 2px solid var(--nb-accent); outline-offset: 3px; }
@@ -2265,6 +2265,16 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
 }
 
 @media (max-width: 767px) {
+  input, select, textarea, .nb-search-field input, .nb-search-field select, .nb-glass-select-trigger {
+    font-size: 16px;
+  }
+  .btn.small, .nb-menu-btn, .nb-intent-pills span, .nb-mobile-secondary-btn, .nb-theme-toggle.is-compact, .nb-mobile-links-grid a, .agency-catalog-intents a, .agency-catalog-types a {
+    min-height: 44px;
+  }
+  .nb-header-bar, .nb-mobile-drawer, .nb-glass-select-menu, .nb-hero-stat-card {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
   .nb-shell { width: calc(100% - 20px); padding-top: 10px; }
   .nb-header { width: calc(100% - 28px); top: 16px; }
   .nb-header-bar { padding: 6px 8px 6px 12px; min-height: 52px; gap: 8px; }

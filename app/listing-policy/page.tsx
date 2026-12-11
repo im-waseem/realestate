@@ -4,20 +4,14 @@ import { LegalPageLayout } from "@/components/trust/legal-page-layout";
 import { LegalSection } from "@/components/trust/legal-section";
 import { ReportListingForm } from "@/components/trust/report-listing-form";
 import { SITE_NAME } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Property Listing Policy",
   description:
     "Standards, RERA declarations, photography rules, pricing honesty, duplicate listing rules, and moderation enforcement for property listings on NammaBhoomi.",
-  alternates: { canonical: "/listing-policy" },
-  openGraph: {
-    title: "Property Listing Policy | NammaBhoomi",
-    description:
-      "Rules for publishing residential, commercial, and land properties on NammaBhoomi and reporting listing violations.",
-    url: "/listing-policy",
-    type: "website",
-  },
-};
+  path: "/listing-policy",
+});
 
 const SECTIONS = [
   { id: "who-can-list", number: 1, title: "Who Can List Properties" },

@@ -1,0 +1,36 @@
+export const SEO_KEYWORDS = {
+  brand: [
+    "NammaBhoomi",
+    "Namma Bhoomi",
+    "NammaBhoomi real estate",
+    "ನಮ್ಮ ಭೂಮಿ",
+  ],
+  saas: [
+    "real estate agency software India",
+    "real estate CRM India",
+    "property management software for real estate agents",
+    "real estate lead management software",
+    "real estate agency website builder",
+    "real estate software Karnataka",
+    "property enquiry management software",
+  ],
+  discovery: [
+    "properties for sale in Karnataka",
+    "houses for sale in Bengaluru",
+    "flats for rent in Bengaluru",
+    "plots for sale in Kolar",
+    "commercial properties in Mysuru",
+    "residential properties in Karnataka",
+  ],
+  localities: [
+    "Bengaluru",
+    "Mysuru",
+    "Kolar",
+    "Bangarapet",
+    "Tumakuru",
+    "Mandya",
+    "Hubballi-Dharwad",
+    "Mangaluru",
+    "Belagavi",
+  ],
+} as const;

@@ -2,11 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { propertyImages } from "@/lib/property-images";
-import { PropertyDetailsDialog } from "@/components/property-details-dialog";
 import type { PublicProperty } from "@/lib/supabase/database.types";
 import styles from "./property-market.module.css";
+
+const PropertyDetailsDialog = dynamic(
+  () => import("@/components/property-details-dialog").then((mod) => mod.PropertyDetailsDialog),
+  { ssr: false },
+);
 
 const SAVED_KEY = "nammabhoomi-saved-ids";
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
@@ -53,10 +58,11 @@ export function PropertyCard({ property, agencySlug }: { property: PublicPropert
 
   const image = propertyImages(property.images)[0];
   const detailHref = agencySlug ? `/${encodeURIComponent(agencySlug)}/property/${encodeURIComponent(property.id)}` : "";
+  const photoAlt = `${property.title} — ${property.type} for ${property.intent} in ${property.locality}, ${property.city}`;
   const photoContent = (
     <>
       {image ? (
-        <Image src={image} alt={property.title} fill sizes="(max-width:650px) 100vw, (max-width:1100px) 50vw, 33vw" unoptimized={image.startsWith("https://")} />
+        <Image src={image} alt={photoAlt} fill sizes="(max-width:650px) 100vw, (max-width:1100px) 50vw, 33vw" unoptimized={image.startsWith("https://")} />
       ) : (
         <span className={styles.photoPlaceholder}>Photos coming soon</span>
       )}

@@ -7,6 +7,8 @@ import { ToasterProvider } from "@/components/dashboard/toaster";
 import { ActionToast } from "@/components/dashboard/action-toast";
 import { AnalyticsGate } from "@/components/analytics-gate";
 import { DEMO_MODE } from "@/lib/demo/config";
+import { SEO_CONFIG } from "@/lib/seo/config";
+import { absoluteUrl } from "@/lib/seo/canonical";
 
 const inter = localFont({
   src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
@@ -35,11 +37,11 @@ const playfair = Playfair_Display({
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("nammabhoomi-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://nammabhoomi.in"),
-  title: { default: "NammaBhoomi | Find Your Place. Own Your Future.", template: "%s | NammaBhoomi" },
-  description: "NammaBhoomi is a modern real estate marketplace and agency workspace for discovering properties, managing enquiries, and owning your future.",
+  metadataBase: new URL(SEO_CONFIG.baseUrl),
+  title: { default: SEO_CONFIG.defaultTitle, template: SEO_CONFIG.titleTemplate },
+  description: SEO_CONFIG.defaultDescription,
   robots: DEMO_MODE ? { index: false, follow: false } : undefined,
-  applicationName: "NammaBhoomi",
+  applicationName: SEO_CONFIG.siteName,
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
@@ -49,15 +51,19 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "NammaBhoomi | Find Your Place. Own Your Future.",
-    description: "Discover exceptional properties, connect with verified agencies, and manage your real estate portfolio on NammaBhoomi.",
-    siteName: "NammaBhoomi",
-    locale: "en_IN",
+    title: SEO_CONFIG.defaultTitle,
+    description: SEO_CONFIG.defaultDescription,
+    siteName: SEO_CONFIG.siteName,
+    locale: SEO_CONFIG.defaultLocale,
     type: "website",
-    url: "/",
-    images: [{ url: "/images/architecture.jpg", width: 1600, height: 1000, alt: "NammaBhoomi architectural residence" }],
+    images: [{ url: absoluteUrl(SEO_CONFIG.defaultOgImage), width: 1200, height: 630, alt: SEO_CONFIG.defaultOgImageAlt }],
   },
-  twitter: { card: "summary_large_image", title: "NammaBhoomi | Real Estate Marketplace", description: "Discover exceptional properties and manage listings, enquiries, and teams on NammaBhoomi.", images: ["/images/architecture.jpg"] },
+  twitter: {
+    card: "summary_large_image",
+    title: SEO_CONFIG.defaultTitle,
+    description: SEO_CONFIG.defaultDescription,
+    images: [absoluteUrl(SEO_CONFIG.defaultOgImage)],
+  },
   formatDetection: { telephone: false },
 };
 

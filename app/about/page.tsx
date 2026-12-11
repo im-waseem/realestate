@@ -6,25 +6,43 @@ import { SiteFooter } from "@/components/site-footer";
 import { PageBreadcrumb } from "@/components/trust/page-breadcrumb";
 import { UiIcon } from "@/components/ui-icon";
 import { SITE_NAME } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbSchema,
+  buildOrganizationSchema,
+  buildWebPageSchema,
+  serializeJsonLd,
+  wrapJsonLdGraph,
+} from "@/lib/seo/structured-data";
 import styles from "@/components/trust/trust.module.css";
 
-export const metadata: Metadata = {
-  title: "About Us",
-  description:
-    "Discover the mission, architectural design ethos, transparency principles, and agency workspace platform behind NammaBhoomi.",
-  alternates: { canonical: "/about" },
-  openGraph: {
-    title: "About Us | NammaBhoomi",
-    description:
-      "How NammaBhoomi brings structured clarity, regional property knowledge, and accountable agencies together.",
-    url: "/about",
-    type: "website",
-  },
-};
+const ABOUT_TITLE = "About NammaBhoomi | Real Estate Platform & Agency OS";
+const ABOUT_DESCRIPTION =
+  "Learn about NammaBhoomi (ನಮ್ಮ ಭೂಮಿ): uniting public property discovery across Karnataka with a Real Estate Agency Operating System — Your Agency. Your Properties. Your Digital Workspace.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: ABOUT_TITLE,
+  description: ABOUT_DESCRIPTION,
+  path: "/about",
+});
 
 export default function AboutPage() {
+  const jsonLd = wrapJsonLdGraph([
+    buildOrganizationSchema(),
+    buildBreadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "About Us", path: "/about" },
+    ]),
+    buildWebPageSchema({
+      path: "/about",
+      name: `${ABOUT_TITLE} | NammaBhoomi`,
+      description: ABOUT_DESCRIPTION,
+    }),
+  ]);
+
   return (
     <div className={styles.pageShell} id="top">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <PlatformHeader />
       <main className={styles.main} id="main-content" tabIndex={-1}>
         <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "About Us" }]} />

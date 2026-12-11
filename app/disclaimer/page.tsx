@@ -3,20 +3,14 @@ import Link from "next/link";
 import { LegalPageLayout } from "@/components/trust/legal-page-layout";
 import { LegalSection } from "@/components/trust/legal-section";
 import { SITE_NAME } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Real Estate Disclaimer",
   description:
     "Important real estate disclaimers regarding third-party property listings, RERA verification, pricing, photographs, financial tools, and independent due diligence.",
-  alternates: { canonical: "/disclaimer" },
-  openGraph: {
-    title: "Real Estate Disclaimer | NammaBhoomi",
-    description:
-      "Understand listing contributor responsibility, independent document verification, and what NammaBhoomi does and does not verify.",
-    url: "/disclaimer",
-    type: "website",
-  },
-};
+  path: "/disclaimer",
+});
 
 const SECTIONS = [
   { id: "third-party-listings", number: 1, title: "Third-Party Property Information" },

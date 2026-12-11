@@ -11,6 +11,7 @@ if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
 const nextConfig: NextConfig = {
   distDir: process.env.REALTY_TEST_DIST || ".next",
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",
@@ -18,6 +19,16 @@ const nextConfig: NextConfig = {
         pathname: "/**",
       },
     ],
+  },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.nammabhoomi.in" }],
+        destination: "https://nammabhoomi.in/:path*",
+        permanent: true,
+      },
+    ];
   },
   outputFileTracingIncludes: {
     "/guide/*": ["./COMPONENT_REQUIREMENTS.md"],

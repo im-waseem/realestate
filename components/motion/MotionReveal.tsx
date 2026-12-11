@@ -29,19 +29,19 @@ export function MotionReveal({
       return;
     }
 
-    const rect = node.getBoundingClientRect();
-    const inViewport = rect.top <= window.innerHeight * 0.96 && rect.bottom >= 0;
-    if (inViewport) {
-      return;
-    }
-
-    const frame = window.requestAnimationFrame(() => {
-      setArmed(true);
-      setVisible(false);
-    });
-
+    let initialized = false;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
+        if (!initialized) {
+          initialized = true;
+          if (!entry.isIntersecting && entry.boundingClientRect.top > window.innerHeight * 0.96) {
+            setArmed(true);
+            setVisible(false);
+          } else if (once) {
+            observer.disconnect();
+          }
+          continue;
+        }
         if (entry.isIntersecting) {
           setVisible(true);
           if (once) observer.disconnect();
@@ -53,7 +53,6 @@ export function MotionReveal({
 
     observer.observe(node);
     return () => {
-      window.cancelAnimationFrame(frame);
       observer.disconnect();
     };
   }, [once]);

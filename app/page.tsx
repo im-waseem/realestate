@@ -7,14 +7,23 @@ import type { Property } from "@/lib/db";
 import { propertyImages } from "@/lib/property-images";
 import { DEMO_MODE } from "@/lib/demo/config";
 import { createDemoSeed } from "@/lib/demo/seed";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import { SEO_CONFIG } from "@/lib/seo/config";
+import { searchPublicProperties } from "@/lib/seo/public-catalog";
+import {
+  buildOrganizationSchema,
+  buildWebPageSchema,
+  buildWebSiteSchema,
+  serializeJsonLd,
+  wrapJsonLdGraph,
+} from "@/lib/seo/structured-data";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: { absolute: "NammaBhoomi | Find Your Place. Own Your Future." },
-  description: "NammaBhoomi is a real estate marketplace and agency workspace to discover properties, manage customer enquiries, and connect with verified agencies.",
-  alternates: { canonical: "/" },
-  openGraph: { title: "NammaBhoomi | Find Your Place. Own Your Future.", description: "Discover exceptional properties, connect with verified agencies, and manage listings in one place.", url: "/", type: "website", images: [{ url: "/images/architecture.jpg", width: 1600, height: 1000, alt: "NammaBhoomi contemporary architectural home" }] },
-};
+export const metadata: Metadata = buildPageMetadata({
+  absoluteTitle: SEO_CONFIG.defaultTitle,
+  description: SEO_CONFIG.defaultDescription,
+  path: "/",
+});
 
 export default async function HomePage() {
   if (DEMO_MODE) {
@@ -77,17 +86,63 @@ export default async function HomePage() {
     ownerEmail: property.owner_email,
     });
   });
+  let publicHomes: Home[] = [];
+  if (!agencyId) {
+    const publicCatalog = await searchPublicProperties({ limit: 6 });
+    publicHomes = publicCatalog.items.map((item) => {
+      const images = propertyImages(item.images);
+      return {
+        id: item.id,
+        name: item.title,
+        location: `${item.locality}, ${item.city}`,
+        price: item.price,
+        beds: item.beds,
+        baths: item.baths,
+        area: item.area,
+        image: images[0] ?? null,
+        images: JSON.stringify(images),
+        type: item.type,
+        intent: item.intent,
+        status: "published",
+        publicHref: `/${encodeURIComponent(item.agency_slug)}/property/${encodeURIComponent(item.id)}`,
+        agencyName: item.agency_name,
+        floorNumber: item.floor_number,
+        totalFloors: item.total_floors,
+        carParking: item.car_parking,
+        twoWheelerParking: item.two_wheeler_parking,
+        description: item.description,
+        amenities: item.amenities,
+        furnishing: item.furnishing,
+        ageYears: item.age_years,
+      };
+    });
+  }
+
+  const jsonLd = wrapJsonLdGraph([
+    buildOrganizationSchema(),
+    buildWebSiteSchema(),
+    buildWebPageSchema({
+      path: "/",
+      name: SEO_CONFIG.defaultTitle,
+      description: SEO_CONFIG.defaultDescription,
+    }),
+  ]);
+
   return (
-    <HomeClient
-      homes={homes}
-      year={new Date().getFullYear()}
-      agencyName={agency?.name}
-      agencyPhone={agency?.phone}
-      agencyAddress={agency?.address}
-      agencyLat={agency?.lat}
-      agencyLng={agency?.lng}
-      canEditAgency={user?.role === "agency_admin"}
-      realEstateGuideEnabled={user?.features?.real_estate_guide === true}
-    />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      <HomeClient
+        homes={homes}
+        publicHomes={publicHomes}
+        year={new Date().getFullYear()}
+        agencyName={agency?.name}
+        agencyPhone={agency?.phone}
+        agencyAddress={agency?.address}
+        agencyLat={agency?.lat}
+        agencyLng={agency?.lng}
+        canEditAgency={user?.role === "agency_admin"}
+        realEstateGuideEnabled={user?.features?.real_estate_guide === true}
+      />
+    </>
   );
 }

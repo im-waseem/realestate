@@ -4,21 +4,25 @@ import { PlatformHeader } from "@/components/platform";
 import { SiteFooter } from "@/components/site-footer";
 import { FAQAccordion, type FaqItem } from "@/components/trust/faq-accordion";
 import { PageBreadcrumb } from "@/components/trust/page-breadcrumb";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  buildWebPageSchema,
+  serializeJsonLd,
+  wrapJsonLdGraph,
+} from "@/lib/seo/structured-data";
 import styles from "@/components/trust/trust.module.css";
 
-export const metadata: Metadata = {
-  title: "Frequently Asked Questions (FAQ)",
-  description:
-    "Searchable answers about buying and selling properties, agency accounts, safety verification, DPDP privacy rights, and NammaBhoomi platform rules.",
-  alternates: { canonical: "/faq" },
-  openGraph: {
-    title: "FAQ | NammaBhoomi",
-    description:
-      "Find clear answers about searching properties, agency registration, document due diligence, and support on NammaBhoomi.",
-    url: "/faq",
-    type: "website",
-  },
-};
+const FAQ_TITLE = "Frequently Asked Questions (FAQ)";
+const FAQ_DESCRIPTION =
+  "Clear answers about NammaBhoomi, buying and renting properties in Karnataka, agency CRM workspaces, QR property catalogues, safety checks, and DPDP privacy rights.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: FAQ_TITLE,
+  description: FAQ_DESCRIPTION,
+  path: "/faq",
+});
 
 const FAQ_ITEMS: FaqItem[] = [
   // Buying Properties
@@ -136,6 +140,41 @@ const FAQ_ITEMS: FaqItem[] = [
 
   // Platform
   {
+    id: "platform-what-is",
+    category: "Platform",
+    question: "What is NammaBhoomi?",
+    answer:
+      "NammaBhoomi (ನಮ್ಮ ಭೂಮಿ) is a Karnataka-first real estate technology platform with two connected experiences: a Real Estate Agency Operating System (inventory, CRM, team workflows, deals, calculators, and branded storefronts) and public property discovery for residential, commercial, and land listings.",
+  },
+  {
+    id: "platform-help-agencies",
+    category: "Platform",
+    question: "How does NammaBhoomi help real estate agencies?",
+    answer:
+      "Approved agencies get a tenant-isolated digital workspace ('Your Agency. Your Properties. Your Digital Workspace.') to manage sale, rent, and lease inventory, track customer enquiries in a CRM pipeline, coordinate agents and service providers, track deals and commissions, and publish a branded public property catalogue.",
+  },
+  {
+    id: "platform-agency-catalogue",
+    category: "Platform",
+    question: "How can an agency create its own property catalogue?",
+    answer:
+      "Agencies register via /register with business details and RERA documentation. Once approved, the agency customizes its storefront branding in the dashboard and publishes customer-visible listings to its shareable /<slug> public catalogue URL.",
+  },
+  {
+    id: "platform-customer-enquire",
+    category: "Platform",
+    question: "How can customers enquire about a property?",
+    answer:
+      "Customers can browse public listings on /properties or an agency's /<slug> storefront without signing in, open any property detail page, and submit the enquiry form or use the agency's published phone or WhatsApp link.",
+  },
+  {
+    id: "platform-qr-sharing",
+    category: "Platform",
+    question: "How does QR property sharing work?",
+    answer:
+      "Every approved agency receives a QR code in its dashboard linked to its live public property catalogue URL. Scanning the QR code opens the agency's current customer-visible listings and direct enquiry form without needing printed brochures.",
+  },
+  {
     id: "platform-owner",
     category: "Platform",
     question: "Is NammaBhoomi a property owner?",
@@ -159,8 +198,22 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 export default function FaqPage() {
+  const jsonLd = wrapJsonLdGraph([
+    buildBreadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "FAQ", path: "/faq" },
+    ]),
+    buildWebPageSchema({
+      path: "/faq",
+      name: `${FAQ_TITLE} | NammaBhoomi`,
+      description: FAQ_DESCRIPTION,
+    }),
+    buildFaqSchema(FAQ_ITEMS),
+  ]);
+
   return (
     <div className={styles.pageShell} id="top">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <PlatformHeader />
       <main className={styles.main} id="main-content" tabIndex={-1}>
         <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "FAQ" }]} />

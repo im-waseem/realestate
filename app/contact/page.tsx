@@ -13,21 +13,25 @@ import {
   SUPPORT_HOURS,
   SUPPORT_PHONE,
 } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbSchema,
+  buildOrganizationSchema,
+  buildWebPageSchema,
+  serializeJsonLd,
+  wrapJsonLdGraph,
+} from "@/lib/seo/structured-data";
 import styles from "@/components/trust/trust.module.css";
 
-export const metadata: Metadata = {
-  title: "Contact Us",
-  description:
-    "Contact NammaBhoomi for property enquiries, agency onboarding partnerships, technical support, or safety assistance.",
-  alternates: { canonical: "/contact" },
-  openGraph: {
-    title: "Contact Us | NammaBhoomi",
-    description:
-      "Have a question about a property, listing, partnership, or our platform? Reach NammaBhoomi support.",
-    url: "/contact",
-    type: "website",
-  },
-};
+const CONTACT_TITLE = "Contact Us";
+const CONTACT_DESCRIPTION =
+  "Contact NammaBhoomi for property enquiries, real estate agency software onboarding, technical support, or safety assistance across Karnataka and India.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: CONTACT_TITLE,
+  description: CONTACT_DESCRIPTION,
+  path: "/contact",
+});
 
 export default async function ContactPage({
   searchParams,
@@ -39,8 +43,22 @@ export default async function ContactPage({
     ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(OFFICE_ADDRESS)}`
     : "";
 
+  const jsonLd = wrapJsonLdGraph([
+    buildOrganizationSchema(),
+    buildBreadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Contact Us", path: "/contact" },
+    ]),
+    buildWebPageSchema({
+      path: "/contact",
+      name: `${CONTACT_TITLE} | NammaBhoomi`,
+      description: CONTACT_DESCRIPTION,
+    }),
+  ]);
+
   return (
     <div className={styles.pageShell} id="top">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <PlatformHeader />
       <main className={styles.main} id="main-content" tabIndex={-1}>
         <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "Contact Us" }]} />

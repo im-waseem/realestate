@@ -49,6 +49,8 @@ export function SiteFooter({
             <p className="nb-footer-col-title">Company</p>
             <nav aria-label="Company navigation">
               <Link href="/about">About Us</Link>
+              <Link href="/features">Agency Software</Link>
+              <Link href="/guide">Karnataka Guide</Link>
               <Link href="/contact">Contact Us</Link>
               <Link href="/faq">FAQ</Link>
               {!DEMO_MODE && agencyName && realEstateGuideEnabled && (
@@ -69,10 +71,11 @@ export function SiteFooter({
                 </>
               ) : (
                 <>
-                  <Link href="/properties?intent=sale">Buy Properties</Link>
-                  <Link href="/properties?intent=rent">Rent Properties</Link>
-                  <Link href="/properties">Browse Catalog</Link>
-                  <Link href="/register">List Your Property</Link>
+                  <Link href="/properties/buy">Buy Properties</Link>
+                  <Link href="/properties/rent">Rent Properties</Link>
+                  <Link href="/properties/lease">Lease Properties</Link>
+                  <Link href="/properties/bengaluru">Bengaluru Properties</Link>
+                  <Link href="/register">Register Agency</Link>
                 </>
               )}
             </nav>

@@ -45,6 +45,7 @@ export type PropertyDetails = {
   owner_phone?: string;
   owner_email?: string;
   agency_name?: string;
+  agency_slug?: string;
   lat?: number | null;
   lng?: number | null;
   map_lat?: number | null;
@@ -119,7 +120,7 @@ export function PropertyDetailsDialog({
               <div key={`${image}-${index}`}>
                 <Image
                   src={image}
-                  alt={`${property.title}, photo ${index + 1}`}
+                  alt={`${property.title} — ${property.type} in ${[property.locality, property.city].filter(Boolean).join(", ")}, photo ${index + 1}`}
                   fill
                   sizes="(max-width: 700px) 92vw, 840px"
                   unoptimized={image.startsWith("https://")}
@@ -142,7 +143,11 @@ export function PropertyDetailsDialog({
 
           {property.id && (
             <Link
-              href={`/properties/${encodeURIComponent(property.id)}`}
+              href={
+                property.agency_slug
+                  ? `/${encodeURIComponent(property.agency_slug)}/property/${encodeURIComponent(property.id)}`
+                  : `/properties/${encodeURIComponent(property.id)}`
+              }
               className={styles.fullPageLink}
               onClick={() => dialog.current?.close()}
             >

@@ -18,9 +18,10 @@ export const SUPPORT_HOURS =
 
 export const SOCIAL_LINKS = [
   { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() || "" },
+  { label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL?.trim() || "" },
   { label: "LinkedIn", href: process.env.NEXT_PUBLIC_LINKEDIN_URL?.trim() || "" },
-  { label: "X", href: process.env.NEXT_PUBLIC_X_URL?.trim() || "" },
   { label: "YouTube", href: process.env.NEXT_PUBLIC_YOUTUBE_URL?.trim() || "" },
+  { label: "X", href: process.env.NEXT_PUBLIC_X_URL?.trim() || "" },
 ].filter((item) => /^https:\/\//i.test(item.href));
 
 export const LEGAL_VERSION = "2026-12-08";

@@ -33,8 +33,9 @@ export async function PlatformHeader() {
         ]
       : [
           { href: "/properties", label: "Properties" },
+          { href: "/features", label: "Agency Software" },
+          { href: "/guide", label: "Guide" },
           { href: "/about", label: "About" },
-          { href: "/safety", label: "Safety" },
           { href: "/contact", label: "Contact" },
           ...(user ? [{ href: "/dashboard", label: "Workspace" }] : []),
         ];

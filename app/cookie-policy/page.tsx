@@ -4,20 +4,14 @@ import { CookiePreferencesPanel } from "@/components/trust/cookie-preferences-pa
 import { LegalPageLayout } from "@/components/trust/legal-page-layout";
 import { LegalSection } from "@/components/trust/legal-section";
 import { SITE_NAME } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Cookie Policy",
   description:
     "Exact list of authentication cookies, browser local storage keys, and optional analytics preferences actually implemented on NammaBhoomi.",
-  alternates: { canonical: "/cookie-policy" },
-  openGraph: {
-    title: "Cookie Policy | NammaBhoomi",
-    description:
-      "Transparent breakdown of essential session cookies, localStorage preferences, and optional Vercel Web Analytics on NammaBhoomi.",
-    url: "/cookie-policy",
-    type: "website",
-  },
-};
+  path: "/cookie-policy",
+});
 
 const SECTIONS = [
   { id: "overview", number: 1, title: "How Cookies & Browser Storage Work Here" },

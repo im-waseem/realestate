@@ -2,14 +2,20 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { logout, submitSupportContact } from "@/app/actions";
 import { BrandMark } from "@/components/brand-mark";
 import { PagesDropdown, PLATFORM_PAGE_LINKS } from "@/components/nav-menus";
 import { MotionReveal, MotionStagger } from "@/components/motion";
-import { PropertyDetailsDialog, type PropertyDetails } from "@/components/property-details-dialog";
+import type { PropertyDetails } from "@/components/property-details-dialog";
 import { PropertyTypeDropdown } from "@/components/property-type-dropdown";
+
+const PropertyDetailsDialog = dynamic(
+  () => import("@/components/property-details-dialog").then((mod) => mod.PropertyDetailsDialog),
+  { ssr: false },
+);
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PrivacyConsent } from "@/components/trust/privacy-consent";
@@ -19,7 +25,7 @@ import { DEMO_MODE } from "@/lib/demo/config";
 export type Home = {
   id: string; name: string; location: string; price: number;
   beds: number; baths: number; area: number; image: string | null; images?: string; type: string;
-  intent?: string; status?: string; workspaceHref?: string;
+  intent?: string; status?: string; workspaceHref?: string; publicHref?: string; agencyName?: string;
   floorNumber: number; totalFloors: number | null; carParking: number; twoWheelerParking: number;
   description?: string; amenities?: string; furnishing?: string; ageYears?: number | null; postalCode?: string;
   securityDeposit?: number | null; maintenanceFee?: number | null; availableFrom?: string | null;
@@ -119,23 +125,43 @@ function PropertyCard({
   return (
     <article className="nb-property-card">
       <div className="nb-property-media">
-        <button type="button" className="nb-property-media-btn" onClick={() => onOpenDetails(home)} aria-label={`View ${home.name}`}>
-          {home.image && !imageFailed ? (
-            <Image
-              src={home.image}
-              alt={home.name}
-              fill
-              sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
-              unoptimized={home.image.startsWith("https://")}
-              onError={() => setImageFailed(true)}
-            />
-          ) : (
-            <span className="photo-unavailable">
-              <Icon name="home" size={32} />
-              <span>Photos coming soon</span>
-            </span>
-          )}
-        </button>
+        {home.publicHref ? (
+          <Link href={home.publicHref} className="nb-property-media-btn" aria-label={`View ${home.name}`}>
+            {home.image && !imageFailed ? (
+              <Image
+                src={home.image}
+                alt={`${home.name} — ${home.type} in ${home.location}`}
+                fill
+                sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                unoptimized={home.image.startsWith("https://")}
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <span className="photo-unavailable">
+                <Icon name="home" size={32} />
+                <span>Photos coming soon</span>
+              </span>
+            )}
+          </Link>
+        ) : (
+          <button type="button" className="nb-property-media-btn" onClick={() => onOpenDetails(home)} aria-label={`View ${home.name}`}>
+            {home.image && !imageFailed ? (
+              <Image
+                src={home.image}
+                alt={`${home.name} — ${home.type} in ${home.location}`}
+                fill
+                sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                unoptimized={home.image.startsWith("https://")}
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <span className="photo-unavailable">
+                <Icon name="home" size={32} />
+                <span>Photos coming soon</span>
+              </span>
+            )}
+          </button>
+        )}
         <div className="nb-property-badges">
           <span className="nb-property-tag is-accent">For {home.intent || "sale"}</span>
           {home.status && <span className="nb-property-tag">{home.status}</span>}
@@ -160,11 +186,15 @@ function PropertyCard({
           <span className="nb-property-type">{home.type}</span>
         </div>
         <h3 className="nb-property-title">
-          <button type="button" onClick={() => onOpenDetails(home)}>{home.name}</button>
+          {home.publicHref ? (
+            <Link href={home.publicHref}>{home.name}</Link>
+          ) : (
+            <button type="button" onClick={() => onOpenDetails(home)}>{home.name}</button>
+          )}
         </h3>
         <p className="nb-property-loc">
           <Icon name="pin" size={14} />
-          <span>{home.location}</span>
+          <span>{home.location}{home.agencyName ? ` · ${home.agencyName}` : ""}</span>
         </p>
         <div className="nb-property-specs">
           {home.beds > 0 && <span><Icon name="bed" size={15} /> {home.beds} Beds</span>}
@@ -172,9 +202,15 @@ function PropertyCard({
           <span><Icon name="area" size={14} /> {home.area.toLocaleString("en-IN")} sq ft</span>
         </div>
         <div className="nb-property-actions">
-          <button type="button" onClick={() => onOpenDetails(home)}>
-            View property <Icon name="arrow" size={14} />
-          </button>
+          {home.publicHref ? (
+            <Link href={home.publicHref}>
+              View property <Icon name="arrow" size={14} />
+            </Link>
+          ) : (
+            <button type="button" onClick={() => onOpenDetails(home)}>
+              View property <Icon name="arrow" size={14} />
+            </button>
+          )}
           {agencyWorkspace && home.workspaceHref && (
             <Link href={home.workspaceHref}>Edit listing</Link>
           )}
@@ -186,6 +222,7 @@ function PropertyCard({
 
 export default function HomeClient({
   homes,
+  publicHomes = [],
   year,
   agencyName,
   agencyPhone,
@@ -196,6 +233,7 @@ export default function HomeClient({
   realEstateGuideEnabled = false,
 }: {
   homes: Home[];
+  publicHomes?: Home[];
   year: number;
   agencyName?: string;
   agencyPhone?: string;
@@ -255,9 +293,11 @@ export default function HomeClient({
     });
   }
 
+  const displayHomes = homes.length > 0 ? homes : publicHomes;
+
   const filteredHomes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return homes.filter((home) => {
+    return displayHomes.filter((home) => {
       const matchesQuery = !q || `${home.name} ${home.location} ${home.type} ${home.description || ""}`.toLowerCase().includes(q);
       const matchesIntent = !searchIntent || (home.intent || "sale").toLowerCase() === searchIntent;
       const matchesType = !searchType || home.type.toLowerCase() === searchType.toLowerCase() || (
@@ -267,10 +307,10 @@ export default function HomeClient({
       );
       return matchesQuery && matchesIntent && matchesType;
     });
-  }, [homes, searchQuery, searchIntent, searchType]);
+  }, [displayHomes, searchQuery, searchIntent, searchType]);
 
   const visibleHomes = filteredHomes.slice(0, 6);
-  const showcaseHome = homes[0];
+  const showcaseHome = displayHomes[0];
 
   function handleHeroSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -361,6 +401,8 @@ export default function HomeClient({
             ) : (
               <>
                 <Link href="/properties">Properties</Link>
+                <Link href="/features">Agency Software</Link>
+                <Link href="/guide">Karnataka Guide</Link>
                 <Link href="/about">About</Link>
                 <Link href="/contact">Contact</Link>
                 <PagesDropdown />
@@ -431,6 +473,8 @@ export default function HomeClient({
               ) : (
                 <>
                   <Link href="/properties" onClick={() => setMenuOpen(false)}><span>Properties</span><small>Catalog</small></Link>
+                  <Link href="/features" onClick={() => setMenuOpen(false)}><span>Agency OS</span><small>Software</small></Link>
+                  <Link href="/guide" onClick={() => setMenuOpen(false)}><span>Guide</span><small>Karnataka</small></Link>
                   <Link href="/about" onClick={() => setMenuOpen(false)}><span>About</span><small>Brand</small></Link>
                   <Link href="/contact" onClick={() => setMenuOpen(false)}><span>Contact</span><small>Support</small></Link>
                   {DEMO_MODE && <Link href="/demo" onClick={() => setMenuOpen(false)}><span>Demo</span><small>Try</small></Link>}
@@ -504,7 +548,7 @@ export default function HomeClient({
             <div className="nb-hero-bottom">
               <div className="nb-hero-copy">
                 <p className="nb-hero-eyebrow">
-                  {agencyName ? "APPROVED AGENCY WORKSPACE" : "TRUSTED REAL ESTATE MARKETPLACE"}
+                  {agencyName ? "APPROVED AGENCY WORKSPACE" : "YOUR AGENCY. YOUR PROPERTIES. YOUR DIGITAL WORKSPACE."}
                 </p>
                 <h1 id="hero-title">
                   {agencyName ? (
@@ -516,7 +560,7 @@ export default function HomeClient({
                 <p>
                   {agencyName
                     ? `Welcome to ${agencyName}. Explore your agency portfolio, track enquiries, and manage listings with editorial clarity.`
-                    : "Discover exceptional properties and find a place to call your own — curated with verified local agencies and complete transparency."}
+                    : "Discover customer-visible properties across Karnataka, explore branded agency catalogues, and run your real estate agency operating system in one workspace."}
                 </p>
               </div>
 
@@ -608,7 +652,7 @@ export default function HomeClient({
                 Built on trust.<br />Designed for <em>modern living.</em>
               </h2>
               <p>
-                NammaBhoomi brings together discerning buyers, families, and approved real estate agencies in an editorial workspace designed for clarity. From verified residential homes to clear-title plots and commercial spaces, every listing stays structured, transparent, and personal.
+                NammaBhoomi unites public property discovery across Karnataka with a dedicated Real Estate Agency Operating System — Your Agency. Your Properties. Your Digital Workspace. Agencies manage inventory, CRM leads, deals, and QR catalogues while buyers explore transparent listings and connect directly.
               </p>
 
               <div className="nb-about-highlights">
@@ -634,9 +678,14 @@ export default function HomeClient({
                   <span>{agencyName ? "Open Workspace" : "Explore Properties"}</span>
                   <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
                 </Link>
-                <Link href={agencyName ? "/properties" : "/login"} className="btn workspace-secondary">
-                  {agencyName ? "Browse Catalog" : "Agency Sign In"}
+                <Link href={agencyName ? "/properties" : "/features"} className="btn workspace-secondary">
+                  {agencyName ? "Browse Catalog" : "Agency Software"}
                 </Link>
+                {!agencyName && (
+                  <Link href="/guide" className="btn workspace-secondary">
+                    Karnataka Guide
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -732,7 +781,7 @@ export default function HomeClient({
             </div>
           </div>
 
-          {homes.length > 0 ? (
+          {displayHomes.length > 0 ? (
             visibleHomes.length > 0 ? (
               <div className="nb-featured-grid">
                 {visibleHomes.map((home) => (
@@ -764,19 +813,20 @@ export default function HomeClient({
           ) : (
             <div className="nb-private-card">
               <div className="nb-private-copy">
-                <p className="kicker">PRIVATE AGENCY MARKETPLACE</p>
+                <p className="kicker">AGENCY OPERATING SYSTEM &amp; PUBLIC CATALOGUES</p>
                 <h3>
-                  Sign in to view your agency&apos;s <em>live listings.</em>
+                  Your Agency. Your Properties. <em>Your Digital Workspace.</em>
                 </h3>
                 <p>
-                  On NammaBhoomi, property portfolios stay private to each approved agency until shared via their public QR catalog link. Sign in to manage your properties or register a new agency workspace.
+                  Browse customer-visible properties across Karnataka or launch your agency&apos;s own CRM, inventory workspace, and branded QR catalogue on NammaBhoomi.
                 </p>
                 <div className="property-page-actions">
-                  <Link href="/login" className="nb-pill-cta">
-                    <span>Agency Sign In</span>
+                  <Link href="/properties" className="nb-pill-cta">
+                    <span>Browse Properties</span>
                     <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
                   </Link>
                   <Link href="/register" className="btn workspace-secondary">Register an Agency</Link>
+                  <Link href="/features" className="btn workspace-secondary">Explore Agency OS</Link>
                   {DEMO_MODE && <Link href="/demo" className="btn workspace-secondary">Try Demo Workspace</Link>}
                 </div>
               </div>
@@ -785,22 +835,22 @@ export default function HomeClient({
                 <div className="nb-private-item">
                   <span className="nb-highlight-icon"><Icon name="shield" size={18} /></span>
                   <div>
-                    <strong>Private Agency Isolation</strong>
-                    <span>Listings, client enquiries, and photos remain strictly isolated to your workspace.</span>
+                    <strong>Tenant-Isolated Agency CRM</strong>
+                    <span>Internal owner contacts, client enquiries, deals, and private photos stay strictly isolated to your agency workspace.</span>
                   </div>
                 </div>
                 <div className="nb-private-item">
                   <span className="nb-highlight-icon"><Icon name="pin" size={18} /></span>
                   <div>
-                    <strong>Shareable QR Catalogs</strong>
-                    <span>Share customer-visible property collections instantly with a branded agency link.</span>
+                    <strong>Branded Storefronts &amp; QR Catalogues</strong>
+                    <span>Publish customer-visible listings to your own NammaBhoomi storefront and share instant scannable QR links.</span>
                   </div>
                 </div>
                 <div className="nb-private-item">
                   <span className="nb-highlight-icon"><Icon name="home" size={18} /></span>
                   <div>
-                    <strong>RERA Verified Onboarding</strong>
-                    <span>Built for trusted agencies managing residential, plot, and commercial deals.</span>
+                    <strong>Karnataka Discovery &amp; Tools</strong>
+                    <span>Explore properties in Bengaluru, Mysuru, Kolar, and Tumakuru alongside EMI, stamp duty, and RERA guides.</span>
                   </div>
                 </div>
               </div>
@@ -829,10 +879,17 @@ export default function HomeClient({
                     <div><span>Area</span><strong>{showcaseHome.area.toLocaleString("en-IN")} sq ft</strong></div>
                     <div><span>Price</span><strong>{money(showcaseHome.price)}{showcaseHome.intent === "rent" ? " / month" : ""}</strong></div>
                   </div>
-                  <button type="button" className="nb-pill-cta" onClick={() => setActiveProperty(showcaseHome)}>
-                    <span>View Property Details</span>
-                    <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
-                  </button>
+                  {showcaseHome.publicHref ? (
+                    <Link href={showcaseHome.publicHref} className="nb-pill-cta">
+                      <span>View Property Details</span>
+                      <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
+                    </Link>
+                  ) : (
+                    <button type="button" className="nb-pill-cta" onClick={() => setActiveProperty(showcaseHome)}>
+                      <span>View Property Details</span>
+                      <span className="nb-pill-cta-circle"><Icon name="arrow" size={14} /></span>
+                    </button>
+                  )}
                 </>
               ) : (
                 <div className="property-page-actions">
@@ -847,7 +904,7 @@ export default function HomeClient({
             <div className="nb-showcase-media">
               <Image
                 src={showcaseHome?.image || "/images/architecture.jpg"}
-                alt={showcaseHome ? showcaseHome.name : "Architectural residence showcase"}
+                alt={showcaseHome ? `${showcaseHome.name} — ${showcaseHome.type} in ${showcaseHome.location}` : "NammaBhoomi architectural residence showcase"}
                 fill
                 sizes="(max-width: 1023px) 100vw, 60vw"
                 unoptimized={Boolean(showcaseHome?.image?.startsWith("https://"))}
@@ -911,26 +968,26 @@ export default function HomeClient({
             {[
               {
                 num: "01",
-                title: "Verified Property Listings",
-                text: "Agencies maintain structured inventory with clear floor plans, carpet areas, amenities, and verified status.",
-                href: agencyName ? "/dashboard/properties" : "/login",
-                cta: agencyName ? "Manage properties" : "Agency sign in",
+                title: "Property Inventory & CRM",
+                text: "Agencies organize residential, commercial, and land inventory with carpet area, RERA notes, and isolated lead pipelines.",
+                href: agencyName ? "/dashboard/properties" : "/features/property-management",
+                cta: agencyName ? "Manage properties" : "Explore inventory OS",
                 icon: "shield" as IconName,
               },
               {
                 num: "02",
-                title: "Direct Agency Catalogs & QR",
-                text: "Share instant QR-linked property catalogs with clients for seamless enquiries without friction.",
-                href: agencyName ? "/dashboard#agency-details" : "/register",
-                cta: agencyName ? "View QR catalog" : "Register your agency",
+                title: "Branded Agency Catalogs & QR",
+                text: "Share instant QR-linked property catalogs and a branded storefront with clients for direct enquiries without friction.",
+                href: agencyName ? "/dashboard#agency-details" : "/features/qr-property-sharing",
+                cta: agencyName ? "View QR catalog" : "Explore QR sharing",
                 icon: "pin" as IconName,
               },
               {
                 num: "03",
-                title: "Loan & Stamp Duty Tools",
-                text: "Built-in EMI, affordability, rental yield, and Karnataka property guidance to help buyers decide confidently.",
-                href: agencyName ? "/dashboard#tools" : "/login",
-                cta: agencyName ? "Open toolkit" : "Agency toolkit",
+                title: "Calculators & Karnataka Guide",
+                text: "Built-in EMI, affordability, Karnataka stamp duty, rental yield calculators, and plain-language property guides.",
+                href: agencyName ? "/dashboard#tools" : "/guide",
+                cta: agencyName ? "Open toolkit" : "Read Karnataka guide",
                 icon: "area" as IconName,
               },
             ].map((item) => (
@@ -947,6 +1004,39 @@ export default function HomeClient({
               </Link>
             ))}
           </MotionStagger>
+
+          {!agencyName && (
+            <div style={{ marginTop: 28, padding: "22px 24px", borderRadius: "var(--nb-radius-lg)", border: "1px solid var(--nb-border)", background: "var(--nb-surface)", display: "grid", gap: 14 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <div>
+                  <p className="kicker" style={{ margin: 0 }}>KARNATAKA PROPERTY DISCOVERY &amp; AGENCY OS</p>
+                  <p className="muted" style={{ margin: "6px 0 0", fontSize: 13.5 }}>
+                    Explore customer-visible listings across Karnataka or inspect the tools built for real estate agencies.
+                  </p>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <Link href="/properties/buy" className="btn small workspace-secondary">Properties for Sale</Link>
+                  <Link href="/properties/rent" className="btn small workspace-secondary">Properties for Rent</Link>
+                  <Link href="/properties/lease" className="btn small workspace-secondary">Lease Listings</Link>
+                  <Link href="/features" className="btn small workspace-secondary">All Agency Features</Link>
+                </div>
+              </div>
+              <nav aria-label="Karnataka property markets" style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", fontSize: 13, borderTop: "1px solid var(--nb-border)", paddingTop: 12 }}>
+                <Link href="/properties/bengaluru">Properties in Bengaluru</Link>
+                <Link href="/properties/mysuru">Properties in Mysuru</Link>
+                <Link href="/properties/kolar">Plots &amp; Homes in Kolar</Link>
+                <Link href="/properties/bangarapet">Bangarapet</Link>
+                <Link href="/properties/tumakuru">Tumakuru</Link>
+                <Link href="/properties/mandya">Mandya</Link>
+                <Link href="/properties/hubballi-dharwad">Hubballi-Dharwad</Link>
+                <Link href="/properties/mangaluru">Mangaluru</Link>
+                <Link href="/properties/belagavi">Belagavi</Link>
+                <Link href="/features/real-estate-crm">Real Estate CRM</Link>
+                <Link href="/features/agency-website">Agency Website Builder</Link>
+                <Link href="/features/commission-management">Deals &amp; Commissions</Link>
+              </nav>
+            </div>
+          )}
           </section>
         </MotionReveal>
 

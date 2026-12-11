@@ -5,21 +5,15 @@ import { SiteFooter } from "@/components/site-footer";
 import { PageBreadcrumb } from "@/components/trust/page-breadcrumb";
 import { ReportListingForm } from "@/components/trust/report-listing-form";
 import { UiIcon, type UiIconName } from "@/components/ui-icon";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import styles from "@/components/trust/trust.module.css";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Safety & Fraud Prevention Center",
   description:
     "Practical steps to verify property ownership, check RERA records, avoid advance-payment scams, protect OTPs, and report suspicious listings on NammaBhoomi.",
-  alternates: { canonical: "/safety" },
-  openGraph: {
-    title: "Safety & Fraud Prevention Center | NammaBhoomi",
-    description:
-      "Protect yourself when buying, selling, or renting property. Learn essential checks and report suspicious listings.",
-    url: "/safety",
-    type: "website",
-  },
-};
+  path: "/safety",
+});
 
 const SAFETY_PRACTICES: { icon: UiIconName; title: string; body: string }[] = [
   {

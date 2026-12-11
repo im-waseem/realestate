@@ -7,6 +7,9 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { UiIcon } from "@/components/ui-icon";
 
 export const PLATFORM_PAGE_LINKS = [
+  { href: "/properties", label: "Public Properties", tag: "Catalog" },
+  { href: "/features", label: "Agency Software", tag: "SaaS" },
+  { href: "/guide", label: "Karnataka Guide", tag: "Guide" },
   { href: "/about", label: "About Us", tag: "Brand" },
   { href: "/faq", label: "FAQ", tag: "Help" },
   { href: "/safety", label: "Safety Center", tag: "Trust" },

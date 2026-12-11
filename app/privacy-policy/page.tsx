@@ -4,20 +4,14 @@ import { LegalPageLayout } from "@/components/trust/legal-page-layout";
 import { LegalSection } from "@/components/trust/legal-section";
 import { PrivacyRequestForm } from "@/components/trust/privacy-request-form";
 import { BUSINESS_EMAIL, SITE_NAME } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Privacy Policy",
   description:
     "How NammaBhoomi collects, uses, stores, and protects personal data in accordance with the Digital Personal Data Protection Act, 2023 and platform architecture.",
-  alternates: { canonical: "/privacy-policy" },
-  openGraph: {
-    title: "Privacy Policy | NammaBhoomi",
-    description:
-      "Learn how NammaBhoomi handles property enquiries, agency accounts, documents, cookies, and data rights under India's DPDP Act, 2023.",
-    url: "/privacy-policy",
-    type: "website",
-  },
-};
+  path: "/privacy-policy",
+});
 
 const SECTIONS = [
   { id: "introduction", number: 1, title: "Introduction" },

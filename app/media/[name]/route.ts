@@ -26,7 +26,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nam
   return new Response(file, {
     headers: {
       "Content-Type": type,
-      "Cache-Control": "private, no-store",
+      "Cache-Control": publicPhoto
+        ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+        : "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });

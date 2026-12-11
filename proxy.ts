@@ -26,8 +26,11 @@ export async function proxy(request: NextRequest) {
       || pathname === "/register"
       || pathname === "/properties"
       || pathname.startsWith("/properties/")
+      || pathname === "/features"
+      || pathname.startsWith("/features/")
       || pathname === "/guide"
       || pathname.startsWith("/guide/")
+      || pathname === "/opengraph-image"
       || pathname === "/sitemap.xml"
       || pathname === "/robots.txt"
       || (PUBLIC_TRUST_PATHS as readonly string[]).includes(pathname)

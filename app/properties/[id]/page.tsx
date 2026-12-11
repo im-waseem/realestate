@@ -1,33 +1,130 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { PlatformHeader, Money, Notice } from "@/components/platform";
+import { PublicDiscoveryView } from "@/components/public-discovery-page";
 import { SiteFooter } from "@/components/site-footer";
 import { DEMO_MODE } from "@/lib/demo/config";
 import { createDemoSeed } from "@/lib/demo/seed";
 import { publicProperties, propertyImages } from "@/lib/public-properties";
+import { requireAgencyUser } from "@/lib/auth";
+import { hasActiveListingFilters, propertyCanonicalPath } from "@/lib/seo/canonical";
+import { getLocalityBySlug } from "@/lib/seo/localities";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  getPublicAgenciesForLocality,
+  getPublicPropertyRouteInfo,
+  searchPublicProperties,
+} from "@/lib/seo/public-catalog";
 import type { PublicProperty } from "@/lib/supabase/database.types";
 import { SubmitButton } from "@/components/dashboard/submit-button";
 import { submitPublicEnquiry } from "../enquiry-actions";
 import styles from "@/components/property-market.module.css";
-import { requireAgencyUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: "Agency property", robots: { index: false, follow: false } };
-}
-
-export default async function Detail({
+export async function generateMetadata({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ message?: string; sent?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
+}): Promise<Metadata> {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const locality = getLocalityBySlug(id);
+  if (locality) {
+    return buildPageMetadata({
+      title: locality.title,
+      description: locality.description,
+      path: `/properties/${locality.slug}`,
+      index: !hasActiveListingFilters(query),
+      follow: true,
+    });
+  }
+  const publicRoute = await getPublicPropertyRouteInfo(id);
+  if (publicRoute) {
+    return buildPageMetadata({
+      title: "Property listing",
+      description: `View this property listed by ${publicRoute.agency_name} on NammaBhoomi.`,
+      path: propertyCanonicalPath({ name: publicRoute.agency_name, public_catalog_slug: publicRoute.agency_slug }, publicRoute.id),
+      index: false,
+      follow: true,
+    });
+  }
+  return { title: "Agency property", robots: { index: false, follow: false } };
+}
+
+export default async function PropertyOrLocalityDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { id } = await params;
-  const query = await searchParams;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+
+  // 1. Karnataka Locality Discovery pages (/properties/bengaluru, /properties/kolar, etc.)
+  const locality = getLocalityBySlug(id);
+  if (locality) {
+    const num = (value: string | undefined, fallback: number) =>
+      value?.trim() && Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : fallback;
+    const page = Math.min(1000, Math.max(1, Math.floor(num(query.page, 1))));
+    const sort: "newest" | "price-low" | "price-high" =
+      query.sort === "price-low" || query.sort === "price-high" ? query.sort : "newest";
+    const intent = query.intent === "sale" || query.intent === "rent" || query.intent === "lease" ? query.intent : "";
+    const [result, localAgencies] = await Promise.all([
+      searchPublicProperties({
+        page,
+        searchText: query.q?.trim().slice(0, 100) || "",
+        intent,
+        propertyType: query.type?.trim().slice(0, 60) || "",
+        cityTerms: locality.cityQueryTerms,
+        minPrice: num(query.min, 0),
+        maxPrice: num(query.max, 1e12),
+        minBeds: Math.min(50, Math.floor(num(query.beds, 0))),
+        sort,
+      }),
+      getPublicAgenciesForLocality(locality.cityQueryTerms),
+    ]);
+
+    return (
+      <PublicDiscoveryView
+        basePath={`/properties/${locality.slug}`}
+        eyebrow={`LOCAL PROPERTY DISCOVERY · ${locality.name.toUpperCase()}, KARNATAKA`}
+        heading={`Properties in ${locality.name},`}
+        headingAccent="Karnataka."
+        intro={locality.intro}
+        pageTitleForSchema={`${locality.title} | NammaBhoomi`}
+        pageDescriptionForSchema={locality.description}
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Properties", path: "/properties" },
+          { name: locality.name, path: `/properties/${locality.slug}` },
+        ]}
+        locality={locality}
+        localAgencies={localAgencies}
+        properties={result.items}
+        total={result.total}
+        page={page}
+        sort={sort}
+        query={query}
+      />
+    );
+  }
+
+  // 2. Canonical redirect for public customer-visible listings to /<slug>/property/<id>
+  const publicRoute = await getPublicPropertyRouteInfo(id);
+  if (publicRoute) {
+    permanentRedirect(
+      propertyCanonicalPath(
+        { name: publicRoute.agency_name, public_catalog_slug: publicRoute.agency_slug },
+        publicRoute.id,
+      ),
+    );
+  }
+
+  // 3. Authenticated internal agency fallback for private / draft properties
   let property: PublicProperty | undefined;
   if (DEMO_MODE) {
     const demo = createDemoSeed();
@@ -65,51 +162,9 @@ export default async function Detail({
   }
   if (!property) notFound();
   const images = propertyImages(property.images);
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://nammabhoomi.in").replace(/\/$/, "");
-  const listingUrl = `${siteUrl}/properties/${property.id}`;
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-          { "@type": "ListItem", position: 2, name: "Properties", item: `${siteUrl}/properties` },
-          { "@type": "ListItem", position: 3, name: property.title, item: listingUrl },
-        ],
-      },
-      {
-        "@type": "RealEstateListing",
-        "@id": `${listingUrl}#listing`,
-        url: listingUrl,
-        name: property.title,
-        description: property.description,
-        image: images,
-        datePosted: undefined,
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: property.locality,
-          addressLocality: property.locality,
-          addressRegion: property.city,
-          addressCountry: "IN",
-        },
-        offers: {
-          "@type": "Offer",
-          price: property.price,
-          priceCurrency: "INR",
-          availability: "https://schema.org/InStock",
-          url: listingUrl,
-        },
-        floorSize: { "@type": "QuantitativeValue", value: property.area, unitCode: "FTK" },
-        numberOfRooms: property.beds,
-        seller: { "@type": "RealEstateAgent", name: property.agency_name },
-      },
-    ],
-  };
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <PlatformHeader />
       <main className={`${styles.market} ${styles.detailWrap}`}>
         <Link className={styles.backLink} href="/properties">← Back to properties</Link>
@@ -132,10 +187,10 @@ export default async function Detail({
               <div key={image}>
                 <Image
                   src={image}
-                  alt={`${property.title}, photo ${index + 1}`}
+                  alt={`${property.title} — ${property.type} in ${property.locality}, ${property.city}, photo ${index + 1}`}
                   fill
                   sizes="(max-width:760px) 95vw, 80vw"
-                  preload={index === 0}
+                  priority={index === 0}
                   unoptimized={image.startsWith("https://")}
                 />
               </div>
@@ -181,7 +236,7 @@ export default async function Detail({
             />
           </div>
 
-          <aside id="enquire" className={`${styles.detailPanel} ${styles.enquiry}`}>
+          <aside id="enquire" className={`${styles.panel} ${styles.enquiry}`}>
             <p className="kicker">LET’S MAKE THE NEXT MOVE</p>
             <h2>Arrange a visit</h2>
             <p>Your enquiry goes to {property.agency_name}. Your contact details are shared with their authorised team.</p>
@@ -200,11 +255,6 @@ export default async function Detail({
               <Link href={`/safety?listing=${encodeURIComponent(property.id)}#report`} style={{ textDecoration: "underline", fontWeight: 600 }}>Report this listing</Link>.
             </p>
           </aside>
-        </div>
-
-        <div className={styles.mobileEnquiryBar}>
-          <strong><Money value={property.price} />{property.intent === "rent" ? "/mo" : ""}</strong>
-          <a href="#enquire" className="btn small">Send enquiry →</a>
         </div>
       </main>
       <SiteFooter />
