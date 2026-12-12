@@ -52,6 +52,7 @@ const publicPropertyTypes = [
   "Warehouse",
 ] as const;
 
+/*
 const AGENCY_CATEGORY_CARDS = [
   {
     type: "Apartment",
@@ -96,6 +97,7 @@ const AGENCY_CATEGORY_CARDS = [
     icon: "land" as const,
   },
 ];
+*/
 
 const money = (value: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
@@ -417,7 +419,7 @@ export async function AgencyCatalogView({
             </section>
           </MotionReveal>
 
-          {/* SECTION 3: PROPERTY CATEGORIES (DARK EDITORIAL BAND) */}
+          {/* SECTION 3: PROPERTY CATEGORIES (temporarily commented for later update)
           <MotionReveal>
             <section id="categories" className="nb-dark-band" aria-labelledby="categories-heading">
               <div className="nb-section-header">
@@ -457,6 +459,7 @@ export async function AgencyCatalogView({
               </div>
             </section>
           </MotionReveal>
+          */}
 
           {/* SECTION 4: FULL AGENCY LISTINGS CATALOG */}
           <section className="nb-section" aria-labelledby="agency-listings-title">
