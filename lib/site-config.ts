@@ -17,12 +17,36 @@ export const SUPPORT_HOURS =
   process.env.NEXT_PUBLIC_SUPPORT_HOURS?.trim() || "";
 
 export const SOCIAL_LINKS = [
+  { label: "LinkedIn", href: process.env.NEXT_PUBLIC_LINKEDIN_URL?.trim() || "" },
   { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() || "" },
   { label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL?.trim() || "" },
-  { label: "LinkedIn", href: process.env.NEXT_PUBLIC_LINKEDIN_URL?.trim() || "" },
   { label: "YouTube", href: process.env.NEXT_PUBLIC_YOUTUBE_URL?.trim() || "" },
   { label: "X", href: process.env.NEXT_PUBLIC_X_URL?.trim() || "" },
 ].filter((item) => /^https:\/\//i.test(item.href));
+
+// Editable footer social links (uses env overrides when configured, otherwise safe placeholders you can replace anytime)
+export const FOOTER_SOCIAL_LINKS = [
+  {
+    label: "LinkedIn",
+    href: process.env.NEXT_PUBLIC_LINKEDIN_URL?.trim() || "https://www.linkedin.com/company/nammabhoomi",
+  },
+  {
+    label: "Instagram",
+    href: process.env.NEXT_PUBLIC_INSTAGRAM_URL?.trim() || "https://www.instagram.com/nammabhoomi",
+  },
+  {
+    label: "Facebook",
+    href: process.env.NEXT_PUBLIC_FACEBOOK_URL?.trim() || "https://www.facebook.com/nammabhoomi",
+  },
+  {
+    label: "YouTube",
+    href: process.env.NEXT_PUBLIC_YOUTUBE_URL?.trim() || "https://www.youtube.com/@nammabhoomi",
+  },
+  {
+    label: "X",
+    href: process.env.NEXT_PUBLIC_X_URL?.trim() || "https://x.com/nammabhoomi",
+  },
+] as const;
 
 export const LEGAL_VERSION = "2026-12-08";
 export const LEGAL_UPDATED_LABEL = "8 December 2026";

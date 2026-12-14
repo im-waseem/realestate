@@ -1739,11 +1739,33 @@
 .trustPointItem {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 14px;
+  padding: 16px 18px;
   border-radius: 14px;
   background: var(--lp-glass-bg);
   border: 1px solid var(--lp-glass-border);
+}
+
+.trustPointIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  background: var(--lp-lime-soft);
+  border: 1px solid rgba(168, 230, 0, 0.24);
+  color: var(--lp-lime-text);
+}
+
+:global(:root[data-theme="dark"]) .trustPointIcon {
+  color: var(--lp-lime);
+}
+
+.trustPointCopy {
+  min-width: 0;
 }
 
 .trustPointItem strong {
@@ -1753,9 +1775,9 @@
   color: var(--lp-text);
 }
 
-.trustPointItem span {
+.trustPointCopy span {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 13px;
   line-height: 1.5;
   color: var(--lp-text-secondary);

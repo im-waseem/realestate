@@ -24,7 +24,10 @@ type LandingIconName =
   | "calculator"
   | "shield"
   | "lock"
-  | "sparkles";
+  | "sparkles"
+  | "globe"
+  | "eyeOff"
+  | "userCheck";
 
 function LandingIcon({ name, size = 18 }: { name: LandingIconName; size?: number }) {
   if (
@@ -33,10 +36,13 @@ function LandingIcon({ name, size = 18 }: { name: LandingIconName; size?: number
     name === "calculator" ||
     name === "shield" ||
     name === "lock" ||
-    name === "sparkles"
+    name === "sparkles" ||
+    name === "globe" ||
+    name === "eyeOff" ||
+    name === "userCheck"
   ) {
     const paths: Record<
-      "qr" | "whatsapp" | "calculator" | "shield" | "lock" | "sparkles",
+      "qr" | "whatsapp" | "calculator" | "shield" | "lock" | "sparkles" | "globe" | "eyeOff" | "userCheck",
       React.ReactNode
     > = {
       qr: (
@@ -75,6 +81,28 @@ function LandingIcon({ name, size = 18 }: { name: LandingIconName; size?: number
         <>
           <path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Z" />
           <path d="M19 16l.8 1.7L21.5 18.5l-1.7.8L19 21l-.8-1.7-1.7-.8 1.7-.8L19 16Z" />
+        </>
+      ),
+      globe: (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.6 9h16.8M3.6 15h16.8" />
+          <path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" />
+        </>
+      ),
+      eyeOff: (
+        <>
+          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.2 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+          <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.8 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+          <path d="m2 2 20 20" />
+        </>
+      ),
+      userCheck: (
+        <>
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="3.5" />
+          <path d="m16 11 2 2 4-4" />
         </>
       ),
     };
@@ -317,28 +345,37 @@ const AGENCY_ROLES = [
   },
 ] as const;
 
-const TRUST_PRINCIPLES = [
+const TRUST_PRINCIPLES: readonly {
+  title: string;
+  body: string;
+  icon: LandingIconName;
+}[] = [
   {
     title: "Agency data is isolated",
     body: "Row-level tenant isolation separates your properties, enquiries, deals, and team records from other agencies.",
+    icon: "shield",
   },
   {
     title: "Property inventory is private by default",
     body: "Listings added to your workspace remain internal until your team chooses to publish them.",
+    icon: "lock",
   },
   {
     title: "Public publishing is agency-controlled",
     body: "You decide which listings appear on your branded storefront and can unpublish or mark them sold anytime.",
+    icon: "globe",
   },
   {
     title: "Private owner contacts stay hidden",
     body: "Customer-facing property pages never expose private owner phone numbers, emails, or exact internal addresses.",
+    icon: "eyeOff",
   },
   {
     title: "Role-based workspace permissions",
     body: "Distinct agency administrator and agent permissions protect sensitive settings, staff access, and operations.",
+    icon: "userCheck",
   },
-] as const;
+];
 
 export default function HomeClient({
   year,
@@ -593,10 +630,10 @@ export default function HomeClient({
                 <div className={styles.trustPointsGrid}>
                   {TRUST_PRINCIPLES.map((principle) => (
                     <div key={principle.title} className={styles.trustPointItem}>
-                      <span className={styles.pointCheck} aria-hidden="true" style={{ marginTop: 2 }}>
-                        <LandingIcon name="lock" size={13} />
-                      </span>
-                      <div>
+                      <div className={styles.trustPointIcon} aria-hidden="true">
+                        <LandingIcon name={principle.icon} size={16} />
+                      </div>
+                      <div className={styles.trustPointCopy}>
                         <strong>{principle.title}</strong>
                         <span>{principle.body}</span>
                       </div>

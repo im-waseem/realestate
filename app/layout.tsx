@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Playfair_Display } from "next/font/google";
+import { Albert_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import "./auth-shell.css";
 import { ToasterProvider } from "@/components/dashboard/toaster";
@@ -32,6 +32,14 @@ const playfair = Playfair_Display({
   display: "swap",
   weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
+});
+
+const albertSans = Albert_Sans({
+  subsets: ["latin"],
+  variable: "--font-albert-sans",
+  display: "swap",
+  weight: ["300", "400", "500", "600", "700", "800"],
+  fallback: ["system-ui", "-apple-system", "sans-serif"],
 });
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("nammabhoomi-theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
@@ -71,7 +79,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" className={`${inter.variable} ${manrope.variable} ${playfair.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" className={`${inter.variable} ${manrope.variable} ${playfair.variable} ${albertSans.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

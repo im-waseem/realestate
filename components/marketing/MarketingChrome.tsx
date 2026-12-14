@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UiIcon } from "@/components/ui-icon";
-import { SOCIAL_LINKS } from "@/lib/site-config";
+import { PremiumFooter } from "@/components/marketing/PremiumFooter";
 import styles from "@/app/landing.module.css";
 
 export function MarketingHeader({
@@ -159,99 +159,11 @@ export function MarketingFooter({
   businessEmail: string;
   isHome?: boolean;
 }) {
-  const sectionHref = (hash: string) => (isHome ? hash : `/${hash}`);
-
   return (
-    <footer className={styles.footerSection}>
-      <div className={styles.container}>
-        <div className={styles.footerLimeRule} aria-hidden="true" />
-
-        <div className={styles.footerGrid}>
-          <div className={`${styles.glassCard} ${styles.footerPanel}`}>
-            <Link href="/" className={styles.brandLink} aria-label="NammaBhoomi home">
-              <BrandMark size={34} />
-              <span className={styles.brandCopy}>
-                <span className={styles.brandTitleRow}>
-                  <span className={styles.brandName}>NammaBhoomi</span>
-                  <span className={styles.brandKannada} lang="kn">
-                    ನಮ್ಮ ಭೂಮಿ
-                  </span>
-                </span>
-                <span className={styles.brandTag}>Real Estate Agency Management Platform</span>
-              </span>
-            </Link>
-            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--lp-text-secondary)" }}>
-              Manage properties, customer enquiries, agents, deals, and your agency&apos;s branded online catalogue from one workspace.
-            </p>
-            <a
-              href={`mailto:${businessEmail}`}
-              style={{ fontSize: 13, fontWeight: 600, color: "var(--lp-text)", textDecoration: "underline" }}
-            >
-              {businessEmail}
-            </a>
-            {SOCIAL_LINKS.length > 0 && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 4 }} aria-label="Social media">
-                {SOCIAL_LINKS.map((item) => (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ fontSize: 12.5, color: "var(--lp-text-secondary)", textDecoration: "underline" }}
-                  >
-                    {item.label}
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className={`${styles.glassCard} ${styles.footerPanel}`}>
-            <p className={styles.footerColTitle}>Product</p>
-            <nav className={styles.footerLinks} aria-label="Product links">
-              <Link href={sectionHref("#platform")}>Platform</Link>
-              <Link href={sectionHref("#features")}>Features</Link>
-              <Link href={sectionHref("#how-it-works")}>How It Works</Link>
-              <Link href="/register">Book a Demo</Link>
-              <Link href="/features">Agency Software</Link>
-              <Link href="/properties">Public Catalogue</Link>
-            </nav>
-          </div>
-
-          <div className={`${styles.glassCard} ${styles.footerPanel}`}>
-            <p className={styles.footerColTitle}>Company</p>
-            <nav className={styles.footerLinks} aria-label="Company links">
-              <Link href="/about">About</Link>
-              <Link href="/contact">Contact</Link>
-              <Link href="/faq">FAQ</Link>
-              <Link href="/guide">Karnataka Guide</Link>
-              <Link href="/register">Request Agency Access</Link>
-            </nav>
-          </div>
-
-          <div className={`${styles.glassCard} ${styles.footerPanel}`}>
-            <p className={styles.footerColTitle}>Legal</p>
-            <nav className={styles.footerLinks} aria-label="Legal links">
-              <Link href="/privacy-policy">Privacy Policy</Link>
-              <Link href="/terms-and-conditions">Terms of Service</Link>
-              <Link href="/disclaimer">Real Estate Disclaimer</Link>
-              <Link href="/listing-policy">Property Listing Policy</Link>
-              <Link href="/cookie-policy">Cookie Policy</Link>
-              <Link href="/safety">Safety Center</Link>
-            </nav>
-          </div>
-        </div>
-
-        <div className={styles.footerBottom}>
-          <span>© {year} NammaBhoomi. All rights reserved.</span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-            <Link href="/privacy-policy">Privacy</Link>
-            <Link href="/terms-and-conditions">Terms</Link>
-            <Link href="/safety">Safety</Link>
-            <a href="#top">Back to top ↑</a>
-          </div>
-        </div>
-      </div>
-    </footer>
+    <PremiumFooter
+      year={year}
+      businessEmail={businessEmail}
+      isHome={isHome}
+    />
   );
 }
