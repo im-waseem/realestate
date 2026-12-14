@@ -7,6 +7,7 @@ import {
   buildEmbeddedSignupEventKey,
   buildSafeSignupDiagnostic,
   isTrustedMetaOrigin,
+  LOGIN_CANCELLED_MESSAGE,
   MISSING_FINISH_EVENT_ERROR,
   MISSING_PHONE_ON_FINISH_ERROR,
   MISSING_WABA_ON_FINISH_ERROR,
@@ -68,6 +69,8 @@ function auditLabel(eventType: string) {
     "whatsapp.primary_changed": "Primary WhatsApp number updated",
     "whatsapp.duplicate_ownership_blocked": "Duplicate WABA / phone claim blocked",
     "whatsapp.signup_diagnostic": "Meta signup diagnostic captured",
+    "whatsapp.code_exchange_failed": "Meta OAuth code exchange failed",
+    "whatsapp.ownership_verification_failed": "WABA / phone ownership check failed",
   };
   return map[eventType] || eventType;
 }
@@ -432,13 +435,18 @@ export function WhatsAppIntegrationClient({
         (response) => {
           const code = response?.authResponse?.code;
           if (!code) {
-            if (!sessionInfoRef.current) {
-              clearPendingSignupState();
-              setBusyAction(null);
-              setErrorBanner(
-                "Meta login closed without authorization. Confirm popup permissions and grant WhatsApp Business permissions to continue.",
-              );
-            }
+            const stateSnapshot = onboardingStateRef.current;
+            const sessionSnapshot = sessionInfoRef.current;
+            void reportDiagnosticRef.current(stateSnapshot, {
+              eventType: "FB_LOGIN",
+              eventName: "FB_LOGIN_CANCELLED",
+              hasWabaId: Boolean(sessionSnapshot?.wabaId),
+              hasPhoneNumberId: Boolean(sessionSnapshot?.phoneNumberId),
+              hasBusinessId: Boolean(sessionSnapshot?.businessId),
+            });
+            clearPendingSignupState();
+            setBusyAction(null);
+            setErrorBanner(LOGIN_CANCELLED_MESSAGE);
             return;
           }
           authCodeRef.current = code;
@@ -450,7 +458,6 @@ export function WhatsAppIntegrationClient({
           override_default_response_type: true,
           extras: {
             setup: {},
-            sessionInfoVersion: "3",
           },
         },
       );

@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F5F3EE" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F7F8F5" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

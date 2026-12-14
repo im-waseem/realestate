@@ -104,6 +104,17 @@ export const onboardingDiagnosticPayloadSchema = z.object({
   hasPhoneNumberId: z.boolean(),
   hasBusinessId: z.boolean().optional().default(false),
   currentStep: z.string().trim().max(80).optional().default(""),
+  presentDataKeys: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z0-9_]{1,40}$/)
+        .refine((k) => !/(code|token|secret|password|auth)/i.test(k)),
+    )
+    .max(20)
+    .optional()
+    .default([]),
 });
 
 export const disconnectPayloadSchema = z.object({
@@ -368,6 +379,7 @@ export async function recordWhatsAppOnboardingDiagnostic(options: {
     has_phone_number_id: input.hasPhoneNumberId,
     has_business_id: input.hasBusinessId,
     ...(input.currentStep ? { current_step: input.currentStep } : {}),
+    ...(input.presentDataKeys.length > 0 ? { present_data_keys: input.presentDataKeys } : {}),
   };
 
   console.info(
@@ -469,6 +481,42 @@ export async function completeWhatsAppEmbeddedSignup(options: {
   checkRateLimit(options.agencyId, "complete-signup");
   const parsed = completeSignupPayloadSchema.safeParse(options.rawBody);
   if (!parsed.success) {
+    const rawObj =
+      options.rawBody && typeof options.rawBody === "object" && !Array.isArray(options.rawBody)
+        ? (options.rawBody as Record<string, unknown>)
+        : {};
+    const hasCode = typeof rawObj.code === "string" && rawObj.code.trim().length >= 10;
+    const hasWabaId = typeof rawObj.wabaId === "string" && /^[A-Za-z0-9_-]{3,64}$/.test(rawObj.wabaId.trim());
+    const hasPhoneNumberId =
+      typeof rawObj.phoneNumberId === "string" && /^[A-Za-z0-9_-]{3,64}$/.test(rawObj.phoneNumberId.trim());
+    console.warn(
+      JSON.stringify({
+        service: "whatsapp_complete_signup_rejected",
+        ts: new Date().toISOString(),
+        agency_id: options.agencyId,
+        has_code: hasCode,
+        has_waba_id: hasWabaId,
+        has_phone_number_id: hasPhoneNumberId,
+      }),
+    );
+    if (!hasCode && hasWabaId) {
+      throw new WhatsAppServiceError(
+        "WhatsApp Business Account was selected, but Meta did not return an authorization code. Click Connect with Meta to retry.",
+        400,
+      );
+    }
+    if (hasCode && !hasWabaId) {
+      throw new WhatsAppServiceError(
+        "Meta login succeeded, but backend did not receive a WhatsApp Business Account ID (wabaId). Retry Connect with Meta and select your WABA.",
+        400,
+      );
+    }
+    if (hasCode && hasWabaId && !hasPhoneNumberId) {
+      throw new WhatsAppServiceError(
+        "WhatsApp Business Account ID was received, but backend did not receive a WhatsApp Phone Number ID.",
+        400,
+      );
+    }
     throw new WhatsAppServiceError(parsed.error.issues[0]?.message || "Invalid Meta signup completion payload.", 400);
   }
 
@@ -526,7 +574,25 @@ export async function completeWhatsAppEmbeddedSignup(options: {
     });
   } catch (error) {
     if (error instanceof MetaGraphApiError) {
-      throw new WhatsAppServiceError(error.message, error.status);
+      await writeWhatsAppAuditLog({
+        agencyId: options.agencyId,
+        actorId: options.user.id,
+        actorRole: options.user.role,
+        eventType: "whatsapp.code_exchange_failed",
+        entityType: "onboarding_session",
+        entityId: verifiedState.nonce,
+        metadata: {
+          has_waba_id: true,
+          has_phone_number_id: true,
+          meta_code: error.metaCode ?? null,
+          meta_subcode: error.metaSubcode ?? null,
+          reason: error.message.slice(0, 200),
+        },
+      });
+      throw new WhatsAppServiceError(
+        `Meta rejected the authorization code exchange: ${error.message} Check META_APP_SECRET and ensure the popup session was not reused.`,
+        error.status,
+      );
     }
     throw error;
   }
@@ -543,7 +609,25 @@ export async function completeWhatsAppEmbeddedSignup(options: {
     });
   } catch (error) {
     if (error instanceof MetaGraphApiError) {
-      throw new WhatsAppServiceError(error.message, error.status);
+      await writeWhatsAppAuditLog({
+        agencyId: options.agencyId,
+        actorId: options.user.id,
+        actorRole: options.user.role,
+        eventType: "whatsapp.ownership_verification_failed",
+        entityType: "onboarding_session",
+        entityId: verifiedState.nonce,
+        metadata: {
+          waba_id: input.wabaId,
+          phone_number_id: input.phoneNumberId,
+          meta_code: error.metaCode ?? null,
+          meta_subcode: error.metaSubcode ?? null,
+          reason: error.message.slice(0, 200),
+        },
+      });
+      throw new WhatsAppServiceError(
+        `Meta code exchange succeeded, but WABA or phone ownership verification failed: ${error.message}`,
+        error.status,
+      );
     }
     throw error;
   }

@@ -1,0 +1,386 @@
+/* ==========================================================================
+   DASHBOARD SKELETON COMPONENTS
+   Matches final component dimensions to prevent layout shifts
+   ========================================================================== */
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--lp-glass-border) 25%,
+    var(--lp-glass-border-strong) 50%,
+    var(--lp-glass-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--nb-radius-sm);
+}
+
+:global(:root[data-theme="dark"]) .skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 25%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.06) 75%
+  );
+  background-size: 200% 100%;
+}
+
+/* KPI Card Skeleton */
+.kpiCard {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px 14px;
+  border: 1px solid var(--lp-glass-border);
+  border-radius: var(--lp-radius-card);
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+  min-width: 0;
+}
+
+.kpiTop {
+  height: 16px;
+}
+
+.kpiValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kpiSub {
+  height: 14px;
+  width: 60%;
+}
+
+.sparkline {
+  width: 100%;
+  height: 34px;
+  border-radius: var(--nb-radius-sm);
+}
+
+/* Metric Card Skeleton */
+.metricCard {
+  padding: 22px;
+  border: 1px solid var(--lp-glass-border);
+  border-radius: var(--lp-radius-card);
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+}
+
+.metricLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.metricIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.metricValue {
+  height: 40px;
+  width: 50%;
+  border-radius: var(--nb-radius-sm);
+  margin: 8px 0;
+}
+
+.metricDetail {
+  height: 14px;
+  width: 80%;
+}
+
+/* Chart Skeleton */
+.chartSkeleton {
+  border: 1px solid var(--lp-glass-border);
+  border-radius: var(--lp-radius-card);
+  background: var(--lp-surface);
+  padding: 22px;
+  box-shadow: var(--lp-shadow);
+}
+
+.chartSvgPlaceholder {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--nb-radius-sm);
+}
+
+/* Donut Chart Skeleton */
+.donutSkeleton {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 22px;
+  border: 1px solid var(--lp-glass-border);
+  border-radius: var(--lp-radius-card);
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+}
+
+.donutPlaceholder {
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  margin: 0 auto;
+}
+
+.pipelineList {
+  display: grid;
+  gap: 8px;
+}
+
+.pipelineRowSkeleton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  border-radius: 8px;
+}
+
+.pipelineDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Table Skeleton */
+.tableScroller {
+  overflow-x: auto;
+  border: 1px solid var(--lp-glass-border);
+  border-radius: var(--nb-radius-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+.table th,
+.table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--lp-glass-border);
+}
+
+.skeletonTh {
+  height: 12px;
+  width: 80%;
+}
+
+.skeletonTd {
+  height: 16px;
+  width: 100%;
+}
+
+/* Activity List Skeleton */
+.activityList {
+  display: grid;
+  gap: 10px;
+}
+
+.activityItemSkeleton {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--lp-glass-border);
+  border-radius: var(--nb-radius-sm);
+  background: var(--lp-surface-elevated);
+}
+
+.activityIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.activityCopySkeleton {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.skeletonText {
+  height: 16px;
+  width: 100%;
+}
+
+.skeletonTextSmall {
+  height: 12px;
+  width: 60%;
+}
+
+.activityTime {
+  width: 60px;
+  justify-self: end;
+}
+
+/* Card Skeleton */
+.cardSkeleton {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--lp-glass-border);
+  border-radius: var(--lp-radius-card);
+  background: var(--lp-surface);
+  box-shadow: var(--lp-shadow);
+  min-width: 0;
+  align-content: start;
+}
+
+.cardHeadSkeleton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cardTitleSkeleton {
+  display: grid;
+  gap: 4px;
+}
+
+.skeletonTitle {
+  height: 24px;
+  width: 60%;
+}
+
+.cardIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.cardBodySkeleton {
+  display: grid;
+  gap: 10px;
+}
+
+/* Welcome/Hero Section Skeleton */
+.heroSkeleton {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 28px;
+  padding: clamp(28px, 4vw, 44px);
+  border-radius: var(--lp-radius-frame);
+  border: 1px solid var(--nb-band-border);
+  background: var(--nb-band-bg);
+  box-shadow: var(--lp-shadow-lg);
+}
+
+.heroCopy {
+  max-width: 720px;
+  display: grid;
+  gap: 8px;
+}
+
+.kicker {
+  height: 14px;
+  width: 180px;
+}
+
+.heroTitle {
+  height: 48px;
+  width: 70%;
+}
+
+.heroActions {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  height: 44px;
+  width: 140px;
+  border-radius: var(--lp-radius-pill);
+}
+
+/* Section Skeleton */
+.sectionSkeleton {
+  margin-bottom: 32px;
+}
+
+.sectionHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.sectionTitleArea {
+  display: grid;
+  gap: 6px;
+}
+
+.sectionBody {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 16px;
+}
+
+/* Page Loading Skeleton */
+.pageSkeleton {
+  display: grid;
+  gap: 24px;
+  animation: pageFadeIn 0.3s ease-out;
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Responsive */
+@media (max-width: 1120px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sectionBody {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .kpiGrid {
+    grid-template-columns: 1fr;
+  }
+  .donutSkeleton {
+    grid-template-columns: 1fr;
+  }
+  .donutPlaceholder {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 16px;
+  }
+  .heroSkeleton {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .heroActions {
+    justify-content: flex-start;
+  }
+}

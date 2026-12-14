@@ -743,4 +743,63 @@ describe("Multi-tenant Meta Embedded Signup v4 integration", () => {
     expect(coexistenceJson.connection.waba_id).toBe("waba_A_111");
     expect(coexistenceJson.connection.phone_number_id).toBe("phone_A_111");
   });
+
+  it("distinguishes missing code, rejected code exchange, and failed WABA/phone ownership checks in backend diagnostics", async () => {
+    currentUserMock.mockResolvedValue(agencyAdminA);
+
+    // 1. Missing authorization code
+    const c1 = (await (await connectRoute(makeRequest("/api/integrations/whatsapp/connect", "POST", {}))).json()) as {
+      onboardingState: string;
+    };
+    const missingCodeRes = await completeSignupRoute(
+      makeRequest("/api/integrations/whatsapp/complete-signup", "POST", {
+        onboardingState: c1.onboardingState,
+        code: "",
+        wabaId: "waba_A_111",
+        phoneNumberId: "phone_A_111",
+      }),
+    );
+    expect(missingCodeRes.status).toBe(400);
+    const missingCodeJson = (await missingCodeRes.json()) as { error: string };
+    expect(missingCodeJson.error).toContain("did not return an authorization code");
+
+    // 2. Backend received WABA ID, but Meta rejected authorization code exchange
+    const invalidCodeRes = await completeSignupRoute(
+      makeRequest("/api/integrations/whatsapp/complete-signup", "POST", {
+        onboardingState: c1.onboardingState,
+        code: "INVALID_CODE_99999999",
+        wabaId: "waba_A_111",
+        phoneNumberId: "phone_A_111",
+      }),
+    );
+    expect(invalidCodeRes.status).toBe(400);
+    const invalidCodeJson = (await invalidCodeRes.json()) as { error: string };
+    expect(invalidCodeJson.error).toContain("Meta rejected the authorization code exchange");
+    expect(
+      activeAdminMock.store
+        .get("whatsapp_audit_logs")
+        ?.some((r) => r.event_type === "whatsapp.code_exchange_failed"),
+    ).toBe(true);
+
+    // 3. Code exchange succeeded, but phone number verification against WABA failed
+    const c2 = (await (await connectRoute(makeRequest("/api/integrations/whatsapp/connect", "POST", {}))).json()) as {
+      onboardingState: string;
+    };
+    const ownershipFailRes = await completeSignupRoute(
+      makeRequest("/api/integrations/whatsapp/complete-signup", "POST", {
+        onboardingState: c2.onboardingState,
+        code: "CODE_AGENCY_A_1",
+        wabaId: "waba_A_111",
+        phoneNumberId: "phone_WRONG_999",
+      }),
+    );
+    expect(ownershipFailRes.status).toBe(403);
+    const ownershipFailJson = (await ownershipFailRes.json()) as { error: string };
+    expect(ownershipFailJson.error).toContain("ownership verification failed");
+    expect(
+      activeAdminMock.store
+        .get("whatsapp_audit_logs")
+        ?.some((r) => r.event_type === "whatsapp.ownership_verification_failed"),
+    ).toBe(true);
+  });
 });

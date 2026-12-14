@@ -114,7 +114,24 @@ describe("WhatsApp Embedded Signup event parsing & origin validation", () => {
       businessId: "555666777888999",
       currentStep: "",
       errorMessage: "",
+      presentDataKeys: ["business_id", "phone_number_id", "waba_id"],
     });
+
+    // Also supports upgraded Messaging Account array format (messaging_account_ids)
+    const upgraded = parseEmbeddedSignupMessage(
+      JSON.stringify({
+        type: "WA_EMBEDDED_SIGNUP",
+        event: "FINISH",
+        data: {
+          messaging_account_ids: ["999888777666555"],
+          phone_number_id: "111222333444555",
+          business_id: "444333222111000",
+        },
+      }),
+    );
+    expect(upgraded?.wabaId).toBe("999888777666555");
+    expect(upgraded?.phoneNumberId).toBe("111222333444555");
+    expect(upgraded?.businessId).toBe("444333222111000");
   });
 
   it("handles FINISH with missing WABA ID and builds safe diagnostic without secrets", () => {
@@ -137,6 +154,7 @@ describe("WhatsApp Embedded Signup event parsing & origin validation", () => {
       hasWabaId: false,
       hasPhoneNumberId: true,
       hasBusinessId: false,
+      presentDataKeys: ["phone_number_id"],
     });
     expect(JSON.stringify(diag)).not.toContain("SHOULD_NEVER_BE_LOGGED");
     expect(MISSING_WABA_ON_FINISH_ERROR).toContain("WhatsApp Embedded Signup");
@@ -165,6 +183,7 @@ describe("WhatsApp Embedded Signup event parsing & origin validation", () => {
       hasPhoneNumberId: false,
       hasBusinessId: false,
       currentStep: "PHONE_NUMBER_VERIFICATION",
+      presentDataKeys: ["current_step"],
     });
 
     const errored = parseEmbeddedSignupMessage({
@@ -199,6 +218,7 @@ describe("WhatsApp Embedded Signup event parsing & origin validation", () => {
       businessId: "888999000111222",
       currentStep: "",
       errorMessage: "",
+      presentDataKeys: ["business_id", "phone_number_id", "waba_id"],
     });
   });
 

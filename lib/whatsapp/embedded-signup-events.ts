@@ -16,6 +16,7 @@ export type ParsedEmbeddedSignupEvent = {
   businessId: string;
   currentStep: string;
   errorMessage: string;
+  presentDataKeys: string[];
 };
 
 export type EmbeddedSignupDiagnosticPayload = {
@@ -25,6 +26,7 @@ export type EmbeddedSignupDiagnosticPayload = {
   hasPhoneNumberId: boolean;
   hasBusinessId: boolean;
   currentStep?: string;
+  presentDataKeys?: string[];
 };
 
 const TRUSTED_META_ORIGIN_HOSTS = new Set([
@@ -48,8 +50,34 @@ export function isTrustedMetaOrigin(origin: string): boolean {
   }
 }
 
-function normalizeId(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
+function firstStringValue(...candidates: unknown[]): string {
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+    if (Array.isArray(candidate)) {
+      for (const item of candidate) {
+        if (typeof item === "string" && item.trim().length > 0) {
+          return item.trim();
+        }
+      }
+    }
+  }
+  return "";
+}
+
+function collectSafeDataKeys(nested: Record<string, unknown>): string[] {
+  return Object.keys(nested)
+    .filter(
+      (key) =>
+        /^[A-Za-z0-9_]{1,40}$/.test(key) &&
+        !/(code|token|secret|password|auth)/i.test(key) &&
+        nested[key] !== undefined &&
+        nested[key] !== null &&
+        nested[key] !== "",
+    )
+    .sort()
+    .slice(0, 20);
 }
 
 /**
@@ -90,11 +118,26 @@ export function parseEmbeddedSignupMessage(data: unknown): ParsedEmbeddedSignupE
   return {
     type: "WA_EMBEDDED_SIGNUP",
     event: eventName,
-    wabaId: normalizeId(nested.waba_id ?? nested.wabaId ?? nested.messaging_account_id),
-    phoneNumberId: normalizeId(nested.phone_number_id ?? nested.phoneNumberId),
-    businessId: normalizeId(nested.business_id ?? nested.businessId),
-    currentStep: normalizeId(nested.current_step ?? nested.currentStep),
-    errorMessage: normalizeId(nested.error_message ?? nested.errorMessage),
+    wabaId: firstStringValue(
+      nested.waba_id,
+      nested.wabaId,
+      nested.messaging_account_id,
+      nested.messaging_account_ids,
+      nested.waba_ids,
+    ),
+    phoneNumberId: firstStringValue(
+      nested.phone_number_id,
+      nested.phoneNumberId,
+      nested.phone_number_ids,
+    ),
+    businessId: firstStringValue(
+      nested.business_id,
+      nested.businessId,
+      nested.business_ids,
+    ),
+    currentStep: firstStringValue(nested.current_step, nested.currentStep),
+    errorMessage: firstStringValue(nested.error_message, nested.errorMessage),
+    presentDataKeys: collectSafeDataKeys(nested),
   };
 }
 
@@ -120,7 +163,10 @@ export function buildEmbeddedSignupEventKey(
  * never OAuth authorization codes, access tokens, or secrets.
  */
 export function buildSafeSignupDiagnostic(
-  parsed: Pick<ParsedEmbeddedSignupEvent, "type" | "event" | "wabaId" | "phoneNumberId" | "businessId" | "currentStep">,
+  parsed: Pick<
+    ParsedEmbeddedSignupEvent,
+    "type" | "event" | "wabaId" | "phoneNumberId" | "businessId" | "currentStep"
+  > & { presentDataKeys?: string[] },
 ): EmbeddedSignupDiagnosticPayload {
   return {
     eventType: parsed.type,
@@ -129,8 +175,14 @@ export function buildSafeSignupDiagnostic(
     hasPhoneNumberId: parsed.phoneNumberId.length > 0,
     hasBusinessId: parsed.businessId.length > 0,
     ...(parsed.currentStep ? { currentStep: parsed.currentStep.slice(0, 80) } : {}),
+    ...(parsed.presentDataKeys && parsed.presentDataKeys.length > 0
+      ? { presentDataKeys: parsed.presentDataKeys }
+      : {}),
   };
 }
+
+export const LOGIN_CANCELLED_MESSAGE =
+  "Facebook login was cancelled before completing WhatsApp Business authorization. Confirm popup permissions and retry Connect with Meta.";
 
 export const MISSING_FINISH_EVENT_ERROR =
   "Meta login succeeded, but WhatsApp account selection was not completed.";

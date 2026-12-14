@@ -2557,7 +2557,7 @@ export async function deleteAdminLoanLead(form: FormData) {
   redirect(`/dashboard/admin/loans?agency=${encodeURIComponent(lead.agency_id)}&message=Loan+application+deleted#agency-details`);
 }
 
-function makeSupportReference(prefix: "INQ" | "REP" | "PRV") {
+function makeSupportReference(prefix: "INQ" | "REP" | "PRV" | "DMO") {
   const datePart = new Date().toISOString().slice(2, 10).replaceAll("-", "");
   const codePart = randomUUID().slice(0, 6).toUpperCase();
   return `NB-${prefix}-${datePart}-${codePart}`;
@@ -2632,6 +2632,78 @@ export async function submitSupportContact(form: FormData) {
       message: error instanceof Error && /Missing|Configure/i.test(error.message)
         ? "Support submission is temporarily unavailable. Please email our support address directly."
         : "We could not save your enquiry right now. Please try again shortly or email our support team directly.",
+    };
+  }
+}
+
+const demoRequestSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name.").max(100, "Full name is too long."),
+  agency: z.string().trim().min(2, "Enter your agency name.").max(140, "Agency name is too long."),
+  email: z.string().trim().email("Enter a valid work email address.").max(254).transform((value) => value.toLowerCase()),
+  phone: z.string().trim().regex(/^[+\d ()-]{7,25}$/, "Enter a valid phone number."),
+  message: z.string().trim().max(2000, "Message must be 2000 characters or fewer.").default(""),
+  consent: z.literal("yes", { message: "Please acknowledge the Privacy Policy and Terms before submitting." }),
+});
+
+export async function submitDemoRequest(form: FormData) {
+  if (String(form.get("website") || "").trim()) {
+    return { ok: false as const, message: "Unable to process your request. Please reload the page and try again." };
+  }
+  const parsed = demoRequestSchema.safeParse({
+    name: form.get("name"),
+    agency: form.get("agency"),
+    email: form.get("email"),
+    phone: form.get("phone"),
+    message: String(form.get("message") || ""),
+    consent: form.get("consent"),
+  });
+  if (!parsed.success) {
+    return { ok: false as const, message: parsed.error.issues[0]?.message || "Please check all required fields." };
+  }
+  const reference = makeSupportReference("DMO");
+  if (DEMO_MODE) {
+    return {
+      ok: true as const,
+      demo: true,
+      reference,
+      message: "Demo mode: your demo request passed validation locally. Connect Supabase in production to store and route live requests.",
+    };
+  }
+  try {
+    const admin = createSupabaseAdminClient();
+    const clientIp = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rateKey = createHash("sha256").update(`demo-request:${clientIp}`).digest("hex");
+    const { data: allowed, error: rateError } = await admin.rpc("realty_take_rate_limit", {
+      target_key: rateKey,
+      max_attempts: 5,
+      window_seconds: 3600,
+    });
+    throwIfError(rateError);
+    if (!allowed) {
+      return { ok: false as const, message: "Too many demo requests submitted recently. Please wait before trying again." };
+    }
+    const consentTimestamp = new Date().toISOString();
+    const notePart = parsed.data.message ? ` | Message: ${parsed.data.message}` : "";
+    const { error } = await admin.from("activity").insert({
+      id: randomUUID(),
+      agency_id: null,
+      actor: `${parsed.data.name} <${parsed.data.email}>`,
+      action: `[Support Contact] ${reference} | Category: Demo Request | Agency: ${parsed.data.agency} | Phone: ${parsed.data.phone} | Consent: v${LEGAL_VERSION} @ ${consentTimestamp}${notePart}`,
+    });
+    throwIfError(error);
+    revalidatePath("/dashboard");
+    return {
+      ok: true as const,
+      demo: false,
+      reference,
+      message: "Your demo request has been received. Our team will reach out to schedule a walkthrough.",
+    };
+  } catch (error) {
+    return {
+      ok: false as const,
+      message: error instanceof Error && /Missing|Configure/i.test(error.message)
+        ? "Demo booking is temporarily unavailable. Please email our team directly."
+        : "We could not save your demo request right now. Please try again shortly or email us directly.",
     };
   }
 }
