@@ -5,12 +5,37 @@ import { MotionPage } from "@/components/motion";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { User } from "@/lib/db";
+import { getWhatsAppAccessSummary, type WhatsAppNavigationUser } from "@/lib/whatsapp/navigation";
+import { isGlobalWhatsAppEnabled } from "@/lib/whatsapp/onboarding";
 
-export function DashboardRouteShell({ user, children, title = "Dashboard" }: { user: Pick<User, "name" | "email" | "role">; children: React.ReactNode; title?: string }) {
+export type DashboardRouteShellUser = Pick<User, "name" | "email" | "role"> & WhatsAppNavigationUser;
+
+export function DashboardRouteShellView({
+  user,
+  children,
+  title = "Dashboard",
+  globalWhatsAppEnabled = false,
+}: {
+  user: DashboardRouteShellUser;
+  children: React.ReactNode;
+  title?: string;
+  globalWhatsAppEnabled?: boolean;
+}) {
   const admin = user.role === "super_admin";
+  const whatsappAccess = getWhatsAppAccessSummary({
+    user,
+    globalEnabled: globalWhatsAppEnabled,
+  });
   const links = admin
-    ? [["/dashboard", "Overview"], ["/dashboard#agencies", "Agencies"], ["/dashboard#inventory", "Properties"], ["/dashboard#loans", "Loans"]]
-    : [["/dashboard", "Overview"], ["/dashboard#inventory", "Properties"], ["/dashboard#leads", "Enquiries"], ["/dashboard/loans", "Loans"], ["/dashboard/home-loans", "Home loans"], ["/dashboard#team", "Team"]];
+    ? [["/dashboard", "Overview"], ["/dashboard#agencies", "Agencies"], ["/dashboard/admin/agencies", "Agency approvals"], ["/dashboard#inventory", "Properties"], ["/dashboard#loans", "Loans"]]
+    : [
+        ["/dashboard", "Overview"],
+        ["/dashboard#inventory", "Properties"],
+        ["/dashboard#leads", "Enquiries"],
+        ["/dashboard/loans", "Loans"],
+        ["/dashboard/home-loans", "Home loans"],
+        ["/dashboard#team", "Team"],
+      ];
 
   return (
     <WorkspaceShell theme={admin ? "platform" : "agency"} defaultView="overview" allowedViews={[]}>
@@ -32,6 +57,22 @@ export function DashboardRouteShell({ user, children, title = "Dashboard" }: { u
             <Link key={href} href={href} aria-current={label === title ? "page" : undefined}>{label}</Link>
           ))}
         </nav>
+        {whatsappAccess.navItems.length > 0 && (
+          <>
+            <p className="dashboard-sidebar-label">WHATSAPP</p>
+            <nav aria-label="WhatsApp sections" className="dashboard-sidebar-nav">
+              {whatsappAccess.navItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={item.titles.includes(title) || item.label === title ? "page" : undefined}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </>
+        )}
         <div className="dashboard-sidebar-bottom">
           <Link className="dashboard-sidebar-public" href="/">View public website</Link>
           <form action={logout}>
@@ -61,5 +102,32 @@ export function DashboardRouteShell({ user, children, title = "Dashboard" }: { u
         <MotionPage>{children}</MotionPage>
       </div>
     </WorkspaceShell>
+  );
+}
+
+export async function DashboardRouteShell({
+  user,
+  children,
+  title = "Dashboard",
+  globalWhatsAppEnabled,
+}: {
+  user: DashboardRouteShellUser;
+  children: React.ReactNode;
+  title?: string;
+  globalWhatsAppEnabled?: boolean;
+}) {
+  const globalEnabled =
+    typeof globalWhatsAppEnabled === "boolean"
+      ? globalWhatsAppEnabled
+      : await isGlobalWhatsAppEnabled();
+
+  return (
+    <DashboardRouteShellView
+      user={user}
+      title={title}
+      globalWhatsAppEnabled={globalEnabled}
+    >
+      {children}
+    </DashboardRouteShellView>
   );
 }

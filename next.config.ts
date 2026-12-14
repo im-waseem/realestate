@@ -33,11 +33,12 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value:
               "default-src 'self'; " +
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com; " +
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com https://connect.facebook.net; " +
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
               "font-src 'self' https://fonts.gstatic.com data:; " +
               "img-src 'self' data: https:; " +
-              "connect-src 'self' https://*.supabase.co https://nammabhoomi.in; " +
+              "connect-src 'self' https://*.supabase.co https://nammabhoomi.in https://connect.facebook.net https://www.facebook.com https://web.facebook.com https://graph.facebook.com; " +
+              "frame-src 'self' https://www.facebook.com https://web.facebook.com; " +
               "frame-ancestors 'self'; " +
               "base-uri 'self'; " +
               "form-action 'self';",

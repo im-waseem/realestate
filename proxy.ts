@@ -42,6 +42,9 @@ export async function proxy(request: NextRequest) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "API routes are disabled in demo mode." }, { status: 404 });
     return NextResponse.redirect(new URL("/", request.url));
   }
+  if (!DEMO_MODE && pathname === "/api/webhooks/whatsapp") {
+    return NextResponse.next();
+  }
   return refreshSupabaseSession(request);
 }
 

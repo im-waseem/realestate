@@ -1,3 +1,17 @@
+import type {
+  WhatsAppAuditLog,
+  WhatsAppAutomationRule,
+  WhatsAppCampaign,
+  WhatsAppCampaignRecipient,
+  WhatsAppConnection,
+  WhatsAppContact,
+  WhatsAppContactConsent,
+  WhatsAppJobQueueItem,
+  WhatsAppMessage,
+  WhatsAppTemplate,
+  WhatsAppWebhookEvent,
+} from "@/lib/whatsapp/types";
+
 type Table<Row> = {
   Row: Row;
   Insert: Partial<Row>;
@@ -11,7 +25,7 @@ export type Agency = {
   public_catalog_slug: string;
   status: string;
   is_active: boolean;
-  features: { home_loans: boolean; loans: boolean; tools: boolean; real_estate_guide: boolean };
+  features: { home_loans: boolean; loans: boolean; tools: boolean; real_estate_guide: boolean; whatsapp: boolean };
   approved_by: string | null;
   approved_at: string | null;
   rejection_reason: string;
@@ -266,6 +280,18 @@ export interface Database {
       service_providers: Table<ServiceProvider>;
       activity: Table<Activity>;
       uploads: Table<Upload>;
+      platform_settings: Table<{ key: string; value: Record<string, unknown>; updated_by: string | null; updated_at: string }>;
+      whatsapp_connections: Table<WhatsAppConnection>;
+      whatsapp_templates: Table<WhatsAppTemplate>;
+      whatsapp_contacts: Table<WhatsAppContact>;
+      whatsapp_contact_consents: Table<WhatsAppContactConsent>;
+      whatsapp_campaigns: Table<WhatsAppCampaign>;
+      whatsapp_campaign_recipients: Table<WhatsAppCampaignRecipient>;
+      whatsapp_messages: Table<WhatsAppMessage>;
+      whatsapp_webhook_events: Table<WhatsAppWebhookEvent>;
+      whatsapp_automation_rules: Table<WhatsAppAutomationRule>;
+      whatsapp_audit_logs: Table<WhatsAppAuditLog>;
+      whatsapp_job_queue: Table<WhatsAppJobQueueItem>;
     };
     Views: {
       loan_leads_admin_v: { Row: {
@@ -370,6 +396,14 @@ export interface Database {
       realty_take_rate_limit: {
         Args: { target_key: string; max_attempts: number; window_seconds: number };
         Returns: boolean;
+      };
+      realty_whatsapp_enabled: {
+        Args: { target_agency_id: string };
+        Returns: boolean;
+      };
+      realty_claim_whatsapp_jobs: {
+        Args: { batch_size?: number; worker_id?: string; max_per_connection?: number };
+        Returns: WhatsAppJobQueueItem[];
       };
     };
     Enums: Record<string, never>;

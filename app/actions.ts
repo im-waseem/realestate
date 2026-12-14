@@ -12,7 +12,7 @@ import { requireUser } from "@/lib/auth";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Property } from "@/lib/db";
 import { propertySchema, propertyStatusToDatabase } from "@/lib/property-schema";
-import { hasAgencyFeature, normalizeAgencyFeatures } from "@/lib/features";
+import { AGENCY_FEATURES, hasAgencyFeature, normalizeAgencyFeatures } from "@/lib/features";
 import { canAgencyEditLoanLead } from "@/lib/loan-leads/access";
 import { getDemoRole, isDemoCredentials } from "@/lib/demo-auth";
 import { DEMO_MODE, DEMO_SESSION_COOKIE } from "@/lib/demo/config";
@@ -1484,7 +1484,7 @@ export async function updateAgencyFeature(form: FormData) {
   const returnToApprovals = form.get("return_to") === "/dashboard/admin/agencies";
   try {
     const agencyId = field(form, "agency_id", 100);
-    const feature = choice(form, "feature", ["home_loans", "loans", "tools", "real_estate_guide"] as const);
+    const feature = choice(form, "feature", AGENCY_FEATURES);
     const enabledValue = choice(form, "enabled", ["true", "false"] as const);
     const supabase = await createSupabaseServerClient();
     const { data: agency, error: agencyError } = await supabase
@@ -1511,6 +1511,11 @@ export async function updateAgencyFeature(form: FormData) {
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/services");
   revalidatePath("/dashboard/admin/agencies");
+  revalidatePath("/dashboard/marketing/whatsapp");
+  revalidatePath("/dashboard/marketing/whatsapp/contacts");
+  revalidatePath("/dashboard/marketing/whatsapp/templates");
+  revalidatePath("/dashboard/marketing/whatsapp/inbox");
+  revalidatePath("/dashboard/settings/integrations/whatsapp");
   if (!returnToApprovals) redirect("/dashboard#agencies");
 }
 

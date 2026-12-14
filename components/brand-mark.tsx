@@ -18,6 +18,7 @@ export function BrandMark({ size = 34, className = "", tone = "auto" }: BrandMar
         aria-hidden="true"
         width={size}
         height={size}
+        loading="eager"
         unoptimized
         className={sharedClass}
         style={{ ...sharedStyle, filter: "none" }}
@@ -33,6 +34,7 @@ export function BrandMark({ size = 34, className = "", tone = "auto" }: BrandMar
         aria-hidden="true"
         width={size}
         height={size}
+        loading="eager"
         unoptimized
         className={sharedClass}
         style={sharedStyle}
@@ -48,6 +50,7 @@ export function BrandMark({ size = 34, className = "", tone = "auto" }: BrandMar
         aria-hidden="true"
         width={size}
         height={size}
+        loading="eager"
         unoptimized
         className={`${sharedClass} nb-brand-mark--light`}
         style={sharedStyle}
@@ -58,6 +61,7 @@ export function BrandMark({ size = 34, className = "", tone = "auto" }: BrandMar
         aria-hidden="true"
         width={size}
         height={size}
+        loading="eager"
         unoptimized
         className={`${sharedClass} nb-brand-mark--dark`}
         style={sharedStyle}

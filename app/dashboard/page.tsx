@@ -35,7 +35,9 @@ import { AgencyLeadQr } from "@/components/dashboard/agency-lead-qr";
 import { AgencyCatalogLink } from "@/components/dashboard/agency-catalog-link";
 import { AgencyQrSecuritySettings } from "@/components/dashboard/agency-qr-security-settings";
 import enquiryStyles from "@/components/dashboard/enquiry-item.module.css";
-import { hasAgencyFeature, type AgencyFeature } from "@/lib/features";
+import { hasAgencyFeature, type AgencyFeature, type AgencyFeatures } from "@/lib/features";
+import { getWhatsAppAccessSummary } from "@/lib/whatsapp/navigation";
+import { isGlobalWhatsAppEnabled } from "@/lib/whatsapp/onboarding";
 import { DashboardTools } from "@/components/tools/dashboard-tools";
 import { HomeLoansBoard } from "@/components/dashboard/home-loans";
 import { LOAN_PRODUCT_IMAGES, type LoanProductType } from "@/lib/loan-products";
@@ -55,7 +57,7 @@ type Agency = {
   public_catalog_slug: string;
   status: string;
   is_active: boolean;
-  features: { home_loans: boolean; loans: boolean; tools: boolean; real_estate_guide: boolean };
+  features: AgencyFeatures;
   logo_url: string;
   contact_name: string;
   contact_email: string;
@@ -282,13 +284,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   if (DEMO_MODE) return <><ActionToast event={query.toast} /><DemoWorkspace guideArticles={getGuideArticles()} /></>;
   const user = await currentUser();
   if (!user) redirect("/no-access");
-  if (user.role !== "super_admin" && user.agency_status !== "approved") {
+  if (user.role !== "super_admin" && (user.agency_status !== "approved" || user.agency_is_active === false)) {
     const supabase = await createSupabaseServerClient();
     const { data: agency } = user.agency_id
       ? await supabase.from("agencies").select("name,rejection_reason").eq("id", user.agency_id).maybeSingle()
       : { data: null };
     const suspended = user.agency_status === "suspended";
     const rejected = user.agency_status === "rejected";
+    const inactive = user.agency_is_active === false;
     return (
       <WorkspaceShell theme="agency" defaultView="overview" allowedViews={[]}>
         <ActionToast event={query.toast} />
@@ -303,7 +306,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="workspace dashboard">
           <header className="workspace-topbar"><div><span className="workspace-status-dot" /> Agency workspace</div><div className="workspace-topbar-actions"><ThemeToggle compact /><form action={logout}><button className="dashboard-topbar-signout" type="submit">Sign out</button></form></div></header>
           <section className="dashboard-content">
-            <div className="workspace-title"><div><p className="kicker">WORKSPACE ACCESS</p><h1>{suspended ? "Access suspended" : rejected ? "Application not approved" : "Awaiting approval"}</h1><p className="muted">{suspended ? "Your agency workspace is suspended. Contact NammaBhoomi support for help restoring access." : rejected ? "Your agency registration was not approved. Contact NammaBhoomi support if you need more information." : "Your registration and RERA documents are waiting for review. Dashboard access will be available after approval."}</p>{rejected && agency?.rejection_reason && <p><strong>Reason:</strong> {agency.rejection_reason}</p>}</div></div>
+            <div className="workspace-title"><div><p className="kicker">WORKSPACE ACCESS</p><h1>{suspended ? "Access suspended" : rejected ? "Application not approved" : inactive ? "Workspace inactive" : "Awaiting approval"}</h1><p className="muted">{suspended ? "Your agency workspace is suspended. Contact NammaBhoomi support for help restoring access." : rejected ? "Your agency registration was not approved. Contact NammaBhoomi support if you need more information." : inactive ? "Your agency workspace has been deactivated. Contact NammaBhoomi support to restore access." : "Your registration and RERA documents are waiting for review. Dashboard access will be available after approval."}</p>{rejected && agency?.rejection_reason && <p><strong>Reason:</strong> {agency.rejection_reason}</p>}</div></div>
           </section>
           </div>
         </main>
@@ -315,6 +318,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const homeLoansEnabled = hasAgencyFeature(user, "home_loans");
   const loansEnabled = hasAgencyFeature(user, "loans");
   const guideEnabled = hasAgencyFeature(user, "real_estate_guide");
+  const globalWhatsAppEnabled = await isGlobalWhatsAppEnabled();
+  const whatsappAccess = getWhatsAppAccessSummary({ user, globalEnabled: globalWhatsAppEnabled });
   const guideArticles = guideEnabled ? getGuideArticles() : [];
   const supabase = await createSupabaseServerClient();
   const parsedPage = Number(query.leadsPage);
@@ -695,6 +700,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           ))}
         </nav>
 
+        {whatsappAccess.navItems.length > 0 && (
+          <>
+            <p className="dashboard-sidebar-label">WHATSAPP</p>
+            <nav aria-label="WhatsApp sections" className="dashboard-sidebar-nav">
+              {whatsappAccess.navItems.map((item) => (
+                <Link href={item.href} key={`${item.label}-${item.href}`} title={item.label}>
+                  <SidebarIcon name={item.icon} />
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </nav>
+          </>
+        )}
+
         <div className="dashboard-sidebar-bottom">
           <Link className="dashboard-sidebar-add" href="/dashboard/properties/new" title="Add property"><span>+</span><span>Add property</span></Link>
           <Link className="dashboard-sidebar-public" href="/faq" title="Help Center"><UiIcon name="help" size={16} /><span>Help Center</span></Link>
@@ -834,6 +853,36 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
             <AgencyDetails agency={agencyDetails} editable={user.role === "agency_admin"} primaryContact={agencyAdminsById.get(agencyDetails.id)} />
             <AgencyQrSecuritySettings agencyId={agencyDetails.id} />
+            {whatsappAccess.canAccessHub && (
+              <section className="panel agency-qr-security-card" aria-labelledby="agency-whatsapp-integration-title">
+                <div>
+                  <p className="kicker">INTEGRATIONS · META CLOUD API</p>
+                  <h3 id="agency-whatsapp-integration-title">WhatsApp Business integration</h3>
+                  <p className="muted">
+                    Connect your agency&apos;s own WhatsApp Business Account via Meta Embedded Signup v4 and monitor connection readiness.
+                  </p>
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
+                  <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp">
+                    Overview
+                  </Link>
+                  <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/contacts">
+                    Contacts &amp; consent
+                  </Link>
+                  <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/templates">
+                    Templates
+                  </Link>
+                  <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/inbox">
+                    Inbox
+                  </Link>
+                  {whatsappAccess.canManageIntegration && (
+                    <Link className="btn small" href="/dashboard/settings/integrations/whatsapp">
+                      Open WhatsApp settings
+                    </Link>
+                  )}
+                </div>
+              </section>
+            )}
           </WorkspaceSection>
         )}
 
@@ -864,6 +913,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                         <AgencyFeatureControl agency={agency} feature="home_loans" label="Home loans" />
                         <AgencyFeatureControl agency={agency} feature="tools" label="Tools (service providers)" />
                         <AgencyFeatureControl agency={agency} feature="real_estate_guide" label="Real estate guide link" />
+                        <AgencyFeatureControl agency={agency} feature="whatsapp" label="WhatsApp Business integration" />
                       </section>
                     <details className="panel dashboard-agency-properties agency-inventory-dropdown">
                       <summary className="agency-inventory-summary" aria-label={`${agency.name} property inventory`}>

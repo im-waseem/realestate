@@ -27,11 +27,12 @@ export async function currentUser(): Promise<User | undefined> {
   if (!profile || !profile.is_active || !["super_admin", "agency_admin", "agent"].includes(profile.role)) return undefined;
 
   let agencyStatus: string | undefined;
+  let agencyIsActive = true;
   let features = normalizeAgencyFeatures(undefined);
   if (profile.agency_id) {
     const { data: agency, error: agencyError } = await supabase
       .from("agencies")
-      .select("status,features")
+      .select("status,is_active,features")
       .eq("id", profile.agency_id)
       .maybeSingle();
     if (agencyError) {
@@ -41,6 +42,7 @@ export async function currentUser(): Promise<User | undefined> {
       throw new Error(`Unable to load agency settings: ${agencyError.message}`);
     }
     agencyStatus = agency?.status;
+    agencyIsActive = (agency as { is_active?: boolean } | null)?.is_active !== false;
     features = normalizeAgencyFeatures(agency?.features);
     if (!features.loans) {
       const { count, error: productsError } = await supabase
@@ -65,6 +67,7 @@ export async function currentUser(): Promise<User | undefined> {
     role: profile.role,
     agency_id: profile.agency_id,
     agency_status: agencyStatus,
+    agency_is_active: agencyIsActive,
     features,
   };
 }
@@ -79,7 +82,7 @@ export async function requireUser() {
   if (DEMO_MODE) redirect("/dashboard");
   const user = await currentUser();
   if (!user) redirect("/no-access");
-  if (user.role !== "super_admin" && user.agency_status !== "approved") {
+  if (user.role !== "super_admin" && (user.agency_status !== "approved" || user.agency_is_active === false)) {
     redirect("/dashboard");
   }
   return user;
@@ -89,7 +92,7 @@ export async function requireAgencyUser(nextPath = "/properties") {
   if (DEMO_MODE) redirect("/dashboard");
   const user = await currentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
-  if (user.role !== "super_admin" && user.agency_status !== "approved") {
+  if (user.role !== "super_admin" && (user.agency_status !== "approved" || user.agency_is_active === false)) {
     redirect("/dashboard");
   }
   if ((user.role !== "agency_admin" && user.role !== "agent") || !user.agency_id) {

@@ -63,6 +63,7 @@ export type User = {
   agency_id: string | null;
   is_active?: boolean;
   agency_status?: string;
+  agency_is_active?: boolean;
   features?: AgencyFeatures;
 };
 

@@ -96,7 +96,7 @@ export default async function AdminAgenciesPage({ searchParams }: { searchParams
                 {agency.status === "suspended" && <form action={decideAgencyApproval}><input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="decision" value="reactivate" /><input type="hidden" name="reason" value="" /><button className="btn small">Reactivate agency</button></form>}
               </div>
               <div className="agency-feature-controls">
-                {([ ["home_loans", "Home loans"], ["loans", "Loan applications"], ["tools", "Tools"], ["real_estate_guide", "Real estate guide"] ] as const).map(([feature, label]) => <form action={updateAgencyFeature} className="agency-feature-control" key={feature}>
+                {([ ["home_loans", "Home loans"], ["loans", "Loan applications"], ["tools", "Tools"], ["real_estate_guide", "Real estate guide"], ["whatsapp", "WhatsApp Business integration"] ] as const).map(([feature, label]) => <form action={updateAgencyFeature} className="agency-feature-control" key={feature}>
                   <input type="hidden" name="agency_id" value={agency.id} /><input type="hidden" name="feature" value={feature} /><input type="hidden" name="enabled" value={agency.features[feature] ? "false" : "true"} /><input type="hidden" name="return_to" value="/dashboard/admin/agencies" />
                   <span>{label}</span>
                   <span className={`badge ${agency.features[feature] ? "active" : "suspended"}`}>{agency.features[feature] ? "Enabled" : "Disabled"}</span>
