@@ -37,7 +37,16 @@ export type UiIconName =
   | "reports"
   | "customers"
   | "activity"
-  | "arrowRight";
+  | "arrowRight"
+  | "logout"
+  | "clock"
+  | "shield"
+  | "eye"
+  | "externalLink"
+  | "userPlus"
+  | "whatsapp"
+  | "tools"
+  | "chevronDown";
 
 export function UiIcon({
   name,
@@ -242,6 +251,58 @@ export function UiIcon({
     arrowRight: (
       <path d="M5 12h14m-5-5 5 5-5 5" />
     ),
+    logout: (
+      <>
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <path d="m16 17 5-5-5-5" />
+        <path d="M21 12H9" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M12 3 4.5 6.5v5.8c0 4.9 3.2 8.2 7.5 9.2 4.3-1 7.5-4.3 7.5-9.2V6.5L12 3Z" />
+        <path d="m9.2 12.2 2 2 3.8-4" />
+      </>
+    ),
+    eye: (
+      <>
+        <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" />
+        <circle cx="12" cy="12" r="2.8" />
+      </>
+    ),
+    externalLink: (
+      <>
+        <path d="M15 3h6v6" />
+        <path d="M10 14 21 3" />
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      </>
+    ),
+    userPlus: (
+      <>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="3.5" />
+        <path d="M19 8v6M22 11h-6" />
+      </>
+    ),
+    whatsapp: (
+      <>
+        <path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20l1.2-5.2A8.5 8.5 0 1 1 21 11.5Z" />
+        <path d="M9.5 9.2c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.5c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.6-.6c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.4-1.5.5-2.6.1-1.9-.7-4-2.8-4.7-4.7-.4-1.1-.3-2 .1-2.6Z" />
+      </>
+    ),
+    tools: (
+      <>
+        <rect x="4" y="3" width="16" height="18" rx="2.5" />
+        <path d="M8 7h8M8 11.5h2M14 11.5h2M8 15.5h2M14 15.5h2" />
+      </>
+    ),
+    chevronDown: <path d="m6 9 6 6 6-6" />,
   };
 
   return (

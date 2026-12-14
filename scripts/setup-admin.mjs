@@ -33,8 +33,32 @@ async function findAuthUser(email) {
 
 async function ensureAuthUser(prefix) {
   const email = emailAddress(prefix);
+  const password = process.env[`${prefix}_PASSWORD`]?.trim();
   const existing = await findAuthUser(email);
-  if (existing) return existing;
+  if (existing) {
+    if (password) {
+      const { data, error } = await supabase.auth.admin.updateUserById(existing.id, {
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: accountName(prefix) },
+      });
+      check(error);
+      return data.user ?? existing;
+    }
+    return existing;
+  }
+  if (password) {
+    const { data, error } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: accountName(prefix) },
+    });
+    check(error);
+    if (!data.user) throw new Error(`Supabase did not create an account for ${email}.`);
+    console.log(`Created confirmed account for ${email} using ${prefix}_PASSWORD.`);
+    return data.user;
+  }
   const { data, error } = await supabase.auth.admin.inviteUserByEmail(email, {
     data: { full_name: accountName(prefix) },
   });
@@ -57,6 +81,7 @@ async function setup() {
     email: emailAddress("ADMIN"),
     role: "super_admin",
     agency_id: null,
+    is_active: true,
   }]);
 
   if (!process.argv.includes("--demo")) {

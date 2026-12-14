@@ -92,7 +92,7 @@ export function MarketingHeader({
           )}
           <ThemeToggle compact />
           <Link
-            href={sectionHref("#book-demo")}
+            href="/register"
             className={`${styles.limeButton} ${styles.limeButtonCompact} ${styles.navDemoBtn}`}
           >
             Book a Demo
@@ -137,7 +137,7 @@ export function MarketingHeader({
               {isAuthenticated ? "Open Workspace" : demoMode ? "Demo Login" : "Login"}
             </Link>
             <Link
-              href={sectionHref("#book-demo")}
+              href="/register"
               className={styles.limeButton}
               onClick={() => setMobileOpen(false)}
             >
@@ -212,7 +212,7 @@ export function MarketingFooter({
               <Link href={sectionHref("#platform")}>Platform</Link>
               <Link href={sectionHref("#features")}>Features</Link>
               <Link href={sectionHref("#how-it-works")}>How It Works</Link>
-              <Link href={sectionHref("#book-demo")}>Book a Demo</Link>
+              <Link href="/register">Book a Demo</Link>
               <Link href="/features">Agency Software</Link>
               <Link href="/properties">Public Catalogue</Link>
             </nav>

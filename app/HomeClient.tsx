@@ -640,9 +640,9 @@ export default function HomeClient({
                     ))}
                   </ul>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 12, paddingTop: 6 }}>
-                    <a href="#book-demo" className={styles.limeButton}>
+                    <Link href="/register" className={styles.limeButton}>
                       Book a Demo <LandingIcon name="arrowRight" size={16} />
-                    </a>
+                    </Link>
                     <Link href="/register" className={styles.glassButton}>
                       Request Agency Access
                     </Link>

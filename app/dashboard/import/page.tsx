@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PlatformHeader } from "@/components/platform";
+import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
 import { WorkbookImport } from "@/components/dashboard/workbook-import";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -23,15 +23,14 @@ export default async function ImportRecords({ searchParams }: { searchParams: Pr
   }
 
   return (
-    <>
-      <PlatformHeader />
-      <main className={`workspace editor data-import-page ${superAdmin ? "platform-workspace" : "agency-workspace"}`}>
+    <DashboardRouteShell user={user} title="Import data" currentPath="/dashboard/import">
+      <div className={`workspace editor data-import-page ${superAdmin ? "platform-workspace" : "agency-workspace"}`}>
         <p className="kicker">AGENCY DATA</p>
         <h1>Import your <em>records.</em></h1>
         <p className="muted">Import existing property listings and customer enquiries from an Excel workbook or CSV file.</p>
         <p className="import-back-link"><Link href={query.kind === "leads" ? "/dashboard#leads" : "/dashboard/properties"}>← Back to {query.kind === "leads" ? "enquiries" : "properties"}</Link></p>
         <WorkbookImport agencies={agencies} superAdmin={superAdmin} initialKind={query.kind === "leads" ? "leads" : "properties"} />
-      </main>
-    </>
+      </div>
+    </DashboardRouteShell>
   );
 }

@@ -500,25 +500,56 @@ export function AuthShell({ initialView, demoMode, nextPath = "/dashboard", init
       <div className="auth-background-glow auth-background-glow--three" aria-hidden="true" />
       <header className="auth-scene-header">
         <Link href="/" className="auth-brand" aria-label="NammaBhoomi home">
-          <BrandMark size={34} />
-          <span>NAMMABHOOMI<small>REAL ESTATE MARKETPLACE</small></span>
+          <BrandMark size={32} />
+          <span>NammaBhoomi<small>Agency OS</small></span>
         </Link>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span className="auth-secure-label"><span aria-hidden="true">●</span> Secure workspace access</span>
+        <div className="auth-header-actions">
+          <span className="auth-secure-label"><span aria-hidden="true" /> Secure workspace access</span>
+          <Link href="/" className="auth-back-link">← Home</Link>
           <ThemeToggle compact />
         </div>
       </header>
       <div className="auth-layout">
         <section className="auth-story">
-          <p className="auth-story-kicker">{modeCopy.eyebrow}</p>
+          <span className="auth-story-pill">
+            <span className="auth-story-dot" aria-hidden="true" />
+            {modeCopy.eyebrow}
+          </span>
           <h1>Your agency.<br />Your properties.<br /><em>Your workspace.</em></h1>
-          <p>Thoughtful tools for the people who bring homes and communities together.</p>
-          <div className="auth-story-rule"><span />Built around your agency</div>
+          <p>Manage private inventory, customer enquiries, agents, and your branded property storefront from one modern workspace.</p>
+          <ul className="auth-story-highlights">
+            <li><span className="auth-story-check" aria-hidden="true">✓</span>30-day free trial starts only after agency approval</li>
+            <li><span className="auth-story-check" aria-hidden="true">✓</span>Private multi-tenant inventory &amp; enquiry CRM</li>
+            <li><span className="auth-story-check" aria-hidden="true">✓</span>RERA-verified agency onboarding &amp; QR catalogue</li>
+          </ul>
         </section>
         <GlassCard className={shake ? "is-shaking" : ""}>
           <div className="auth-card-topline">
             <span className="auth-card-kicker">{modeCopy.eyebrow}</span>
-            {demoMode ? <span className="auth-demo-badge">Demo mode</span> : <span className="auth-card-step">SECURE ACCESS</span>}
+            {demoMode ? (
+              <span className="auth-demo-badge">Demo mode</span>
+            ) : (normalizedView === "signin" || normalizedView === "request") ? (
+              <div className="auth-mode-tabs" role="tablist" aria-label="Authentication mode">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={normalizedView === "signin"}
+                  className={`auth-mode-tab${normalizedView === "signin" ? " is-active" : ""}`}
+                  onClick={() => setRoute("signin")}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={normalizedView === "request"}
+                  className={`auth-mode-tab${normalizedView === "request" ? " is-active" : ""}`}
+                  onClick={() => setRoute("request")}
+                >
+                  Register
+                </button>
+              </div>
+            ) : null}
           </div>
           <div className="auth-card-content" key={view}>
             <div className="auth-view-heading"><h2 tabIndex={-1}>{modeCopy.heading}</h2><p>{modeCopy.subheading}</p></div>

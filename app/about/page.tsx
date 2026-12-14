@@ -116,7 +116,7 @@ export default async function AboutPage() {
               </p>
 
               <div className={styles.cinematicActions}>
-                <Link href="/#book-demo" className={styles.limeButton}>
+                <Link href="/register" className={styles.limeButton}>
                   Book a Demo
                   <UiIcon name="arrowRight" size={16} />
                 </Link>
@@ -311,7 +311,7 @@ export default async function AboutPage() {
                 </div>
 
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                  <Link href="/#book-demo" className={styles.limeButton}>
+                  <Link href="/register" className={styles.limeButton}>
                     Book a Demo <UiIcon name="arrowRight" size={16} />
                   </Link>
                   <Link href="/register" className={styles.glassButton}>

@@ -30,7 +30,17 @@ function filterParams(query: LoanSearch, page = 1) {
 export default async function AgencyLoansPage({ searchParams }: { searchParams: Promise<LoanSearch> }) {
   const user = await requireAgencyFeature("loans");
   if (user.role === "super_admin" || !user.agency_id) {
-    return <main className="workspace editor"><h1>Loan applications unavailable</h1><p className="muted">Open the admin loan review page.</p><Link href="/dashboard/admin/loans">Admin loan review</Link></main>;
+    return (
+      <DashboardRouteShell user={user} title="Loans" currentPath="/dashboard/loans">
+        <section className="panel stack">
+          <h1>Loan applications unavailable</h1>
+          <p className="muted">Open the admin loan review page.</p>
+          <div>
+            <Link className="btn" href="/dashboard/admin/loans">Admin loan review</Link>
+          </div>
+        </section>
+      </DashboardRouteShell>
+    );
   }
 
   const query = await searchParams;

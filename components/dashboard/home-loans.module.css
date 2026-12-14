@@ -395,8 +395,10 @@
 .tableWrap, .empty, .summaryGrid > div, .editForm {
   background: var(--nb-surface);
   border-color: var(--nb-border);
+  border-radius: 16px;
   color: var(--nb-text);
 }
+.editForm { padding: clamp(18px, 2vw, 24px); gap: 16px; }
 .drawer { background: var(--nb-bg); color: var(--nb-text); }
 .drawerHeader, .documentRow { border-color: var(--nb-border); }
 .tableWrap td small, .empty p:not(.kicker), .drawerHeader p:last-child, .summaryGrid small, .sectionHeading > small, .documentFile > span:first-child small, .noDocuments, .privacyNote {

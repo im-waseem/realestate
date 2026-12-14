@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { HomeLoansBoard } from "@/components/dashboard/home-loans";
-import { PlatformHeader } from "@/components/platform";
+import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
 import { requireAgencyFeature } from "@/lib/auth";
 import type { LoanLead } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -49,9 +49,8 @@ export default async function HomeLoansPage() {
   const assignees = profiles.map((profile) => ({ id: profile.id, name: profile.name, agency_id: profile.agency_id }));
 
   return (
-    <>
-      <PlatformHeader />
-      <main className="workspace editor">
+    <DashboardRouteShell user={user} title="Home loans" currentPath="/dashboard/home-loans">
+      <div className="workspace editor">
         <div className="workspace-title">
           <div>
             <p className="kicker">FINANCING WORKSPACE</p>
@@ -61,7 +60,7 @@ export default async function HomeLoansPage() {
           <Link className="btn" href="/dashboard/home-loans/new">+ Request home loan</Link>
         </div>
         <HomeLoansBoard leads={rows} assignees={assignees} isAdmin={isAdmin} />
-      </main>
-    </>
+      </div>
+    </DashboardRouteShell>
   );
 }

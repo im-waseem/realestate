@@ -1,30 +1,51 @@
+import shellStyles from "@/components/dashboard/AppShell.module.css";
+import {
+  KpiGridSkeleton,
+  PipelineSkeleton,
+  RecentEnquiriesSkeleton,
+  RecentPropertiesSkeleton,
+} from "@/components/dashboard/shared/Skeleton";
+import primStyles from "@/components/dashboard/shared/DashboardPrimitives.module.css";
+
 export default function DashboardLoading() {
   return (
-    <div className="dashboard-shell" aria-busy="true" aria-label="Loading dashboard">
-      <aside className="dashboard-sidebar" aria-hidden="true">
-        <div className="nb-skeleton" style={{ height: 42, borderRadius: 12, background: "var(--nb-band-surface)", marginBottom: 24 }} />
-        <div style={{ display: "grid", gap: 10 }}>
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="nb-skeleton" style={{ height: 38, borderRadius: 10, background: "var(--nb-band-surface)" }} />
+    <div className={shellStyles.nbDashboardTheme} aria-busy="true" aria-label="Loading dashboard">
+      <aside className={shellStyles.sidebar} aria-hidden="true">
+        <div className={shellStyles.sidebarHeader}>
+          <div className={primStyles.skeletonBlock} style={{ width: 170, height: 34, borderRadius: 10 }} />
+        </div>
+        <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+          {Array.from({ length: 7 }).map((_, index) => (
+            <div key={index} className={primStyles.skeletonBlock} style={{ height: 38, borderRadius: 11 }} />
           ))}
         </div>
       </aside>
-      <div className="dashboard-main">
-        <main className="workspace dashboard">
-          <div className="nb-skeleton" style={{ height: 64, borderRadius: 999, border: "1px solid var(--nb-border)", marginBottom: 24 }} />
-          <div className="nb-skeleton" style={{ height: 76, borderRadius: 14, border: "1px solid var(--nb-border)", marginBottom: 20 }} />
-          <div className="dashboard-metrics">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="panel nb-skeleton" style={{ height: 148 }} />
-            ))}
+
+      <div className={shellStyles.mainColumn}>
+        <header className={shellStyles.topbar} aria-hidden="true">
+          <div className={primStyles.skeletonBlock} style={{ width: 220, height: 22, borderRadius: 999 }} />
+          <div className={primStyles.skeletonBlock} style={{ width: 140, height: 34, borderRadius: 999 }} />
+        </header>
+
+        <main className={shellStyles.contentArea}>
+          <div className={primStyles.welcomeBanner} aria-hidden="true">
+            <div style={{ display: "grid", gap: 8, width: "50%" }}>
+              <div className={primStyles.skeletonBlock} style={{ width: 140, height: 22, borderRadius: 999 }} />
+              <div className={primStyles.skeletonBlock} style={{ width: "80%", height: 32 }} />
+              <div className={primStyles.skeletonBlock} style={{ width: "60%", height: 16 }} />
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <div className={primStyles.skeletonBlock} style={{ width: 132, height: 40, borderRadius: 999 }} />
+              <div className={primStyles.skeletonBlock} style={{ width: 120, height: 40, borderRadius: 999 }} />
+            </div>
           </div>
-          <div className="workspace-overview-grid">
-            <div className="panel nb-skeleton" style={{ height: 290 }} />
-            <div className="panel nb-skeleton" style={{ height: 290 }} />
-          </div>
-          <div className="workspace-overview-grid">
-            <div className="panel nb-skeleton" style={{ height: 260 }} />
-            <div className="panel nb-skeleton" style={{ height: 260 }} />
+
+          <KpiGridSkeleton count={4} />
+          <PipelineSkeleton />
+
+          <div className={primStyles.twoColGrid}>
+            <RecentEnquiriesSkeleton rows={5} />
+            <RecentPropertiesSkeleton rows={5} />
           </div>
         </main>
       </div>

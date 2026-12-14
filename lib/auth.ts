@@ -26,13 +26,14 @@ export async function currentUser(): Promise<User | undefined> {
   }
   if (!profile || !profile.is_active || !["super_admin", "agency_admin", "agent"].includes(profile.role)) return undefined;
 
+  let agencyName: string | undefined;
   let agencyStatus: string | undefined;
   let agencyIsActive = true;
   let features = normalizeAgencyFeatures(undefined);
   if (profile.agency_id) {
     const { data: agency, error: agencyError } = await supabase
       .from("agencies")
-      .select("status,is_active,features")
+      .select("name,status,is_active,features")
       .eq("id", profile.agency_id)
       .maybeSingle();
     if (agencyError) {
@@ -41,6 +42,7 @@ export async function currentUser(): Promise<User | undefined> {
       }
       throw new Error(`Unable to load agency settings: ${agencyError.message}`);
     }
+    agencyName = (agency as { name?: string } | null)?.name;
     agencyStatus = agency?.status;
     agencyIsActive = (agency as { is_active?: boolean } | null)?.is_active !== false;
     features = normalizeAgencyFeatures(agency?.features);
@@ -66,6 +68,7 @@ export async function currentUser(): Promise<User | undefined> {
     email: profile.email,
     role: profile.role,
     agency_id: profile.agency_id,
+    agency_name: agencyName,
     agency_status: agencyStatus,
     agency_is_active: agencyIsActive,
     features,

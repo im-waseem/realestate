@@ -61,6 +61,7 @@ export type User = {
   email: string;
   role: "super_admin" | "agency_admin" | "agent";
   agency_id: string | null;
+  agency_name?: string;
   is_active?: boolean;
   agency_status?: string;
   agency_is_active?: boolean;

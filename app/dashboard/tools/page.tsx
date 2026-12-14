@@ -1,18 +1,17 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { PlatformHeader } from "@/components/platform";
+import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
 import { DashboardTools } from "@/components/tools/dashboard-tools";
 import { requireAgencyFeature } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Property finance tools", robots: { index: false, follow: false } };
 
 export default async function ToolsPage() {
-  await requireAgencyFeature("tools");
+  const user = await requireAgencyFeature("tools");
 
   return (
-    <>
-      <PlatformHeader />
-      <main className="workspace editor">
+    <DashboardRouteShell user={user} title="Finance tools" currentPath="/dashboard/tools">
+      <div className="workspace editor">
         <p className="kicker">AGENCY TOOLKIT</p>
         <div className="workspace-title">
           <div>
@@ -22,7 +21,7 @@ export default async function ToolsPage() {
           <Link className="btn workspace-secondary" href="/dashboard#services">Service providers</Link>
         </div>
         <DashboardTools />
-      </main>
-    </>
+      </div>
+    </DashboardRouteShell>
   );
 }
