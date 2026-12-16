@@ -1,4 +1,4 @@
-export type AiProviderKey = "openai" | "anthropic" | "gemini" | "openai_compatible";
+export type AiProviderKey = "openai" | "anthropic" | "gemini" | "openrouter" | "openai_compatible";
 
 export type AiAgentStatus = "draft" | "active" | "paused" | "archived";
 

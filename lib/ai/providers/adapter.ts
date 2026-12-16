@@ -1,5 +1,6 @@
 import "server-only";
 import type { AiProviderKey, AiTokenUsage } from "@/lib/ai/types";
+import { SITE_URL } from "@/lib/site-config";
 
 export type AiFetchLike = typeof fetch;
 
@@ -44,6 +45,15 @@ export type AiCompletionResponse = {
   latencyMs: number;
   finishReason: string;
   toolCalls?: AiProviderToolCall[];
+};
+
+export type DiscoveredProviderModel = {
+  modelKey: string;
+  displayName: string;
+  contextWindow?: number;
+  maxOutputTokens?: number;
+  inputCostPer1m?: number;
+  outputCostPer1m?: number;
 };
 
 export interface AiProviderAdapter {
@@ -128,13 +138,16 @@ class OpenAiChatAdapter implements AiProviderAdapter {
   private readonly fetchFn: AiFetchLike;
 
   constructor(options: {
-    providerKey: "openai" | "openai_compatible";
+    providerKey: "openai" | "openrouter" | "openai_compatible";
     baseUrl?: string;
     apiKey: string;
     fetchImpl?: AiFetchLike;
   }) {
     this.providerKey = options.providerKey;
-    const defaultBase = "https://api.openai.com/v1";
+    const defaultBase =
+      options.providerKey === "openrouter"
+        ? "https://openrouter.ai/api/v1"
+        : "https://api.openai.com/v1";
     this.baseUrl = options.baseUrl?.trim() ? validateSafeProviderBaseUrl(options.baseUrl) : defaultBase;
     this.apiKey = options.apiKey;
     this.fetchFn = options.fetchImpl ?? fetch;
@@ -169,6 +182,12 @@ class OpenAiChatAdapter implements AiProviderAdapter {
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
         Accept: "application/json",
+        ...(this.providerKey === "openrouter"
+          ? {
+              "HTTP-Referer": SITE_URL,
+              "X-Title": "NammaBhoomi",
+            }
+          : {}),
       },
       body: JSON.stringify({
         model: request.modelKey,
@@ -517,6 +536,7 @@ export function createAiProviderAdapter(options: {
 
   switch (options.providerKey) {
     case "openai":
+    case "openrouter":
     case "openai_compatible":
       return new OpenAiChatAdapter({
         providerKey: options.providerKey,
@@ -539,4 +559,155 @@ export function createAiProviderAdapter(options: {
     default:
       throw new AiProviderError(`Unsupported AI provider "${String(options.providerKey)}".`, 400);
   }
+}
+
+function roundUsdPerMillion(rawPerToken: unknown): number | undefined {
+  const num = typeof rawPerToken === "string" || typeof rawPerToken === "number" ? Number(rawPerToken) : NaN;
+  if (!Number.isFinite(num) || num < 0) return undefined;
+  return Math.round(num * 1_000_000 * 10_000) / 10_000;
+}
+
+/**
+ * Fetch available live models directly from a provider using decrypted server-side credentials.
+ */
+export async function fetchProviderModelCatalog(options: {
+  providerKey: AiProviderKey;
+  baseUrl?: string;
+  apiKey: string;
+  fetchImpl?: AiFetchLike;
+}): Promise<DiscoveredProviderModel[]> {
+  const apiKey = options.apiKey.trim();
+  if (!apiKey) {
+    throw new AiProviderError(`Credentials for provider "${options.providerKey}" are not configured.`, 503);
+  }
+
+  const fetchFn = options.fetchImpl ?? fetch;
+  const safeBase = options.baseUrl?.trim() ? validateSafeProviderBaseUrl(options.baseUrl) : "";
+
+  if (options.providerKey === "anthropic") {
+    const base = safeBase || "https://api.anthropic.com/v1";
+    const res = await fetchFn(`${base}/models`, {
+      method: "GET",
+      headers: {
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+    const payload = await parseProviderJson<{
+      data?: Array<{ id?: string; display_name?: string }>;
+      error?: { message?: string };
+    }>(res, "Unable to fetch models from Anthropic.");
+
+    return (payload.data || [])
+      .filter((m) => Boolean(m.id))
+      .map((m) => ({
+        modelKey: String(m.id),
+        displayName: String(m.display_name || m.id),
+      }))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  }
+
+  if (options.providerKey === "gemini") {
+    const base = safeBase || "https://generativelanguage.googleapis.com/v1beta";
+    const res = await fetchFn(`${base}/models?pageSize=100`, {
+      method: "GET",
+      headers: {
+        "x-goog-api-key": apiKey,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+    const payload = await parseProviderJson<{
+      models?: Array<{
+        name?: string;
+        displayName?: string;
+        supportedGenerationMethods?: string[];
+        inputTokenLimit?: number;
+        outputTokenLimit?: number;
+      }>;
+      error?: { message?: string };
+    }>(res, "Unable to fetch models from Gemini.");
+
+    return (payload.models || [])
+      .filter(
+        (m) =>
+          Boolean(m.name) &&
+          (!Array.isArray(m.supportedGenerationMethods) ||
+            m.supportedGenerationMethods.includes("generateContent")),
+      )
+      .map((m) => {
+        const modelKey = String(m.name).replace(/^models\//, "");
+        return {
+          modelKey,
+          displayName: String(m.displayName || modelKey),
+          ...(typeof m.inputTokenLimit === "number" && m.inputTokenLimit >= 1024
+            ? { contextWindow: m.inputTokenLimit }
+            : {}),
+          ...(typeof m.outputTokenLimit === "number" && m.outputTokenLimit >= 64
+            ? { maxOutputTokens: Math.min(m.outputTokenLimit, 128_000) }
+            : {}),
+        };
+      })
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  }
+
+  if (options.providerKey === "openai_compatible" && !safeBase) {
+    throw new AiProviderError("Custom OpenAI-compatible providers require an HTTPS base URL.", 400);
+  }
+
+  const base =
+    safeBase ||
+    (options.providerKey === "openrouter"
+      ? "https://openrouter.ai/api/v1"
+      : "https://api.openai.com/v1");
+
+  const res = await fetchFn(`${base}/models`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: "application/json",
+      ...(options.providerKey === "openrouter"
+        ? { "HTTP-Referer": SITE_URL, "X-Title": "NammaBhoomi" }
+        : {}),
+    },
+    cache: "no-store",
+  });
+
+  const payload = await parseProviderJson<{
+    data?: Array<{
+      id?: string;
+      name?: string;
+      context_length?: number;
+      top_provider?: { max_completion_tokens?: number | null };
+      pricing?: { prompt?: string | number; completion?: string | number };
+    }>;
+    error?: { message?: string };
+  }>(
+    res,
+    `Unable to fetch models from ${options.providerKey === "openrouter" ? "OpenRouter" : "provider"}.`,
+  );
+
+  return (payload.data || [])
+    .filter((m) => Boolean(m.id))
+    .map((m) => {
+      const modelKey = String(m.id);
+      const maxCompletion = m.top_provider?.max_completion_tokens;
+      const inCost = roundUsdPerMillion(m.pricing?.prompt);
+      const outCost = roundUsdPerMillion(m.pricing?.completion);
+      return {
+        modelKey,
+        displayName: String(m.name || modelKey),
+        ...(typeof m.context_length === "number" && m.context_length >= 1024
+          ? { contextWindow: m.context_length }
+          : {}),
+        ...(typeof maxCompletion === "number" && maxCompletion >= 64
+          ? { maxOutputTokens: Math.min(maxCompletion, 128_000) }
+          : {}),
+        ...(inCost !== undefined ? { inputCostPer1m: inCost } : {}),
+        ...(outCost !== undefined ? { outputCostPer1m: outCost } : {}),
+      };
+    })
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }

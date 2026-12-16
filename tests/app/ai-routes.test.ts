@@ -41,6 +41,7 @@ vi.mock("@/lib/ai/providers/registry", () => ({
   listApprovedAiModels: vi.fn(),
   upsertAiProviderConfig: vi.fn(),
   upsertAiModelConfig: vi.fn(),
+  discoverModelsForSavedProvider: vi.fn(),
 }));
 vi.mock("@/lib/ai/skills/registry", () => ({
   listGlobalAiSkills: vi.fn(),

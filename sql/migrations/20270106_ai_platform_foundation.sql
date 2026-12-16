@@ -114,7 +114,7 @@ GRANT EXECUTE ON FUNCTION public.realty_ai_enabled(TEXT) TO authenticated, servi
 CREATE TABLE IF NOT EXISTS public.ai_providers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   provider_key TEXT NOT NULL UNIQUE CHECK (
-    provider_key IN ('openai', 'anthropic', 'gemini', 'openai_compatible')
+    provider_key IN ('openai', 'anthropic', 'gemini', 'openrouter', 'openai_compatible')
   ),
   display_name TEXT NOT NULL CHECK (length(btrim(display_name)) BETWEEN 2 AND 100),
   base_url TEXT NOT NULL DEFAULT '' CHECK (length(base_url) <= 500),

@@ -2,7 +2,12 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { AiServiceError } from "@/lib/ai/access";
-import { validateSafeProviderBaseUrl } from "@/lib/ai/providers/adapter";
+import {
+  fetchProviderModelCatalog,
+  validateSafeProviderBaseUrl,
+  type AiFetchLike,
+  type DiscoveredProviderModel,
+} from "@/lib/ai/providers/adapter";
 import type {
   AiModel,
   AiModelWithProvider,
@@ -60,7 +65,7 @@ export function sanitizeAiProvider(row: Record<string, unknown>): AiProviderSafe
 }
 
 export const upsertAiProviderSchema = z.object({
-  providerKey: z.enum(["openai", "anthropic", "gemini", "openai_compatible"]),
+  providerKey: z.enum(["openai", "anthropic", "gemini", "openrouter", "openai_compatible"]),
   displayName: z.string().trim().min(2).max(100),
   baseUrl: z.string().trim().max(500).optional().default(""),
   apiKey: z.string().trim().max(500).optional().default(""),
@@ -313,4 +318,48 @@ export async function resolveApprovedModelAndKey(modelId: string | null): Promis
     provider: sanitizeAiProvider(providerRow as unknown as Record<string, unknown>),
     apiKey,
   };
+}
+
+/**
+ * Super-admin helper to fetch available models directly from a saved provider's API
+ * using server-decrypted credentials (without exposing the API key to the browser).
+ */
+export async function discoverModelsForSavedProvider(options: {
+  user: User;
+  providerId: string;
+  fetchImpl?: AiFetchLike;
+}): Promise<DiscoveredProviderModel[]> {
+  if (options.user.role !== "super_admin") {
+    throw new AiServiceError("Only platform administrators can inspect provider model catalogs.", 403);
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: providerRow, error } = await admin
+    .from("ai_providers")
+    .select("*")
+    .eq("id", options.providerId)
+    .maybeSingle();
+
+  if (error || !providerRow) {
+    throw new AiServiceError("Selected AI provider was not found.", 404);
+  }
+
+  const provider = providerRow as AiProvider;
+  if (!provider.encrypted_api_key) {
+    throw new AiServiceError(
+      `Save an API key for ${provider.display_name} before fetching its models.`,
+      400,
+    );
+  }
+
+  const apiKey = decryptVersionedSecret(provider.encrypted_api_key, AI_SECRET_KEY_CONFIG, {
+    aad: `ai_provider:${provider.id}`,
+  });
+
+  return fetchProviderModelCatalog({
+    providerKey: provider.provider_key,
+    baseUrl: provider.base_url,
+    apiKey,
+    fetchImpl: options.fetchImpl,
+  });
 }

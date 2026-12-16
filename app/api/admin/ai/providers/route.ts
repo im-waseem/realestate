@@ -7,6 +7,7 @@ import {
 } from "@/lib/ai/access";
 import { handleAiApiError, parseAiJsonBody, verifySameOriginRequest } from "@/lib/ai/http";
 import {
+  discoverModelsForSavedProvider,
   listApprovedAiModels,
   listSafeAiProviders,
   upsertAiModelConfig,
@@ -23,11 +24,15 @@ const adminActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("upsert_provider"),
-    providerKey: z.enum(["openai", "anthropic", "gemini", "openai_compatible"]),
+    providerKey: z.enum(["openai", "anthropic", "gemini", "openrouter", "openai_compatible"]),
     displayName: z.string(),
     baseUrl: z.string().optional().default(""),
     apiKey: z.string().optional().default(""),
     isEnabled: z.boolean(),
+  }),
+  z.object({
+    action: z.literal("fetch_provider_models"),
+    providerId: z.string().uuid(),
   }),
   z.object({
     action: z.literal("upsert_model"),
@@ -85,6 +90,17 @@ export async function POST(request: Request) {
     if (parsed.data.action === "upsert_provider") {
       const provider = await upsertAiProviderConfig({ user, rawBody: parsed.data });
       return Response.json({ provider }, { status: 200, headers: { "Cache-Control": "no-store" } });
+    }
+
+    if (parsed.data.action === "fetch_provider_models") {
+      const discoveredModels = await discoverModelsForSavedProvider({
+        user,
+        providerId: parsed.data.providerId,
+      });
+      return Response.json(
+        { discoveredModels },
+        { status: 200, headers: { "Cache-Control": "no-store" } },
+      );
     }
 
     const model = await upsertAiModelConfig({ user, rawBody: parsed.data });

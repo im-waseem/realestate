@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { AiModelWithProvider, AiProviderKey, AiProviderSafe } from "@/lib/ai/types";
+import type { DiscoveredProviderModel } from "@/lib/ai/providers/adapter";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
 import styles from "./ai-studio.module.css";
 
@@ -32,11 +33,19 @@ export function AdminAiProvidersClient({
   const [modelProviderId, setModelProviderId] = useState(initialProviders[0]?.id ?? "");
   const [modelKey, setModelKey] = useState("gpt-4o-mini");
   const [modelDisplayName, setModelDisplayName] = useState("GPT-4o Mini");
+  const [contextWindow, setContextWindow] = useState(128000);
+  const [maxOutputTokens, setMaxOutputTokens] = useState(4096);
   const [creditsPer1k, setCreditsPer1k] = useState(1);
   const [inputCostPer1m, setInputCostPer1m] = useState(0.15);
   const [outputCostPer1m, setOutputCostPer1m] = useState(0.6);
   const [modelEnabled, setModelEnabled] = useState(true);
   const [modelDefault, setModelDefault] = useState(false);
+
+  // Live catalog discovery state
+  const [discoveredModels, setDiscoveredModels] = useState<DiscoveredProviderModel[]>([]);
+  const [fetchedForProviderId, setFetchedForProviderId] = useState<string>("");
+  const [modelSearch, setModelSearch] = useState("");
+  const [fetchingModels, setFetchingModels] = useState(false);
 
   async function toggleGlobal(next: boolean) {
     setBusy(true);
@@ -93,6 +102,51 @@ export function AdminAiProvidersClient({
     }
   }
 
+  function applyDiscoveredModel(m: DiscoveredProviderModel) {
+    setModelKey(m.modelKey);
+    setModelDisplayName(m.displayName);
+    if (m.contextWindow) setContextWindow(m.contextWindow);
+    if (m.maxOutputTokens) setMaxOutputTokens(m.maxOutputTokens);
+    if (m.inputCostPer1m !== undefined) setInputCostPer1m(m.inputCostPer1m);
+    if (m.outputCostPer1m !== undefined) setOutputCostPer1m(m.outputCostPer1m);
+  }
+
+  async function fetchLiveModels(targetProviderId: string) {
+    if (!targetProviderId) return;
+    setFetchingModels(true);
+    setError(null);
+    setNotice(null);
+    setModelProviderId(targetProviderId);
+    try {
+      const res = await fetch("/api/admin/ai/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "fetch_provider_models",
+          providerId: targetProviderId,
+        }),
+      });
+      const json = (await res.json()) as {
+        discoveredModels?: DiscoveredProviderModel[];
+        error?: string;
+      };
+      if (!res.ok || !json.discoveredModels) {
+        throw new Error(json.error || "Unable to fetch models from provider.");
+      }
+      setDiscoveredModels(json.discoveredModels);
+      setFetchedForProviderId(targetProviderId);
+      setModelSearch("");
+      if (json.discoveredModels.length > 0) {
+        applyDiscoveredModel(json.discoveredModels[0]);
+      }
+      setNotice(`Fetched ${json.discoveredModels.length} live models from provider API.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to fetch models from provider.");
+    } finally {
+      setFetchingModels(false);
+    }
+  }
+
   async function saveModel(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -107,6 +161,8 @@ export function AdminAiProvidersClient({
           providerId: modelProviderId,
           modelKey,
           displayName: modelDisplayName,
+          contextWindow: Number(contextWindow),
+          maxOutputTokens: Number(maxOutputTokens),
           creditsPer1kTokens: Number(creditsPer1k),
           inputCostPer1m: Number(inputCostPer1m),
           outputCostPer1m: Number(outputCostPer1m),
@@ -184,11 +240,19 @@ export function AdminAiProvidersClient({
                         ? "Anthropic"
                         : key === "gemini"
                           ? "Google Gemini"
-                          : "Custom OpenAI-Compatible",
+                          : key === "openrouter"
+                            ? "OpenRouter"
+                            : "Custom OpenAI-Compatible",
                   );
+                  if (key === "openrouter") {
+                    setBaseUrl((prev) => prev || "https://openrouter.ai/api/v1");
+                  } else if (key !== "openai_compatible") {
+                    setBaseUrl("");
+                  }
                 }}
               >
                 <option value="openai">OpenAI</option>
+                <option value="openrouter">OpenRouter</option>
                 <option value="anthropic">Anthropic</option>
                 <option value="gemini">Google Gemini</option>
                 <option value="openai_compatible">OpenAI-Compatible HTTPS</option>
@@ -211,15 +275,19 @@ export function AdminAiProvidersClient({
             />
           </label>
 
-          {providerKey === "openai_compatible" && (
+          {(providerKey === "openai_compatible" || providerKey === "openrouter") && (
             <label className={styles.field}>
               HTTPS Base URL
               <input
                 type="url"
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
-                placeholder="https://api.example.com/v1"
-                required
+                placeholder={
+                  providerKey === "openrouter"
+                    ? "https://openrouter.ai/api/v1"
+                    : "https://api.example.com/v1"
+                }
+                required={providerKey === "openai_compatible"}
               />
             </label>
           )}
@@ -245,7 +313,17 @@ export function AdminAiProvidersClient({
                     <strong>{p.display_name}</strong>{" "}
                     <span className="muted">({p.provider_key} · {p.key_version})</span>
                   </div>
-                  <StatusBadge label={p.is_enabled ? "Enabled" : "Disabled"} tone={p.is_enabled ? "success" : "neutral"} />
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      disabled={fetchingModels || busy}
+                      onClick={() => void fetchLiveModels(p.id)}
+                    >
+                      {fetchingModels && modelProviderId === p.id ? "Fetching..." : "Fetch Models"}
+                    </button>
+                    <StatusBadge label={p.is_enabled ? "Enabled" : "Disabled"} tone={p.is_enabled ? "success" : "neutral"} />
+                  </div>
                 </div>
               ))}
             </div>
@@ -256,17 +334,88 @@ export function AdminAiProvidersClient({
           <p className="kicker" style={{ margin: 0 }}>
             APPROVED MODELS
           </p>
-          <label className={styles.field}>
-            Provider
-            <select value={modelProviderId} onChange={(e) => setModelProviderId(e.target.value)} required>
-              <option value="">Select provider</option>
-              {providers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.display_name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className={styles.formGrid}>
+            <label className={styles.field}>
+              Provider
+              <select
+                value={modelProviderId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setModelProviderId(nextId);
+                  if (nextId !== fetchedForProviderId) {
+                    setDiscoveredModels([]);
+                    setFetchedForProviderId("");
+                  }
+                }}
+                required
+              >
+                <option value="">Select provider</option>
+                {providers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className={styles.field} style={{ alignSelf: "end" }}>
+              <button
+                type="button"
+                className="btn ghost small"
+                disabled={fetchingModels || busy || !modelProviderId}
+                onClick={() => void fetchLiveModels(modelProviderId)}
+              >
+                {fetchingModels ? "Fetching Live Models..." : "Fetch Models from Platform"}
+              </button>
+            </div>
+          </div>
+
+          {discoveredModels.length > 0 && (
+            <div
+              style={{
+                display: "grid",
+                gap: 10,
+                padding: 12,
+                borderRadius: 12,
+                border: "1px solid var(--db-border, var(--nb-border))",
+                background: "var(--db-surface-secondary, var(--nb-surface-muted))",
+              }}
+            >
+              <label className={styles.field}>
+                Filter Fetched Models ({discoveredModels.length} available)
+                <input
+                  value={modelSearch}
+                  onChange={(e) => setModelSearch(e.target.value)}
+                  placeholder="Type to search, e.g. gpt-4o, claude, gemini, llama..."
+                />
+              </label>
+              <label className={styles.field}>
+                Select Model to Pre-fill Form
+                <select
+                  value={modelKey}
+                  onChange={(e) => {
+                    const selected = discoveredModels.find((m) => m.modelKey === e.target.value);
+                    if (selected) applyDiscoveredModel(selected);
+                  }}
+                >
+                  {discoveredModels
+                    .filter((m) => {
+                      const q = modelSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        m.modelKey.toLowerCase().includes(q) ||
+                        m.displayName.toLowerCase().includes(q)
+                      );
+                    })
+                    .slice(0, 250)
+                    .map((m) => (
+                      <option key={m.modelKey} value={m.modelKey}>
+                        {m.displayName} ({m.modelKey})
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </div>
+          )}
           <div className={styles.formGrid}>
             <label className={styles.field}>
               Model Key

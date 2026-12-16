@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAiProviderAdapter, sanitizeProviderError, validateSafeProviderBaseUrl } from "@/lib/ai/providers/adapter";
+import { createAiProviderAdapter, fetchProviderModelCatalog, sanitizeProviderError, validateSafeProviderBaseUrl } from "@/lib/ai/providers/adapter";
 import { buildAgentSystemPrompt } from "@/lib/ai/runtime/prompt-builder";
 import { runAgentConversationTurn } from "@/lib/ai/runtime/engine";
 import { createAgencyAgent } from "@/lib/ai/agents";
@@ -140,6 +140,120 @@ describe("Phase 2 — AI Provider Adapter, Secret Crypto & Native Runtime", () =
     });
     expect(res3.content).toContain("site visit");
     expect(res3.usage.total_tokens).toBe(22);
+
+    const openRouterFetch = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      expect(String(url)).toBe("https://openrouter.ai/api/v1/chat/completions");
+      expect(init?.headers).toMatchObject({
+        Authorization: "Bearer sk-or-v1-test-1234567890",
+        "X-Title": "NammaBhoomi",
+      });
+      return new Response(
+        JSON.stringify({
+          model: "openai/gpt-4o-mini",
+          choices: [{ message: { content: "OpenRouter response ready." }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 10, completion_tokens: 6, total_tokens: 16 },
+        }),
+        { status: 200 },
+      );
+    });
+    const openRouterAdapter = createAiProviderAdapter({
+      providerKey: "openrouter",
+      apiKey: "sk-or-v1-test-1234567890",
+      fetchImpl: openRouterFetch as never,
+    });
+    const res4 = await openRouterAdapter.complete({
+      modelKey: "openai/gpt-4o-mini",
+      systemPrompt: "Sys",
+      messages: [{ role: "user", content: "Hi" }],
+      temperature: 0.4,
+      maxTokens: 256,
+    });
+    expect(res4.content).toContain("OpenRouter response ready.");
+    expect(res4.usage.total_tokens).toBe(16);
+  });
+
+  it("fetches live model catalogs for OpenRouter, Gemini, and Anthropic with pricing/limit parsing", async () => {
+    const orModels = await fetchProviderModelCatalog({
+      providerKey: "openrouter",
+      apiKey: "sk-or-v1-test-1234567890",
+      fetchImpl: vi.fn(async (url) => {
+        expect(String(url)).toBe("https://openrouter.ai/api/v1/models");
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                id: "openai/gpt-4o-mini",
+                name: "OpenAI: GPT-4o Mini",
+                context_length: 128000,
+                top_provider: { max_completion_tokens: 16384 },
+                pricing: { prompt: "0.00000015", completion: "0.0000006" },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    });
+    expect(orModels).toEqual([
+      {
+        modelKey: "openai/gpt-4o-mini",
+        displayName: "OpenAI: GPT-4o Mini",
+        contextWindow: 128000,
+        maxOutputTokens: 16384,
+        inputCostPer1m: 0.15,
+        outputCostPer1m: 0.6,
+      },
+    ]);
+
+    const gemModels = await fetchProviderModelCatalog({
+      providerKey: "gemini",
+      apiKey: "AIzaTestKey1234567890",
+      fetchImpl: vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            models: [
+              {
+                name: "models/gemini-2.5-flash",
+                displayName: "Gemini 2.5 Flash",
+                supportedGenerationMethods: ["generateContent"],
+                inputTokenLimit: 1000000,
+                outputTokenLimit: 65536,
+              },
+              {
+                name: "models/embedding-001",
+                displayName: "Embedding Only",
+                supportedGenerationMethods: ["embedContent"],
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    });
+    expect(gemModels).toEqual([
+      {
+        modelKey: "gemini-2.5-flash",
+        displayName: "Gemini 2.5 Flash",
+        contextWindow: 1000000,
+        maxOutputTokens: 65536,
+      },
+    ]);
+
+    const antModels = await fetchProviderModelCatalog({
+      providerKey: "anthropic",
+      apiKey: "sk-ant-1234567890",
+      fetchImpl: vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            data: [{ id: "claude-sonnet-4-20250514", display_name: "Claude Sonnet 4" }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    });
+    expect(antModels).toEqual([
+      { modelKey: "claude-sonnet-4-20250514", displayName: "Claude Sonnet 4" },
+    ]);
   });
 
   it("includes explicit prompt-injection security delimiters in system prompts", () => {
