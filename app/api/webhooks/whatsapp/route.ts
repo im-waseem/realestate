@@ -91,12 +91,13 @@ export async function POST(request: Request) {
 
     if (ingestion.persistedEventIds.length > 0) {
       const idsToProcess = [...ingestion.persistedEventIds];
+      const inboundTexts = { ...ingestion.ephemeralInboundTexts };
       try {
-        after(() => processPersistedWebhookEvents(idsToProcess));
+        after(() => processPersistedWebhookEvents(idsToProcess, { inboundTexts }));
       } catch {
         // Fallback outside Next.js request async context (e.g., direct route handler unit tests):
         // fire-and-forget without blocking the fast HTTP 200 webhook acknowledgment.
-        void processPersistedWebhookEvents(idsToProcess).catch(() => undefined);
+        void processPersistedWebhookEvents(idsToProcess, { inboundTexts }).catch(() => undefined);
       }
     }
 

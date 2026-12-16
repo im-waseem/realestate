@@ -91,7 +91,7 @@ const approvedActiveUser: User = {
   agency_id: "ag-a",
   agency_status: "approved",
   agency_is_active: true,
-  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true },
+  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true, ai_agents: false },
 };
 
 describe("Phase F — WhatsApp Security Audit Regression Suite", () => {

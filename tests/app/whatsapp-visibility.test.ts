@@ -307,7 +307,7 @@ describe("WhatsApp dashboard visibility & authorization", () => {
         name: "Kolar Realty",
         status: "approved",
         is_active: true,
-        features: { whatsapp: true, home_loans: false, tools: false, real_estate_guide: false, loans: false },
+        features: { whatsapp: true, home_loans: false, tools: false, real_estate_guide: false, loans: false, ai_agents: false },
       },
       globalWhatsAppEnabled: true,
     };

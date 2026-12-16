@@ -35,6 +35,7 @@ type AtomicWebhookCandidate = {
   wabaId: string;
   phoneNumberId: string;
   eventType: string;
+  ephemeralInboundText?: string;
   buildEventPayload: (customOptOutPhrases: string[]) => Record<string, unknown>;
 };
 
@@ -44,6 +45,7 @@ export type WebhookIngestionResult = {
   duplicates: number;
   ignoredUnknown: number;
   persistedEventIds: string[];
+  ephemeralInboundTexts: Record<string, string>;
 };
 
 function timingSafeTextEqual(a: string, b: string): boolean {
@@ -179,12 +181,21 @@ function extractWebhookCandidates(payload: MetaWebhookPayload): AtomicWebhookCan
 
           const { hasMedia, mediaMimeType } = extractMediaMetadata(msg);
           const dedupKey = `msg:${wabaId}:${phoneNumberId}:${metaMessageId || stableHashSuffix(msg)}`;
+          const interactiveReplyText =
+            typeof buttonReply?.title === "string"
+              ? buttonReply.title
+              : typeof listReply?.title === "string"
+                ? listReply.title
+                : typeof buttonObj?.text === "string"
+                  ? buttonObj.text
+                  : undefined;
 
           candidates.push({
             dedupKey,
             wabaId,
             phoneNumberId,
             eventType: "inbound_message",
+            ephemeralInboundText: (textBody || interactiveReplyText || "").trim() || undefined,
             buildEventPayload: (customPhrases) => {
               const optOut = detectWhatsAppOptOut({
                 textBody,
@@ -410,6 +421,7 @@ export async function ingestWhatsAppWebhookPayload(
   let duplicates = 0;
   let ignoredUnknown = 0;
   const persistedEventIds: string[] = [];
+  const ephemeralInboundTexts: Record<string, string> = {};
 
   for (const candidate of candidates) {
     // 1. Deduplicate prior to resolving/enqueuing
@@ -507,6 +519,9 @@ export async function ingestWhatsAppWebhookPayload(
 
     enqueued += 1;
     persistedEventIds.push(insertedEvent.id);
+    if (candidate.ephemeralInboundText) {
+      ephemeralInboundTexts[insertedEvent.id] = candidate.ephemeralInboundText;
+    }
 
     logWebhookIntake({
       status: "enqueued",
@@ -523,5 +538,6 @@ export async function ingestWhatsAppWebhookPayload(
     duplicates,
     ignoredUnknown,
     persistedEventIds,
+    ephemeralInboundTexts,
   };
 }

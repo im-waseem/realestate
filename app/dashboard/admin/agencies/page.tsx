@@ -231,6 +231,7 @@ export default async function AdminAgenciesPage({
                   ["tools", "Tools"],
                   ["real_estate_guide", "Real estate guide"],
                   ["whatsapp", "WhatsApp Business integration"],
+                  ["ai_agents", "AI Agent Platform"],
                 ] as const
               ).map(([feature, label]) => (
                 <form action={updateAgencyFeature} className="agency-feature-control" key={feature}>

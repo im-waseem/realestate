@@ -138,6 +138,7 @@ export function WhatsAppInboxClient({
     assignedTo?: string | null;
     handoffStatus?: "none" | "needs_human" | "assigned" | "resolved";
     createLeadIfMissing?: boolean;
+    aiPaused?: boolean;
   }) => {
     if (!detail) return;
     setBusy(true);
@@ -407,9 +408,17 @@ export function WhatsAppInboxClient({
                     type="button"
                     className="btn small"
                     disabled={busy}
-                    onClick={() => void handleHandoffUpdate({ handoffStatus: "resolved" })}
+                    onClick={() => void handleHandoffUpdate({ handoffStatus: "resolved", aiPaused: false })}
                   >
                     Mark human handoff resolved
+                  </button>
+                  <button
+                    type="button"
+                    className="btn small workspace-secondary"
+                    disabled={busy}
+                    onClick={() => void handleHandoffUpdate({ aiPaused: !detail.contact.ai_paused })}
+                  >
+                    {detail.contact.ai_paused ? "Resume AI Replies" : "Pause AI Replies"}
                   </button>
                 </div>
               </div>

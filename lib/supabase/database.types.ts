@@ -1,4 +1,24 @@
 import type {
+  AiAgencyEntitlement,
+  AiAgencyMemory,
+  AiAgent,
+  AiAgentSkill,
+  AiApprovalRequest,
+  AiAuditEvent,
+  AiConversation,
+  AiCreditLedgerEntry,
+  AiCustomerMemory,
+  AiJobQueueItem,
+  AiMessage,
+  AiModel,
+  AiProvider,
+  AiRoutine,
+  AiRoutineRun,
+  AiSkill,
+  AiToolExecution,
+  AiUsageEvent,
+} from "@/lib/ai/types";
+import type {
   WhatsAppAuditLog,
   WhatsAppAutomationRule,
   WhatsAppCampaign,
@@ -25,7 +45,14 @@ export type Agency = {
   public_catalog_slug: string;
   status: string;
   is_active: boolean;
-  features: { home_loans: boolean; loans: boolean; tools: boolean; real_estate_guide: boolean; whatsapp: boolean };
+  features: {
+    home_loans: boolean;
+    loans: boolean;
+    tools: boolean;
+    real_estate_guide: boolean;
+    whatsapp: boolean;
+    ai_agents: boolean;
+  };
   approved_by: string | null;
   approved_at: string | null;
   rejection_reason: string;
@@ -292,6 +319,24 @@ export interface Database {
       whatsapp_automation_rules: Table<WhatsAppAutomationRule>;
       whatsapp_audit_logs: Table<WhatsAppAuditLog>;
       whatsapp_job_queue: Table<WhatsAppJobQueueItem>;
+      ai_providers: Table<AiProvider>;
+      ai_models: Table<AiModel>;
+      ai_agents: Table<AiAgent>;
+      ai_conversations: Table<AiConversation>;
+      ai_messages: Table<AiMessage>;
+      ai_skills: Table<AiSkill>;
+      ai_agent_skills: Table<AiAgentSkill>;
+      ai_tool_executions: Table<AiToolExecution>;
+      ai_audit_events: Table<AiAuditEvent>;
+      ai_agency_memory: Table<AiAgencyMemory>;
+      ai_customer_memory: Table<AiCustomerMemory>;
+      ai_routines: Table<AiRoutine>;
+      ai_routine_runs: Table<AiRoutineRun>;
+      ai_approval_requests: Table<AiApprovalRequest>;
+      ai_job_queue: Table<AiJobQueueItem>;
+      ai_agency_entitlements: Table<AiAgencyEntitlement>;
+      ai_credit_ledger: Table<AiCreditLedgerEntry>;
+      ai_usage_events: Table<AiUsageEvent>;
     };
     Views: {
       loan_leads_admin_v: { Row: {
@@ -401,9 +446,50 @@ export interface Database {
         Args: { target_agency_id: string };
         Returns: boolean;
       };
+      realty_ai_enabled: {
+        Args: { target_agency_id: string };
+        Returns: boolean;
+      };
       realty_claim_whatsapp_jobs: {
         Args: { batch_size?: number; worker_id?: string; max_per_connection?: number };
         Returns: WhatsAppJobQueueItem[];
+      };
+      realty_claim_ai_jobs: {
+        Args: { batch_size?: number; worker_id?: string };
+        Returns: AiJobQueueItem[];
+      };
+      realty_deduct_ai_credits: {
+        Args: {
+          target_agency_id: string;
+          credits_amount: number;
+          reference_key?: string;
+          description?: string;
+          event_metadata?: Record<string, unknown>;
+        };
+        Returns: {
+          allowed: boolean;
+          deducted: boolean;
+          balance_after: number;
+          reason: string;
+          idempotent_replay: boolean;
+        }[];
+      };
+      realty_grant_ai_credits: {
+        Args: {
+          target_agency_id: string;
+          credits_amount: number;
+          tx_type?: string;
+          reference_key?: string;
+          description?: string;
+          actor_user_id?: string | null;
+          next_allowance?: number | null;
+          next_plan_tier?: string | null;
+        };
+        Returns: {
+          credit_balance: number;
+          monthly_credit_allowance: number;
+          plan_tier: string;
+        }[];
       };
     };
     Enums: Record<string, never>;

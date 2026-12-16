@@ -46,6 +46,7 @@ export type UiIconName =
   | "userPlus"
   | "whatsapp"
   | "tools"
+  | "sparkles"
   | "chevronDown";
 
 export function UiIcon({
@@ -300,6 +301,12 @@ export function UiIcon({
       <>
         <rect x="4" y="3" width="16" height="18" rx="2.5" />
         <path d="M8 7h8M8 11.5h2M14 11.5h2M8 15.5h2M14 15.5h2" />
+      </>
+    ),
+    sparkles: (
+      <>
+        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z" />
+        <path d="M19 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9L19 15Z" />
       </>
     ),
     chevronDown: <path d="m6 9 6 6 6-6" />,

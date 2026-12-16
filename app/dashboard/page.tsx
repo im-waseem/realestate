@@ -7,6 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { hasAgencyFeature } from "@/lib/features";
 import { getWhatsAppAccessSummary } from "@/lib/whatsapp/navigation";
 import { isGlobalWhatsAppEnabled } from "@/lib/whatsapp/onboarding";
+import { isGlobalAiEnabled } from "@/lib/ai/access";
 import { DEMO_MODE } from "@/lib/demo/config";
 import { getGuideArticles } from "@/lib/real-estate-guide";
 import { DemoWorkspace } from "@/app/demo/workspace";
@@ -64,9 +65,10 @@ export default async function Dashboard({
     );
   }
 
-  const [user, globalWhatsAppEnabled] = await Promise.all([
+  const [user, globalWhatsAppEnabled, globalAiEnabled] = await Promise.all([
     currentUser(),
     isGlobalWhatsAppEnabled(),
+    isGlobalAiEnabled(),
   ]);
 
   if (!user) redirect("/no-access");
@@ -135,6 +137,7 @@ export default async function Dashboard({
   const navGroups: NavGroup[] = getDashboardNavGroups({
     user,
     globalWhatsAppEnabled,
+    globalAiEnabled,
     onSubpage: false,
   });
 

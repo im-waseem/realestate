@@ -7,7 +7,16 @@ import { cookies, headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { nextStage } from "@/lib/stages";
+import {
+  advanceAgencyLeadStage,
+  createAgencyLeadRecord,
+  deleteAgencyLeadRecord,
+  LEAD_INTENTS,
+  LEAD_SOURCES,
+  LEAD_STATUSES,
+  reopenAgencyLeadRecord,
+  updateAgencyLeadRecord,
+} from "@/lib/crm/leads";
 import { requireUser } from "@/lib/auth";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Property } from "@/lib/db";
@@ -865,36 +874,19 @@ export async function createLead(form: FormData) {
     agencyId = user.role === "super_admin" ? requestedAgencyId : user.agency_id || "";
     if (!agencyId) throw new Error("Select an agency.");
     const supabase = await createSupabaseServerClient();
-    const { data: agency, error: agencyError } = await supabase
-      .from("agencies")
-      .select("id,status")
-      .eq("id", agencyId)
-      .maybeSingle();
-    throwIfError(agencyError);
-    if (!agency || (user.role !== "super_admin" && agency.status !== "approved")) throw new Error("Select an approved agency.");
-    const propertyId = optionalField(form, "property_id", 100);
-    if (propertyId) {
-      const { data: property, error: propertyError } = await supabase.from("properties").select("id").eq("id", propertyId).eq("agency_id", agencyId).maybeSingle();
-      throwIfError(propertyError);
-      if (!property) throw new Error("Select a property from this agency.");
-    }
-    const name = field(form, "name", 100);
-    const phone = field(form, "phone", 25);
-    if (!/^[+\d ()-]{7,25}$/.test(phone)) throw new Error("Enter a valid phone number.");
-    const { error } = await supabase.from("leads").insert({
-      id: randomUUID(),
-      agency_id: agencyId,
-      property_id: propertyId || null,
-      name,
-      phone,
+    await createAgencyLeadRecord(supabase, {
+      agencyId,
+      actorName: user.name,
+      requireApprovedAgency: user.role !== "super_admin",
+      propertyId: optionalField(form, "property_id", 100) || null,
+      name: field(form, "name", 100),
+      phone: field(form, "phone", 25),
       email: optionalEmail(form),
-      client_address: optionalField(form, "client_address", 500),
-      source: choice(form, "source", ["walk_in", "phone", "website", "referral", "other"] as const),
-      intent: choice(form, "intent", ["buy", "sell", "rent", "lease"]),
+      clientAddress: optionalField(form, "client_address", 500),
+      source: choice(form, "source", LEAD_SOURCES),
+      intent: choice(form, "intent", LEAD_INTENTS),
       requirements: field(form, "requirements", 2000),
     });
-    throwIfError(error);
-    await recordActivity(agencyId, user.name, `Recorded customer requirement for ${name}`);
   } catch (error) {
     fail("/dashboard/leads/new", error);
   }
@@ -1516,6 +1508,17 @@ export async function updateAgencyFeature(form: FormData) {
   revalidatePath("/dashboard/marketing/whatsapp/templates");
   revalidatePath("/dashboard/marketing/whatsapp/inbox");
   revalidatePath("/dashboard/settings/integrations/whatsapp");
+  revalidatePath("/dashboard/ai");
+  revalidatePath("/dashboard/ai/agents");
+  revalidatePath("/dashboard/ai/agents/new");
+  revalidatePath("/dashboard/ai/skills");
+  revalidatePath("/dashboard/ai/knowledge");
+  revalidatePath("/dashboard/ai/memory");
+  revalidatePath("/dashboard/ai/routines");
+  revalidatePath("/dashboard/ai/approvals");
+  revalidatePath("/dashboard/ai/conversations");
+  revalidatePath("/dashboard/ai/usage");
+  revalidatePath("/dashboard/ai/settings");
   if (!returnToApprovals) redirect("/dashboard#agencies");
 }
 
@@ -1960,41 +1963,23 @@ export async function saveLead(form: FormData) {
   try {
     const id = field(form, "id", 100);
     const supabase = await createSupabaseServerClient();
-    const { data: lead, error: leadError } = await supabase.from("leads").select("agency_id").eq("id", id).maybeSingle();
-    throwIfError(leadError);
-    if (!lead || (user.role !== "super_admin" && lead.agency_id !== user.agency_id)) throw new Error("Enquiry not found.");
-    const name = field(form, "name", 100);
-    const phone = field(form, "phone", 25);
-    if (!/^[+\d ()-]{7,25}$/.test(phone)) throw new Error("Enter a valid phone number.");
-    const status = choice(form, "status", ["new", "contacted", "visit", "visit scheduled", "negotiating", "closed", "lost"]);
-    const notes = optionalField(form, "notes", 4000);
-    const assignedTo = optionalField(form, "assigned_to", 100);
-    if (assignedTo) {
-      const { data: assignee, error: assigneeError } = await supabase.from("profiles").select("id,agency_id,role").eq("id", assignedTo).maybeSingle();
-      throwIfError(assigneeError);
-      if (!assignee || assignee.role === "super_admin" || assignee.agency_id !== lead.agency_id) throw new Error("Choose a team member from this agency.");
-    }
-    const propertyId = optionalField(form, "property_id", 100);
-    if (propertyId) {
-      const { data: property, error: propertyError } = await supabase.from("properties").select("id").eq("id", propertyId).eq("agency_id", lead.agency_id).maybeSingle();
-      throwIfError(propertyError);
-      if (!property) throw new Error("Choose a property from this agency.");
-    }
-    const { error } = await supabase.from("leads").update({
-      name,
-      phone,
+    await updateAgencyLeadRecord(supabase, {
+      leadId: id,
+      agencyId: user.agency_id,
+      isSuperAdmin: user.role === "super_admin",
+      actorName: user.name,
+      name: field(form, "name", 100),
+      phone: field(form, "phone", 25),
       email: optionalEmail(form),
-      client_address: optionalField(form, "client_address", 500),
-      source: choice(form, "source", ["walk_in", "phone", "website", "referral", "other"] as const),
-      intent: choice(form, "intent", ["buy", "sell", "rent", "lease"]),
+      clientAddress: optionalField(form, "client_address", 500),
+      source: choice(form, "source", LEAD_SOURCES),
+      intent: choice(form, "intent", LEAD_INTENTS),
       requirements: field(form, "requirements", 2000),
-      status,
-      notes,
-      assigned_to: assignedTo || null,
-      property_id: propertyId || null,
-    }).eq("id", id);
-    throwIfError(error);
-    await recordActivity(lead.agency_id, user.name, `Updated enquiry ${id.slice(0, 8)} to ${status}`);
+      status: choice(form, "status", LEAD_STATUSES),
+      notes: optionalField(form, "notes", 4000),
+      assignedTo: optionalField(form, "assigned_to", 100) || null,
+      propertyId: optionalField(form, "property_id", 100) || null,
+    });
   } catch (error) {
     fail("/dashboard", error);
   }
@@ -2006,13 +1991,12 @@ export async function deleteLead(form: FormData) {
   try {
     const id = field(form, "id", 100);
     const supabase = await createSupabaseServerClient();
-    const { data: lead, error: leadError } = await supabase.from("leads").select("agency_id").eq("id", id).maybeSingle();
-    throwIfError(leadError);
-    if (!lead || (user.role !== "super_admin" && lead.agency_id !== user.agency_id)) throw new Error("Enquiry not found.");
-    const { data, error } = await supabase.from("leads").delete().eq("id", id).select("id").maybeSingle();
-    throwIfError(error);
-    if (!data) throw new Error("Enquiry not found.");
-    await recordActivity(lead.agency_id, user.name, `Deleted enquiry ${id.slice(0, 8)}`);
+    await deleteAgencyLeadRecord(supabase, {
+      leadId: id,
+      agencyId: user.agency_id,
+      isSuperAdmin: user.role === "super_admin",
+      actorName: user.name,
+    });
   } catch (error) {
     fail("/dashboard", error);
   }
@@ -2025,13 +2009,12 @@ export async function advanceLead(form: FormData) {
   try {
     const id = field(form, "id");
     const supabase = await createSupabaseServerClient();
-    const { data: lead, error: leadError } = await supabase.from("leads").select("agency_id,status").eq("id", id).maybeSingle();
-    throwIfError(leadError);
-    if (!lead || (user.role !== "super_admin" && lead.agency_id !== user.agency_id)) throw new Error("Enquiry not found.");
-    const next = nextStage(lead.status);
-    const { error } = await supabase.from("leads").update({ status: next }).eq("id", id);
-    throwIfError(error);
-    await recordActivity(lead.agency_id, user.name, `Advanced customer ${id.slice(0, 8)} to ${next}`);
+    await advanceAgencyLeadStage(supabase, {
+      leadId: id,
+      agencyId: user.agency_id,
+      isSuperAdmin: user.role === "super_admin",
+      actorName: user.name,
+    });
   } catch (error) {
     fail("/dashboard", error);
   }
@@ -2043,12 +2026,12 @@ export async function reopenLead(form: FormData) {
   try {
     const id = field(form, "id");
     const supabase = await createSupabaseServerClient();
-    const { data: lead, error: leadError } = await supabase.from("leads").select("agency_id").eq("id", id).maybeSingle();
-    throwIfError(leadError);
-    if (!lead || (user.role !== "super_admin" && lead.agency_id !== user.agency_id)) throw new Error("Enquiry not found.");
-    const { error } = await supabase.from("leads").update({ status: "new" }).eq("id", id);
-    throwIfError(error);
-    await recordActivity(lead.agency_id, user.name, `Reopened customer ${id.slice(0, 8)}`);
+    await reopenAgencyLeadRecord(supabase, {
+      leadId: id,
+      agencyId: user.agency_id,
+      isSuperAdmin: user.role === "super_admin",
+      actorName: user.name,
+    });
   } catch (error) {
     fail("/dashboard", error);
   }

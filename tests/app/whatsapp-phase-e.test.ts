@@ -175,7 +175,7 @@ const adminA: User = {
   role: "agency_admin",
   agency_id: "ag-a",
   agency_status: "approved",
-  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true },
+  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true, ai_agents: false },
 };
 
 const agentA: User = {
@@ -185,7 +185,7 @@ const agentA: User = {
   role: "agent",
   agency_id: "ag-a",
   agency_status: "approved",
-  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true },
+  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true, ai_agents: false },
 };
 
 const agentA2Id = "33333333-3333-4333-8333-333333333333";
@@ -197,7 +197,7 @@ const adminB: User = {
   role: "agency_admin",
   agency_id: "ag-b",
   agency_status: "approved",
-  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true },
+  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true, ai_agents: false },
 };
 
 const CONN_A1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";

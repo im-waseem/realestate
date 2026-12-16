@@ -1,19 +1,23 @@
 import { logout } from "@/app/actions";
 import { AppShell } from "@/components/dashboard/AppShell";
 import { getDashboardNavGroups } from "@/components/dashboard/navigation";
+import { isGlobalAiEnabled } from "@/lib/ai/access";
+import type { AiNavigationUser } from "@/lib/ai/navigation";
 import type { User } from "@/lib/db";
 import type { WhatsAppNavigationUser } from "@/lib/whatsapp/navigation";
 import { isGlobalWhatsAppEnabled } from "@/lib/whatsapp/onboarding";
 
 export type DashboardRouteShellUser = Pick<User, "name" | "email" | "role"> &
   Partial<Pick<User, "agency_name">> &
-  WhatsAppNavigationUser;
+  WhatsAppNavigationUser &
+  AiNavigationUser;
 
 export function DashboardRouteShellView({
   user,
   children,
   title = "Dashboard",
   globalWhatsAppEnabled = false,
+  globalAiEnabled = false,
   currentPath,
   agencyName,
 }: {
@@ -21,6 +25,7 @@ export function DashboardRouteShellView({
   children: React.ReactNode;
   title?: string;
   globalWhatsAppEnabled?: boolean;
+  globalAiEnabled?: boolean;
   currentPath?: string;
   agencyName?: string;
 }) {
@@ -28,6 +33,7 @@ export function DashboardRouteShellView({
   const navGroups = getDashboardNavGroups({
     user,
     globalWhatsAppEnabled,
+    globalAiEnabled,
     onSubpage: true,
   });
 
@@ -59,6 +65,7 @@ export async function DashboardRouteShell({
   children,
   title = "Dashboard",
   globalWhatsAppEnabled,
+  globalAiEnabled,
   currentPath,
   agencyName,
 }: {
@@ -66,19 +73,25 @@ export async function DashboardRouteShell({
   children: React.ReactNode;
   title?: string;
   globalWhatsAppEnabled?: boolean;
+  globalAiEnabled?: boolean;
   currentPath?: string;
   agencyName?: string;
 }) {
-  const globalEnabled =
+  const [globalEnabled, aiEnabled] = await Promise.all([
     typeof globalWhatsAppEnabled === "boolean"
-      ? globalWhatsAppEnabled
-      : await isGlobalWhatsAppEnabled();
+      ? Promise.resolve(globalWhatsAppEnabled)
+      : isGlobalWhatsAppEnabled(),
+    typeof globalAiEnabled === "boolean"
+      ? Promise.resolve(globalAiEnabled)
+      : isGlobalAiEnabled(),
+  ]);
 
   return (
     <DashboardRouteShellView
       user={user}
       title={title}
       globalWhatsAppEnabled={globalEnabled}
+      globalAiEnabled={aiEnabled}
       currentPath={currentPath}
       agencyName={agencyName}
     >

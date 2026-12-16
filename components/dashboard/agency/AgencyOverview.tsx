@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { User } from "@/lib/db";
+import { hasAgencyFeature } from "@/lib/features";
 import { PageHeader } from "../PageHeader";
 import { QuickActions, type QuickActionItem } from "../shared/QuickActions";
 import {
@@ -21,18 +22,21 @@ export function AgencyOverview({
   agencyName?: string;
 }) {
   const isAgent = user.role === "agent";
+  const aiEnabled = hasAgencyFeature(user, "ai_agents");
 
   const quickActions: QuickActionItem[] = isAgent
     ? [
         { label: "Add Enquiry", href: "/dashboard/leads/new", icon: "plus", primary: true },
         { label: "My Properties", href: "#inventory", icon: "home" },
         { label: "My Enquiries", href: "#leads", icon: "leads" },
+        ...(aiEnabled ? [{ label: "AI Studio", href: "/dashboard/ai", icon: "sparkles" as const }] : []),
       ]
     : [
         { label: "Add Property", href: "/dashboard/properties/new", icon: "plus", primary: true },
         { label: "Add Enquiry", href: "/dashboard/leads/new", icon: "leads" },
         { label: "Invite Agent", href: "#team", icon: "userPlus" },
         { label: "View Properties", href: "#inventory", icon: "home" },
+        ...(aiEnabled ? [{ label: "AI Studio", href: "/dashboard/ai", icon: "sparkles" as const }] : []),
       ];
 
   return (

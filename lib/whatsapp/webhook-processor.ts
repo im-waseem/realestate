@@ -1,4 +1,5 @@
 import "server-only";
+import { executeQueuedWhatsAppAiReplyJob, handleInboundWhatsAppAi } from "@/lib/ai/whatsapp-bridge";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { applyWhatsAppOptOut, normalizeMetaSenderPhone } from "./opt-out";
 import type {
@@ -86,6 +87,7 @@ async function handleInboundMessageEvent(options: {
   agencyId: string;
   connectionId: string;
   payload: Record<string, unknown>;
+  ephemeralInboundText?: string;
 }) {
   const admin = createSupabaseAdminClient();
   const metaMessageId = String(options.payload.meta_message_id || "").trim();
@@ -179,13 +181,43 @@ async function handleInboundMessageEvent(options: {
   } else if (contactId) {
     await admin
       .from("whatsapp_contacts")
-      .update({
-        handoff_status: "needs_human",
-        handoff_requested_at: receivedAt,
-      })
+      .update({ last_inbound_at: receivedAt })
       .eq("id", contactId)
-      .eq("agency_id", options.agencyId)
-      .in("handoff_status", ["none", "resolved"]);
+      .eq("agency_id", options.agencyId);
+
+    let aiHandled = false;
+    if (options.ephemeralInboundText) {
+      try {
+        const aiOutcome = await handleInboundWhatsAppAi({
+          agencyId: options.agencyId,
+          connectionId: options.connectionId,
+          contactId,
+          metaMessageId: metaMessageId || "inbound",
+          receivedAt,
+          inboundText: options.ephemeralInboundText,
+        });
+        aiHandled = aiOutcome.handled;
+      } catch (err) {
+        logOperationalEvent("warn", {
+          event: "whatsapp_ai_bridge_fallback",
+          agency_id: options.agencyId,
+          contact_id: contactId,
+          error: err instanceof Error ? err.message : "AI bridge failed",
+        });
+      }
+    }
+
+    if (!aiHandled) {
+      await admin
+        .from("whatsapp_contacts")
+        .update({
+          handoff_status: "needs_human",
+          handoff_requested_at: receivedAt,
+        })
+        .eq("id", contactId)
+        .eq("agency_id", options.agencyId)
+        .in("handoff_status", ["none", "resolved"]);
+    }
   }
 }
 
@@ -403,7 +435,10 @@ async function handleAccountOrNameUpdateEvent(options: {
   });
 }
 
-export async function processSingleWebhookEvent(webhookEventId: string): Promise<{
+export async function processSingleWebhookEvent(
+  webhookEventId: string,
+  options: { ephemeralInboundText?: string } = {},
+): Promise<{
   status: "processed" | "ignored" | "failed";
   error?: string;
 }> {
@@ -448,7 +483,12 @@ export async function processSingleWebhookEvent(webhookEventId: string): Promise
 
     switch (eventRow.event_type) {
       case "inbound_message":
-        await handleInboundMessageEvent({ agencyId, connectionId, payload });
+        await handleInboundMessageEvent({
+          agencyId,
+          connectionId,
+          payload,
+          ephemeralInboundText: options.ephemeralInboundText,
+        });
         break;
       case "message_status":
         await handleStatusUpdateEvent({ agencyId, connectionId, payload });
@@ -544,6 +584,38 @@ export async function processWhatsAppWebhookQueue(options: {
   let deadLettered = 0;
 
   for (const job of claimedJobs) {
+    if (job.job_type === "send_ai_reply") {
+      try {
+        const sendOutcome = await executeQueuedWhatsAppAiReplyJob(job);
+        await admin
+          .from("whatsapp_job_queue")
+          .update({
+            status: "completed",
+            completed_at: new Date().toISOString(),
+            last_error: sendOutcome.skippedReason ? `skipped:${sendOutcome.skippedReason}` : "",
+          })
+          .eq("id", job.id)
+          .eq("agency_id", job.agency_id);
+        completed += 1;
+      } catch (err) {
+        const exhausted = Number(job.attempts || 1) >= Number(job.max_attempts || 5);
+        const backoffSeconds = Math.min(3600, Math.pow(2, Number(job.attempts || 1)) * 15);
+        await admin
+          .from("whatsapp_job_queue")
+          .update({
+            status: exhausted ? "dead_letter" : "failed",
+            run_after: new Date(Date.now() + backoffSeconds * 1000).toISOString(),
+            last_error: (err instanceof Error ? err.message : "AI reply delivery failed").slice(0, 900),
+          })
+          .eq("id", job.id)
+          .eq("agency_id", job.agency_id);
+
+        if (exhausted) deadLettered += 1;
+        else retried += 1;
+      }
+      continue;
+    }
+
     if (job.job_type !== "process_webhook_event") continue;
     const jobPayload = (job.payload || {}) as Record<string, unknown>;
     const webhookEventId = String(jobPayload.webhookEventId || "");
@@ -590,7 +662,10 @@ export async function processWhatsAppWebhookQueue(options: {
  * Targeted fast processor invoked right after webhook persistence (`after()` / tests)
  * for specific persisted webhook event IDs, updating matching queue jobs cleanly.
  */
-export async function processPersistedWebhookEvents(webhookEventIds: string[]): Promise<{
+export async function processPersistedWebhookEvents(
+  webhookEventIds: string[],
+  options: { inboundTexts?: Record<string, string> } = {},
+): Promise<{
   processed: number;
   ignored: number;
   failed: number;
@@ -601,7 +676,9 @@ export async function processPersistedWebhookEvents(webhookEventIds: string[]): 
   let failed = 0;
 
   for (const eventId of webhookEventIds) {
-    const outcome = await processSingleWebhookEvent(eventId);
+    const outcome = await processSingleWebhookEvent(eventId, {
+      ephemeralInboundText: options.inboundTexts?.[eventId],
+    });
     if (outcome.status === "processed") {
       processed += 1;
       await admin

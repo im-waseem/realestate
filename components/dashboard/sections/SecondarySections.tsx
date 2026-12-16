@@ -679,13 +679,14 @@ export async function AgenciesAdminSection({
 
                     <section className="panel agency-feature-controls" aria-label={`${agency.name} feature access`}>
                       <h3>Feature access</h3>
-                      {(["home_loans", "tools", "real_estate_guide", "whatsapp"] as const).map((feature) => {
+                      {(["home_loans", "tools", "real_estate_guide", "whatsapp", "ai_agents"] as const).map((feature) => {
                         const enabled = agency.features[feature];
                         const labels = {
                           home_loans: "Home loans",
                           tools: "Tools (service providers)",
                           real_estate_guide: "Real estate guide link",
                           whatsapp: "WhatsApp Business integration",
+                          ai_agents: "AI Agent Platform",
                         };
                         return (
                           <form action={updateAgencyFeature} className="agency-feature-control" key={feature}>

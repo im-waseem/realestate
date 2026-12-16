@@ -25,6 +25,7 @@ export const handoffUpdateSchema = z.object({
   assignedTo: z.string().uuid().nullable().optional(),
   handoffStatus: z.enum(["none", "needs_human", "assigned", "resolved"]).optional(),
   createLeadIfMissing: z.boolean().optional().default(false),
+  aiPaused: z.boolean().optional(),
 });
 
 export type InboxConversationSummary = {
@@ -323,10 +324,15 @@ export async function updateConversationHandoff(options: {
     patch.handoff_status = input.handoffStatus;
     if (input.handoffStatus === "resolved") {
       patch.handoff_resolved_at = new Date().toISOString();
+      if (input.aiPaused === undefined) patch.ai_paused = false;
     }
-    if (input.handoffStatus === "needs_human" && !contact.handoff_requested_at) {
-      patch.handoff_requested_at = new Date().toISOString();
+    if (input.handoffStatus === "needs_human") {
+      if (!contact.handoff_requested_at) patch.handoff_requested_at = new Date().toISOString();
+      if (input.aiPaused === undefined) patch.ai_paused = true;
     }
+  }
+  if (input.aiPaused !== undefined) {
+    patch.ai_paused = input.aiPaused;
   }
 
   let linkedLeadId = contact.linked_lead_id;
@@ -379,6 +385,15 @@ export async function updateConversationHandoff(options: {
 
   if (updateErr || !updated) {
     throw new WhatsAppServiceError(`Unable to update conversation handoff: ${updateErr?.message || "unknown"}`, 500);
+  }
+
+  if (patch.ai_paused !== undefined) {
+    await admin
+      .from("ai_conversations")
+      .update({ status: patch.ai_paused ? "paused_for_human" : "active" })
+      .eq("agency_id", options.agencyId)
+      .eq("whatsapp_contact_id", contact.id)
+      .in("status", ["active", "paused_for_human"]);
   }
 
   await admin.from("whatsapp_audit_logs").insert({

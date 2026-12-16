@@ -88,7 +88,8 @@ export type WhatsAppAutomationActionType =
 export type WhatsAppJobType =
   | "send_campaign_message"
   | "process_webhook_event"
-  | "sync_templates";
+  | "sync_templates"
+  | "send_ai_reply";
 
 export type WhatsAppJobStatus =
   | "queued"
@@ -163,6 +164,8 @@ export type WhatsAppContact = {
   handoff_status: "none" | "needs_human" | "assigned" | "resolved";
   handoff_requested_at: string | null;
   handoff_resolved_at: string | null;
+  last_inbound_at?: string | null;
+  ai_paused?: boolean;
   created_at: string;
   updated_at: string;
 };

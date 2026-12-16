@@ -68,7 +68,7 @@ const agencyAdmin: User = {
   agency_id: "ag-diag-1",
   agency_status: "approved",
   agency_is_active: true,
-  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true },
+  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true, ai_agents: false },
 };
 
 beforeEach(() => {

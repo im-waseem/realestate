@@ -640,3 +640,101 @@ export async function createWabaTemplate(options: {
     approvalStatus: mapMetaTemplateStatus(data.status),
   };
 }
+
+type MetaSendMessagePayload = MetaErrorPayload & {
+  messages?: Array<{ id?: string }>;
+};
+
+/**
+ * Send a free-form WhatsApp text message within the 24-hour customer service window.
+ */
+export async function sendWhatsAppTextMessage(options: {
+  phoneNumberId: string;
+  accessToken: string;
+  toPhone: string;
+  text: string;
+  config: Pick<WhatsAppServerConfig, "graphApiVersion">;
+  fetchImpl?: MetaFetchLike;
+}): Promise<{ metaMessageId: string }> {
+  const fetchFn = options.fetchImpl ?? fetch;
+  const to = options.toPhone.replace(/^\+/, "").trim();
+  const res = await fetchFn(
+    `${GRAPH_BASE_URL}/${options.config.graphApiVersion}/${encodeURIComponent(options.phoneNumberId)}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${options.accessToken}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        type: "text",
+        text: { preview_url: false, body: options.text },
+      }),
+      cache: "no-store",
+    },
+  );
+
+  const data = await parseMetaJson<MetaSendMessagePayload>(
+    res,
+    "Meta rejected the outbound WhatsApp text message.",
+  );
+  const metaMessageId = String(data.messages?.[0]?.id || "").trim();
+  if (!metaMessageId) {
+    throw new MetaGraphApiError("Meta did not return a WhatsApp message ID.", 502);
+  }
+  return { metaMessageId };
+}
+
+/**
+ * Send a pre-approved Meta WhatsApp template message (valid outside the 24-hour window with consent).
+ */
+export async function sendWhatsAppTemplateMessage(options: {
+  phoneNumberId: string;
+  accessToken: string;
+  toPhone: string;
+  templateName: string;
+  languageCode: string;
+  components?: Record<string, unknown>[];
+  config: Pick<WhatsAppServerConfig, "graphApiVersion">;
+  fetchImpl?: MetaFetchLike;
+}): Promise<{ metaMessageId: string }> {
+  const fetchFn = options.fetchImpl ?? fetch;
+  const to = options.toPhone.replace(/^\+/, "").trim();
+  const res = await fetchFn(
+    `${GRAPH_BASE_URL}/${options.config.graphApiVersion}/${encodeURIComponent(options.phoneNumberId)}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${options.accessToken}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to,
+        type: "template",
+        template: {
+          name: options.templateName,
+          language: { code: options.languageCode },
+          ...(options.components?.length ? { components: options.components } : {}),
+        },
+      }),
+      cache: "no-store",
+    },
+  );
+
+  const data = await parseMetaJson<MetaSendMessagePayload>(
+    res,
+    "Meta rejected the outbound WhatsApp template message.",
+  );
+  const metaMessageId = String(data.messages?.[0]?.id || "").trim();
+  if (!metaMessageId) {
+    throw new MetaGraphApiError("Meta did not return a WhatsApp message ID.", 502);
+  }
+  return { metaMessageId };
+}

@@ -1,4 +1,4 @@
-export const AGENCY_FEATURES = ["home_loans", "loans", "tools", "real_estate_guide", "whatsapp"] as const;
+export const AGENCY_FEATURES = ["home_loans", "loans", "tools", "real_estate_guide", "whatsapp", "ai_agents"] as const;
 export type AgencyFeature = (typeof AGENCY_FEATURES)[number];
 export type AgencyFeatures = Record<AgencyFeature, boolean>;
 
@@ -8,6 +8,7 @@ const DEFAULT_FEATURES: AgencyFeatures = {
   tools: false,
   real_estate_guide: false,
   whatsapp: false,
+  ai_agents: false,
 };
 
 export function normalizeAgencyFeatures(value: unknown): AgencyFeatures {
@@ -21,6 +22,7 @@ export function normalizeAgencyFeatures(value: unknown): AgencyFeatures {
     tools: features.tools === true,
     real_estate_guide: features.real_estate_guide === true,
     whatsapp: features.whatsapp === true,
+    ai_agents: features.ai_agents === true,
   };
 }
 

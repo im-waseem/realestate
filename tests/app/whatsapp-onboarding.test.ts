@@ -182,7 +182,7 @@ const agencyAdminA: User = {
   role: "agency_admin",
   agency_id: "ag-a",
   agency_status: "approved",
-  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true },
+  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true, ai_agents: false },
 };
 
 const agencyAgentA: User = {
@@ -192,7 +192,7 @@ const agencyAgentA: User = {
   role: "agent",
   agency_id: "ag-a",
   agency_status: "approved",
-  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true },
+  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true, ai_agents: false },
 };
 
 const agencyAdminB: User = {
@@ -202,7 +202,7 @@ const agencyAdminB: User = {
   role: "agency_admin",
   agency_id: "ag-b",
   agency_status: "approved",
-  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true },
+  features: { home_loans: false, loans: false, tools: false, real_estate_guide: false, whatsapp: true, ai_agents: false },
 };
 
 function makeRequest(path: string, method: string, body?: unknown, origin = "http://localhost:3000") {

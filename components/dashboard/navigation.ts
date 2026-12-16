@@ -1,4 +1,5 @@
 import type { UiIconName } from "@/components/ui-icon";
+import { getAiAccessSummary, type AiNavigationUser } from "@/lib/ai/navigation";
 import { hasAgencyFeature, type AgencyFeatures } from "@/lib/features";
 import { getWhatsAppAccessSummary, type WhatsAppNavigationUser } from "@/lib/whatsapp/navigation";
 
@@ -23,7 +24,8 @@ export type DashboardNavigationUser = {
   role: "super_admin" | "agency_admin" | "agent";
   agency_is_active?: boolean;
   features?: AgencyFeatures;
-} & WhatsAppNavigationUser;
+} & WhatsAppNavigationUser &
+  AiNavigationUser;
 
 function whatsappItemIcon(href: string): UiIconName {
   if (href.endsWith("/contacts")) return "customers";
@@ -44,17 +46,23 @@ export function getSuperAdminNavGroups({
   toolsEnabled = true,
   guideEnabled = true,
   globalWhatsAppEnabled = false,
+  globalAiEnabled = true,
 }: {
   onSubpage?: boolean;
   homeLoansEnabled?: boolean;
   toolsEnabled?: boolean;
   guideEnabled?: boolean;
   globalWhatsAppEnabled?: boolean;
+  globalAiEnabled?: boolean;
 } = {}): NavGroup[] {
   const dashHref = (hash: string) => (onSubpage ? `/dashboard${hash}` : hash);
   const whatsappAccess = getWhatsAppAccessSummary({
     user: { role: "super_admin" },
     globalEnabled: globalWhatsAppEnabled,
+  });
+  const aiAccess = getAiAccessSummary({
+    user: { role: "super_admin" },
+    globalEnabled: globalAiEnabled,
   });
 
   const groups: NavGroup[] = [
@@ -150,16 +158,34 @@ export function getSuperAdminNavGroups({
     });
   }
 
+  if (aiAccess.navItems.length > 0) {
+    groups.push({
+      label: "AI PLATFORM",
+      collapsible: true,
+      defaultOpen: true,
+      dropdownLabel: "AI Platform",
+      dropdownIcon: "sparkles",
+      items: aiAccess.navItems.map((item) => ({
+        label: item.label,
+        href: item.href,
+        icon: item.icon,
+        matchPrefixes: [item.href],
+      })),
+    });
+  }
+
   return groups;
 }
 
 export function getDashboardNavGroups({
   user,
   globalWhatsAppEnabled = false,
+  globalAiEnabled = false,
   onSubpage = false,
 }: {
   user: DashboardNavigationUser;
   globalWhatsAppEnabled?: boolean;
+  globalAiEnabled?: boolean;
   onSubpage?: boolean;
 }): NavGroup[] {
   const toolsEnabled = hasAgencyFeature(user, "tools");
@@ -174,6 +200,7 @@ export function getDashboardNavGroups({
       toolsEnabled,
       guideEnabled,
       globalWhatsAppEnabled,
+      globalAiEnabled,
     });
   }
 
@@ -182,6 +209,10 @@ export function getDashboardNavGroups({
   const whatsappAccess = getWhatsAppAccessSummary({
     user,
     globalEnabled: globalWhatsAppEnabled,
+  });
+  const aiAccess = getAiAccessSummary({
+    user,
+    globalEnabled: globalAiEnabled,
   });
 
   const workspaceItems: NavItem[] = [
@@ -271,6 +302,22 @@ export function getDashboardNavGroups({
         href: item.href,
         icon: whatsappItemIcon(item.href),
         matchPrefixes: [item.href],
+      })),
+    });
+  }
+
+  if (aiAccess.navItems.length > 0) {
+    groups.push({
+      label: "AI STUDIO",
+      collapsible: true,
+      defaultOpen: true,
+      dropdownLabel: "AI Studio",
+      dropdownIcon: "sparkles",
+      items: aiAccess.navItems.map((item) => ({
+        label: item.label,
+        href: item.href,
+        icon: item.icon,
+        matchPrefixes: item.href === "/dashboard/ai" ? ["/dashboard/ai"] : [item.href],
       })),
     });
   }
