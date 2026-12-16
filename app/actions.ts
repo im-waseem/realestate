@@ -1509,6 +1509,10 @@ export async function updateAgencyFeature(form: FormData) {
   revalidatePath("/dashboard/marketing/whatsapp/inbox");
   revalidatePath("/dashboard/settings/integrations/whatsapp");
   revalidatePath("/dashboard/ai");
+  revalidatePath("/dashboard/ai/assistant");
+  revalidatePath("/dashboard/ai/whatsapp");
+  revalidatePath("/dashboard/ai/follow-ups");
+  revalidatePath("/dashboard/ai/advanced");
   revalidatePath("/dashboard/ai/agents");
   revalidatePath("/dashboard/ai/agents/new");
   revalidatePath("/dashboard/ai/skills");

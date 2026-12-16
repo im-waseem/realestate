@@ -4,7 +4,7 @@ import { hasAgencyFeature } from "@/lib/features";
 export type AiNavItem = {
   label: string;
   href: string;
-  icon: "overview" | "sparkles" | "plus" | "leads" | "settings" | "shield" | "document" | "customers";
+  icon: "overview" | "sparkles" | "plus" | "leads" | "settings" | "shield" | "document" | "customers" | "whatsapp";
 };
 
 export type AiNavigationUser = Pick<User, "role"> & {
@@ -62,18 +62,9 @@ export function getAiAccessSummary({
   const isAgencyAdmin = user.role === "agency_admin";
   const items: AiNavItem[] = [
     { label: "AI Overview", href: "/dashboard/ai", icon: "overview" },
-    { label: "Agents", href: "/dashboard/ai/agents", icon: "sparkles" },
-    ...(isAgencyAdmin
-      ? [{ label: "Agent Builder", href: "/dashboard/ai/agents/new", icon: "plus" as const }]
-      : []),
-    { label: "Skills", href: "/dashboard/ai/skills", icon: "shield" },
-    { label: "Knowledge", href: "/dashboard/ai/knowledge", icon: "document" },
-    { label: "Memory", href: "/dashboard/ai/memory", icon: "customers" },
-    { label: "Routines", href: "/dashboard/ai/routines", icon: "sparkles" },
-    { label: "Approvals", href: "/dashboard/ai/approvals", icon: "shield" },
-    { label: "Conversations", href: "/dashboard/ai/conversations", icon: "leads" },
-    { label: "Usage & Credits", href: "/dashboard/ai/usage", icon: "overview" },
-    { label: "Settings", href: "/dashboard/ai/settings", icon: "settings" },
+    { label: "AI Assistant", href: "/dashboard/ai/assistant", icon: "sparkles" },
+    { label: "WhatsApp Automation", href: "/dashboard/ai/whatsapp", icon: "whatsapp" },
+    { label: "Follow-ups & Approvals", href: "/dashboard/ai/follow-ups", icon: "shield" },
   ];
 
   return {
