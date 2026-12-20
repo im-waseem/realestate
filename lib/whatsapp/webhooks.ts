@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import type { NormalizedProviderWebhookCandidate } from "@/lib/whatsapp/providers/types";
 import { detectWhatsAppOptOut, loadAgencyOptOutPhrases } from "./opt-out";
 
 const metaChangeSchema = z.object({
@@ -406,6 +407,88 @@ function logWebhookIntake(details: Record<string, unknown>) {
   );
 }
 
+async function enqueueResolvedWebhookCandidate(options: {
+  admin: ReturnType<typeof createSupabaseAdminClient>;
+  connection: ActiveConnectionMatch;
+  dedupKey: string;
+  eventType: string;
+  phoneNumberId: string;
+  wabaId: string;
+  ephemeralInboundText?: string;
+  buildEventPayload: (customPhrases: string[]) => Record<string, unknown>;
+  optOutPhraseCache: Map<string, string[]>;
+}): Promise<{ status: "enqueued" | "duplicate"; eventId?: string }> {
+  const { admin, connection } = options;
+
+  const { data: existingDedup } = await admin
+    .from("whatsapp_webhook_events")
+    .select("id")
+    .eq("dedup_key", options.dedupKey)
+    .maybeSingle();
+
+  if (existingDedup?.id) {
+    return { status: "duplicate" };
+  }
+
+  let customPhrases = options.optOutPhraseCache.get(connection.agency_id);
+  if (!customPhrases && options.eventType === "inbound_message") {
+    customPhrases = await loadAgencyOptOutPhrases(connection.agency_id);
+    options.optOutPhraseCache.set(connection.agency_id, customPhrases);
+  }
+
+  const minimizedPayload = options.buildEventPayload(customPhrases || []);
+
+  const { data: insertedEvent, error: insertEventError } = await admin
+    .from("whatsapp_webhook_events")
+    .insert({
+      dedup_key: options.dedupKey,
+      agency_id: connection.agency_id,
+      connection_id: connection.id,
+      phone_number_id: options.phoneNumberId || connection.phone_number_id,
+      waba_id: options.wabaId || connection.waba_id,
+      event_type: options.eventType,
+      event_payload: minimizedPayload,
+      processing_status: "pending",
+    })
+    .select("id")
+    .single();
+
+  if (insertEventError || !insertedEvent?.id) {
+    if (insertEventError && /duplicate|unique|23505/i.test(insertEventError.message)) {
+      return { status: "duplicate" };
+    }
+    throw new Error(
+      `Unable to persist WhatsApp webhook event: ${insertEventError?.message || "unknown error"}`,
+    );
+  }
+
+  const { error: queueError } = await admin.from("whatsapp_job_queue").insert({
+    agency_id: connection.agency_id,
+    connection_id: connection.id,
+    job_type: "process_webhook_event",
+    idempotency_key: `webhook_job:${insertedEvent.id}`,
+    payload: {
+      webhookEventId: insertedEvent.id,
+      eventType: options.eventType,
+    },
+    status: "queued",
+  });
+
+  if (queueError && !/duplicate|unique|23505/i.test(queueError.message)) {
+    throw new Error(`Unable to enqueue WhatsApp webhook job: ${queueError.message}`);
+  }
+
+  logWebhookIntake({
+    status: "enqueued",
+    agency_id: connection.agency_id,
+    connection_id: connection.id,
+    event_type: options.eventType,
+    webhook_event_id: insertedEvent.id,
+  });
+
+  return { status: "enqueued", eventId: insertedEvent.id };
+}
+
 /**
  * Persist deduplicated webhook events and enqueue PostgreSQL durable jobs
  * (`whatsapp_job_queue`), resolving agency ownership strictly from `whatsapp_connections`.
@@ -424,25 +507,23 @@ export async function ingestWhatsAppWebhookPayload(
   const ephemeralInboundTexts: Record<string, string> = {};
 
   for (const candidate of candidates) {
-    // 1. Deduplicate prior to resolving/enqueuing
-    const { data: existingDedup } = await admin
-      .from("whatsapp_webhook_events")
-      .select("id")
-      .eq("dedup_key", candidate.dedupKey)
-      .maybeSingle();
-
-    if (existingDedup?.id) {
-      duplicates += 1;
-      continue;
-    }
-
-    // 2. Resolve owning agency strictly from trusted DB connection records
     const connection = await resolveConnectionForWebhook({
       wabaId: candidate.wabaId,
       phoneNumberId: candidate.phoneNumberId,
     });
 
     if (!connection) {
+      const { data: existingUnknownDedup } = await admin
+        .from("whatsapp_webhook_events")
+        .select("id")
+        .eq("dedup_key", candidate.dedupKey)
+        .maybeSingle();
+
+      if (existingUnknownDedup?.id) {
+        duplicates += 1;
+        continue;
+      }
+
       ignoredUnknown += 1;
       await admin.from("whatsapp_webhook_events").insert({
         dedup_key: candidate.dedupKey,
@@ -466,70 +547,30 @@ export async function ingestWhatsAppWebhookPayload(
       continue;
     }
 
-    // 3. Load agency opt-out phrases once per agency for inbound message checks
-    let customPhrases = optOutPhraseCache.get(connection.agency_id);
-    if (!customPhrases && candidate.eventType === "inbound_message") {
-      customPhrases = await loadAgencyOptOutPhrases(connection.agency_id);
-      optOutPhraseCache.set(connection.agency_id, customPhrases);
-    }
-
-    const minimizedPayload = candidate.buildEventPayload(customPhrases || []);
-
-    const { data: insertedEvent, error: insertEventError } = await admin
-      .from("whatsapp_webhook_events")
-      .insert({
-        dedup_key: candidate.dedupKey,
-        agency_id: connection.agency_id,
-        connection_id: connection.id,
-        phone_number_id: candidate.phoneNumberId || connection.phone_number_id,
-        waba_id: candidate.wabaId || connection.waba_id,
-        event_type: candidate.eventType,
-        event_payload: minimizedPayload,
-        processing_status: "pending",
-      })
-      .select("id")
-      .single();
-
-    if (insertEventError || !insertedEvent?.id) {
-      if (insertEventError && /duplicate|unique|23505/i.test(insertEventError.message)) {
-        duplicates += 1;
-        continue;
-      }
-      throw new Error(
-        `Unable to persist WhatsApp webhook event: ${insertEventError?.message || "unknown error"}`,
-      );
-    }
-
-    // 4. Enqueue onto PostgreSQL durable queue (whatsapp_job_queue)
-    const { error: queueError } = await admin.from("whatsapp_job_queue").insert({
-      agency_id: connection.agency_id,
-      connection_id: connection.id,
-      job_type: "process_webhook_event",
-      idempotency_key: `webhook_job:${insertedEvent.id}`,
-      payload: {
-        webhookEventId: insertedEvent.id,
-        eventType: candidate.eventType,
-      },
-      status: "queued",
+    const res = await enqueueResolvedWebhookCandidate({
+      admin,
+      connection,
+      dedupKey: candidate.dedupKey,
+      eventType: candidate.eventType,
+      phoneNumberId: candidate.phoneNumberId,
+      wabaId: candidate.wabaId,
+      ephemeralInboundText: candidate.ephemeralInboundText,
+      buildEventPayload: candidate.buildEventPayload,
+      optOutPhraseCache,
     });
 
-    if (queueError && !/duplicate|unique|23505/i.test(queueError.message)) {
-      throw new Error(`Unable to enqueue WhatsApp webhook job: ${queueError.message}`);
+    if (res.status === "duplicate") {
+      duplicates += 1;
+      continue;
     }
 
     enqueued += 1;
-    persistedEventIds.push(insertedEvent.id);
-    if (candidate.ephemeralInboundText) {
-      ephemeralInboundTexts[insertedEvent.id] = candidate.ephemeralInboundText;
+    if (res.eventId) {
+      persistedEventIds.push(res.eventId);
+      if (candidate.ephemeralInboundText) {
+        ephemeralInboundTexts[res.eventId] = candidate.ephemeralInboundText;
+      }
     }
-
-    logWebhookIntake({
-      status: "enqueued",
-      agency_id: connection.agency_id,
-      connection_id: connection.id,
-      event_type: candidate.eventType,
-      webhook_event_id: insertedEvent.id,
-    });
   }
 
   return {
@@ -537,6 +578,60 @@ export async function ingestWhatsAppWebhookPayload(
     enqueued,
     duplicates,
     ignoredUnknown,
+    persistedEventIds,
+    ephemeralInboundTexts,
+  };
+}
+
+/**
+ * Ingest normalized webhook candidates for an already verified BSP provider connection
+ * (e.g. Interakt), guaranteeing tenant isolation and replay deduplication.
+ */
+export async function ingestProviderWebhookCandidates(options: {
+  connection: ActiveConnectionMatch;
+  candidates: NormalizedProviderWebhookCandidate[];
+}): Promise<WebhookIngestionResult> {
+  const admin = createSupabaseAdminClient();
+  const optOutPhraseCache = new Map<string, string[]>();
+
+  let enqueued = 0;
+  let duplicates = 0;
+  const persistedEventIds: string[] = [];
+  const ephemeralInboundTexts: Record<string, string> = {};
+
+  for (const candidate of options.candidates) {
+    const scopedDedupKey = `${options.connection.id}:${candidate.dedupKey}`;
+    const res = await enqueueResolvedWebhookCandidate({
+      admin,
+      connection: options.connection,
+      dedupKey: scopedDedupKey,
+      eventType: candidate.eventType,
+      phoneNumberId: options.connection.phone_number_id,
+      wabaId: options.connection.waba_id,
+      ephemeralInboundText: candidate.ephemeralInboundText,
+      buildEventPayload: candidate.buildEventPayload,
+      optOutPhraseCache,
+    });
+
+    if (res.status === "duplicate") {
+      duplicates += 1;
+      continue;
+    }
+
+    enqueued += 1;
+    if (res.eventId) {
+      persistedEventIds.push(res.eventId);
+      if (candidate.ephemeralInboundText) {
+        ephemeralInboundTexts[res.eventId] = candidate.ephemeralInboundText;
+      }
+    }
+  }
+
+  return {
+    received: options.candidates.length,
+    enqueued,
+    duplicates,
+    ignoredUnknown: 0,
     persistedEventIds,
     ephemeralInboundTexts,
   };

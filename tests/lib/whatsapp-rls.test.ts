@@ -35,6 +35,7 @@ async function setupWhatsAppDb() {
   const waMigration = readSql("sql/migrations/20270103_whatsapp_multi_tenant.sql");
   const waInboxMigration = readSql("sql/migrations/20270104_whatsapp_inbox_handoff.sql");
   const waHardeningMigration = readSql("sql/migrations/20270105_whatsapp_hardening.sql");
+  const waMultiProviderMigration = readSql("sql/migrations/20270113_whatsapp_multi_provider.sql");
   // Apply twice to verify migration idempotency
   await db.exec(waMigration);
   await db.exec(waMigration);
@@ -42,6 +43,8 @@ async function setupWhatsAppDb() {
   await db.exec(waInboxMigration);
   await db.exec(waHardeningMigration);
   await db.exec(waHardeningMigration);
+  await db.exec(waMultiProviderMigration);
+  await db.exec(waMultiProviderMigration);
 
   await db.exec(`
     INSERT INTO auth.users (id, email) VALUES
@@ -156,10 +159,13 @@ describe("WhatsApp multi-tenant SQL migration & RLS isolation", () => {
       db.query("SELECT encrypted_access_token FROM public.whatsapp_connections"),
     ).rejects.toThrow(/permission denied/i);
 
-    // Even super_admin cannot SELECT encrypted_access_token over authenticated role
+    // Even super_admin cannot SELECT encrypted_access_token or encrypted_webhook_secret over authenticated role
     await asUser(db, ADMIN_ID);
     await expect(
       db.query("SELECT encrypted_access_token FROM public.whatsapp_connections"),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(
+      db.query("SELECT encrypted_webhook_secret FROM public.whatsapp_connections"),
     ).rejects.toThrow(/permission denied/i);
 
     // Anon has zero access

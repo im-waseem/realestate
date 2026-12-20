@@ -15,7 +15,12 @@ import {
   sanitizeWhatsAppConnection,
   WhatsAppServiceError,
 } from "./onboarding";
-import type { WhatsAppConnectionSafe, WhatsAppTemplate } from "./types";
+import {
+  decryptConnectionProviderCredentials,
+  getWhatsAppProviderAdapter,
+} from "./providers/registry";
+import type { WhatsAppProviderId } from "./types";
+import type { WhatsAppConnection, WhatsAppConnectionSafe, WhatsAppTemplate } from "./types";
 
 export const templateFilterSchema = z.object({
   connectionId: z.string().uuid().or(z.literal("")).optional().default(""),
@@ -125,7 +130,7 @@ async function resolveAgencyConnectionSecret(options: {
   const admin = createSupabaseAdminClient();
   const { data: conn, error } = await admin
     .from("whatsapp_connections")
-    .select("id,agency_id,waba_id,connection_status,encrypted_access_token")
+    .select("id,agency_id,provider,waba_id,connection_status,encrypted_access_token")
     .eq("id", options.connectionId)
     .eq("agency_id", options.agencyId)
     .maybeSingle();
@@ -135,6 +140,12 @@ async function resolveAgencyConnectionSecret(options: {
   }
   if (!conn) {
     throw new WhatsAppServiceError("WhatsApp connection not found in your agency.", 404);
+  }
+  if (conn.provider && conn.provider !== "meta_cloud") {
+    throw new WhatsAppServiceError(
+      "This provider does not support live Meta template synchronization. Register your approved template name directly in NammaBhoomi Templates.",
+      400,
+    );
   }
   if (conn.connection_status !== "connected" || !conn.encrypted_access_token) {
     throw new WhatsAppServiceError(
@@ -157,27 +168,75 @@ export async function syncWhatsAppTemplatesFromMeta(options: {
   connectionId: string;
   fetchImpl?: MetaFetchLike;
 }): Promise<{ syncedCount: number; templates: WhatsAppTemplate[] }> {
-  const { conn, accessToken, serverConfig } = await resolveAgencyConnectionSecret({
-    agencyId: options.agencyId,
-    connectionId: options.connectionId,
-  });
+  const admin = createSupabaseAdminClient();
+  const { data: connRow, error: connErr } = await admin
+    .from("whatsapp_connections")
+    .select("*")
+    .eq("id", options.connectionId)
+    .eq("agency_id", options.agencyId)
+    .maybeSingle();
 
-  let metaTemplates;
-  try {
-    metaTemplates = await fetchWabaTemplates({
-      wabaId: conn.waba_id,
-      accessToken,
-      config: serverConfig,
-      fetchImpl: options.fetchImpl,
-    });
-  } catch (err) {
-    if (err instanceof MetaGraphApiError) {
-      throw new WhatsAppServiceError(err.message, err.status);
-    }
-    throw err;
+  if (connErr) {
+    throw new WhatsAppServiceError(`Unable to load WhatsApp connection: ${connErr.message}`, 500);
+  }
+  if (!connRow) {
+    throw new WhatsAppServiceError("WhatsApp connection not found in your agency.", 404);
+  }
+  const fullConn = connRow as WhatsAppConnection;
+  if (fullConn.connection_status !== "connected" || !fullConn.encrypted_access_token) {
+    throw new WhatsAppServiceError(
+      "This WhatsApp connection is not active. Reconnect it before syncing templates.",
+      409,
+    );
   }
 
-  const admin = createSupabaseAdminClient();
+  const providerId = (fullConn.provider || "meta_cloud") as WhatsAppProviderId;
+  let metaTemplates;
+
+  if (providerId === "meta_cloud") {
+    const serverConfig = getWhatsAppServerConfig();
+    const accessToken = decryptWhatsAppToken(fullConn.encrypted_access_token, {
+      aad: `${options.agencyId}:${fullConn.id}`,
+    });
+    try {
+      metaTemplates = await fetchWabaTemplates({
+        wabaId: fullConn.waba_id,
+        accessToken,
+        config: serverConfig,
+        fetchImpl: options.fetchImpl,
+      });
+    } catch (err) {
+      if (err instanceof MetaGraphApiError) {
+        throw new WhatsAppServiceError(err.message, err.status);
+      }
+      throw err;
+    }
+  } else {
+    const adapter = getWhatsAppProviderAdapter(providerId);
+    if (!adapter.metadata.capabilities.templateSync || !adapter.fetchTemplates) {
+      throw new WhatsAppServiceError(
+        `${adapter.metadata.name} does not support automatic template sync. Register your approved template name directly in NammaBhoomi.`,
+        400,
+      );
+    }
+    const credentials = decryptConnectionProviderCredentials(fullConn);
+    const synced = await adapter.fetchTemplates({
+      connection: fullConn,
+      credentials,
+      fetchImpl: options.fetchImpl,
+    });
+    metaTemplates = synced.map((t) => ({
+      metaTemplateId: t.externalTemplateId,
+      templateName: t.templateName,
+      category: t.category,
+      language: t.language,
+      components: t.components,
+      approvalStatus: t.approvalStatus,
+      rejectionReason: t.rejectionReason,
+    }));
+  }
+
+  const conn = fullConn;
   const nowIso = new Date().toISOString();
 
   for (const tpl of metaTemplates) {

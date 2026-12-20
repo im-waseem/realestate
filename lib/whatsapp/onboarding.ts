@@ -26,7 +26,7 @@ import {
 import type { WhatsAppConnectionSafe } from "./types";
 
 export const SAFE_WHATSAPP_CONNECTION_COLUMNS =
-  "id,agency_id,provider,is_primary,meta_business_id,waba_id,phone_number_id,display_phone_number,verified_name,token_key_version,token_expires_at,connection_status,phone_number_status,quality_rating,messaging_limit_tier,webhook_subscribed,last_sync_at,last_error,connected_by,disconnected_by,created_at,updated_at,disconnected_at" as const;
+  "id,agency_id,provider,connection_label,provider_account_id,webhook_secret_key_version,webhook_path_token,provider_config,is_primary,meta_business_id,waba_id,phone_number_id,display_phone_number,verified_name,token_key_version,token_expires_at,connection_status,phone_number_status,quality_rating,messaging_limit_tier,webhook_subscribed,last_sync_at,last_error,connected_by,disconnected_by,created_at,updated_at,disconnected_at" as const;
 
 const ONBOARDING_STATE_TTL_MS = 15 * 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -139,6 +139,7 @@ export function sanitizeWhatsAppConnection(
 ): WhatsAppConnectionSafe {
   const clean = { ...row };
   delete clean.encrypted_access_token;
+  delete clean.encrypted_webhook_secret;
   return clean as unknown as WhatsAppConnectionSafe;
 }
 
@@ -887,13 +888,13 @@ export async function getWhatsAppIntegrationStatus(options: {
     const serverConfig = getWhatsAppServerConfig();
     const { data: secretRows } = await admin
       .from("whatsapp_connections")
-      .select("id,waba_id,phone_number_id,connection_status,encrypted_access_token")
+      .select("id,provider,waba_id,phone_number_id,connection_status,encrypted_access_token")
       .eq("agency_id", options.agencyId)
       .neq("connection_status", "disconnected");
 
     const nowIso = new Date().toISOString();
     for (const secretRow of secretRows || []) {
-      if (!secretRow.encrypted_access_token) continue;
+      if (secretRow.provider !== "meta_cloud" || !secretRow.encrypted_access_token) continue;
       try {
         const token = decryptWhatsAppToken(secretRow.encrypted_access_token, {
           aad: `${options.agencyId}:${secretRow.id}`,
@@ -987,7 +988,7 @@ export async function disconnectWhatsAppConnection(options: {
 
   const { data: existing, error: fetchError } = await admin
     .from("whatsapp_connections")
-    .select("id,agency_id,waba_id,phone_number_id,connection_status,encrypted_access_token")
+    .select("id,agency_id,provider,waba_id,phone_number_id,connection_status,encrypted_access_token")
     .eq("id", connectionId)
     .eq("agency_id", options.agencyId)
     .maybeSingle();
@@ -1014,9 +1015,13 @@ export async function disconnectWhatsAppConnection(options: {
     .eq("connection_id", connectionId)
     .in("campaign_status", ["scheduled", "queued"]);
 
-  // Best-effort unsubscribe from Meta webhooks if server config & token are intact.
+  // Best-effort unsubscribe from Meta webhooks if connection is Meta Cloud & server config/token are intact.
   let metaUnsubscribed = false;
-  if (existing.encrypted_access_token && getWhatsAppConfigStatus().embeddedSignupReady) {
+  if (
+    existing.provider === "meta_cloud" &&
+    existing.encrypted_access_token &&
+    getWhatsAppConfigStatus().embeddedSignupReady
+  ) {
     try {
       const serverConfig = getWhatsAppServerConfig();
       const token = decryptWhatsAppToken(existing.encrypted_access_token, {
@@ -1042,6 +1047,7 @@ export async function disconnectWhatsAppConnection(options: {
       is_primary: false,
       webhook_subscribed: false,
       encrypted_access_token: "",
+      encrypted_webhook_secret: "",
       token_expires_at: null,
       disconnected_by: options.user.id,
       disconnected_at: nowIso,

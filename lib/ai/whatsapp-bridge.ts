@@ -5,16 +5,15 @@ import { runAgentConversationTurn } from "@/lib/ai/runtime/engine";
 import type { AiAgent } from "@/lib/ai/types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getWhatsAppServerConfig } from "@/lib/whatsapp/config";
-import { decryptWhatsAppToken } from "@/lib/whatsapp/crypto";
-import {
-  sendWhatsAppTemplateMessage,
-  sendWhatsAppTextMessage,
-  type MetaFetchLike,
-} from "@/lib/whatsapp/meta-client";
+import type { MetaFetchLike } from "@/lib/whatsapp/meta-client";
 import {
   evaluateWhatsAppOutboundPolicy,
   validateAiWhatsAppReplyText,
 } from "@/lib/whatsapp/policy";
+import {
+  decryptConnectionProviderCredentials,
+  getWhatsAppProviderAdapter,
+} from "@/lib/whatsapp/providers/registry";
 import type {
   WhatsAppConnection,
   WhatsAppConsentPurpose,
@@ -291,42 +290,53 @@ export async function executeQueuedWhatsAppAiReplyJob(
     return { sent: false, skippedReason: policy.reason };
   }
 
-  const accessToken = decryptWhatsAppToken(conn.encrypted_access_token, {
-    aad: `${job.agency_id}:${conn.id}`,
-  });
-  const graphApiVersion = options.graphApiVersion || getWhatsAppServerConfig().graphApiVersion;
+  const providerId = conn.provider || "meta_cloud";
+  const adapter = getWhatsAppProviderAdapter(providerId);
+  const credentials = decryptConnectionProviderCredentials(conn);
+  const graphApiVersion =
+    providerId === "meta_cloud"
+      ? options.graphApiVersion || getWhatsAppServerConfig().graphApiVersion
+      : undefined;
 
   let metaMessageId: string;
   let charCount = 0;
 
   if (messageKind === "template") {
-    const res = await sendWhatsAppTemplateMessage({
-      phoneNumberId: conn.phone_number_id,
-      accessToken,
+    if (!adapter.metadata.capabilities.templateMessaging) {
+      return { sent: false, skippedReason: "provider_template_messaging_unsupported" };
+    }
+    const res = await adapter.sendTemplateMessage({
+      connection: conn,
+      credentials,
       toPhone: contact.phone_number,
       templateName: payload.templateName || "",
       languageCode: payload.templateLanguage || "en",
       components: payload.templateComponents,
-      config: { graphApiVersion },
+      idempotencyKey: job.id,
+      graphApiVersion,
       fetchImpl: options.fetchImpl,
     });
-    metaMessageId = res.metaMessageId;
+    metaMessageId = res.providerMessageId;
   } else {
+    if (!adapter.metadata.capabilities.textMessaging) {
+      return { sent: false, skippedReason: "provider_text_messaging_unsupported" };
+    }
     const text = (payload.replyText || "").trim();
     const validated = validateAiWhatsAppReplyText(text);
     if (!validated.valid) {
       return { sent: false, skippedReason: validated.reason || "invalid_reply_text" };
     }
     charCount = validated.text.length;
-    const res = await sendWhatsAppTextMessage({
-      phoneNumberId: conn.phone_number_id,
-      accessToken,
+    const res = await adapter.sendTextMessage({
+      connection: conn,
+      credentials,
       toPhone: contact.phone_number,
       text: validated.text,
-      config: { graphApiVersion },
+      idempotencyKey: job.id,
+      graphApiVersion,
       fetchImpl: options.fetchImpl,
     });
-    metaMessageId = res.metaMessageId;
+    metaMessageId = res.providerMessageId;
   }
 
   const nowIso = new Date().toISOString();
@@ -340,6 +350,7 @@ export async function executeQueuedWhatsAppAiReplyJob(
     template_name: messageKind === "template" ? payload.templateName || "" : "",
     content_metadata: {
       ai_generated: true,
+      provider: providerId,
       char_count: charCount,
       agent_id: payload.agentId || null,
       conversation_id: payload.conversationId || null,
@@ -355,6 +366,7 @@ export async function executeQueuedWhatsAppAiReplyJob(
     entity_type: "whatsapp_contact",
     entity_id: contact.id,
     metadata: {
+      provider: providerId,
       meta_message_id: metaMessageId,
       message_kind: messageKind,
       agent_id: payload.agentId || null,

@@ -99,10 +99,24 @@ export type WhatsAppJobStatus =
   | "dead_letter"
   | "cancelled";
 
+export type WhatsAppProviderId =
+  | "meta_cloud"
+  | "interakt"
+  | "aisensy"
+  | "wati"
+  | "gupshup"
+  | "msg91"
+  | "gallabox";
+
 export type WhatsAppConnectionSafe = {
   id: string;
   agency_id: string;
-  provider: "meta_cloud";
+  provider: WhatsAppProviderId;
+  connection_label?: string;
+  provider_account_id?: string;
+  webhook_secret_key_version?: string;
+  webhook_path_token?: string | null;
+  provider_config?: Record<string, unknown>;
   is_primary: boolean;
   meta_business_id: string;
   waba_id: string;
@@ -127,6 +141,7 @@ export type WhatsAppConnectionSafe = {
 
 export type WhatsAppConnection = WhatsAppConnectionSafe & {
   encrypted_access_token: string;
+  encrypted_webhook_secret?: string;
 };
 
 export type WhatsAppTemplate = {

@@ -7,14 +7,14 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 18px;
-  padding: 26px;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
 }
 
 .heroTitle {
   font-family: var(--serif);
-  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
+  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
   font-weight: 500;
   line-height: 1.15;
   margin: 6px 0 8px;
@@ -240,7 +240,21 @@
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--nb-border);
+}
+
+.actionGroupPrimary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.actionGroupDanger {
+  display: flex;
+  align-items: center;
 }
 
 .confirmBox {
@@ -301,9 +315,257 @@
   font-size: 0.88rem;
 }
 
+.optionsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.optionCard {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--nb-border);
+}
+
+.optionCardBody {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.optionCardFooter {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.optionCardFooter :global(.btn) {
+  width: 100%;
+}
+
+.optionCardActive {
+  border-color: var(--nb-accent);
+  box-shadow: 0 0 0 1px var(--nb-accent);
+}
+
+.stepList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepItem {
+  border: 1px solid var(--nb-border);
+  background: var(--nb-surface-elevated);
+  border-radius: var(--nb-radius-sm);
+  padding: 14px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.stepNumber {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--nb-success-bg);
+  color: var(--nb-success-text);
+  border: 1px solid var(--nb-success-border);
+  flex-shrink: 0;
+}
+
+.stepContent {
+  display: grid;
+  gap: 4px;
+}
+
+.stepContent strong {
+  font-size: 0.9rem;
+}
+
+.stepContent p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--nb-text-secondary);
+}
+
+.wizardFooterActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+
+.guideHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.providerPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.providerChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--nb-border);
+  background: var(--nb-surface-elevated);
+  color: var(--nb-text-primary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.providerChoiceActive {
+  border-color: var(--nb-accent);
+  background: var(--nb-success-bg);
+  color: var(--nb-success-text);
+}
+
+.providerChoiceDisabled {
+  opacity: 0.72;
+}
+
+.wizardCard {
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--nb-radius-sm);
+  border: 1px solid var(--nb-border);
+  background: var(--nb-surface-elevated);
+  color: var(--nb-text-primary);
+  font: inherit;
+}
+
+.capList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.webhookBox {
+  border: 1px solid var(--nb-success-border);
+  background: var(--nb-success-bg);
+  color: var(--nb-success-text);
+  border-radius: var(--nb-radius-sm);
+  padding: 14px 16px;
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 980px) {
+  .optionsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 860px) {
   .directoryCard,
   .featureList {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .optionsGrid,
+  .stepList,
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: 18px;
+  }
+
+  .wizardCard,
+  .connectionCard,
+  .optionCard,
+  .setupCard {
+    padding: 16px;
+  }
+
+  .heroActions,
+  .wizardFooterActions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .heroActions :global(.btn),
+  .wizardFooterActions :global(.btn) {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .connectionActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actionGroupPrimary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .actionGroupPrimary :global(.btn),
+  .actionGroupDanger :global(.btn) {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .auditRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .auditRow :global(.btn) {
+    width: 100%;
   }
 }

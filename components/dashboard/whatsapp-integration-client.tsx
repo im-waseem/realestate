@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/dashboard/toaster";
+import { WhatsAppProviderWizard } from "@/components/dashboard/whatsapp-provider-wizard";
 import {
   buildEmbeddedSignupEventKey,
   buildSafeSignupDiagnostic,
@@ -15,7 +17,8 @@ import {
   type EmbeddedSignupDiagnosticPayload,
 } from "@/lib/whatsapp/embedded-signup-events";
 import type { WhatsAppAuditSummary, WhatsAppStatusResponse } from "@/lib/whatsapp/onboarding";
-import type { WhatsAppConnectionSafe } from "@/lib/whatsapp/types";
+import { getWhatsAppProviderCatalogEntry, listWhatsAppProvidersCatalog } from "@/lib/whatsapp/providers/catalog";
+import type { WhatsAppConnectionSafe, WhatsAppProviderId } from "@/lib/whatsapp/types";
 import styles from "./whatsapp-integration.module.css";
 
 declare global {
@@ -47,6 +50,12 @@ type SignupSessionInfo = {
 };
 
 function formatStatusLabel(value: string) {
+  if (value === "connected") return "Connected";
+  if (value === "pending") return "Connecting";
+  if (value === "error" || value === "permission_revoked" || value === "token_expired") {
+    return "Connection needs attention";
+  }
+  if (value === "disconnected") return "Disconnected";
   return value.replace(/_/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
@@ -67,6 +76,8 @@ function auditLabel(eventType: string) {
     "whatsapp.reconnected": "WhatsApp Business reconnected",
     "whatsapp.disconnected": "WhatsApp connection disconnected",
     "whatsapp.primary_changed": "Primary WhatsApp number updated",
+    "whatsapp.provider_tested": "Provider connection health tested",
+    "whatsapp.provider_webhook_rejected": "Rejected unverified provider webhook",
     "whatsapp.duplicate_ownership_blocked": "Duplicate WABA / phone claim blocked",
     "whatsapp.signup_diagnostic": "Meta signup diagnostic captured",
     "whatsapp.code_exchange_failed": "Meta OAuth code exchange failed",
@@ -90,6 +101,18 @@ export function WhatsAppIntegrationClient({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [confirmDisconnectId, setConfirmDisconnectId] = useState<string | null>(null);
   const [isInsecureHttp, setIsInsecureHttp] = useState(false);
+  const [providerWizardOpen, setProviderWizardOpen] = useState(false);
+  const [selectedProviderId, setSelectedProviderId] = useState<WhatsAppProviderId>("interakt");
+  const [editingConnection, setEditingConnection] = useState<WhatsAppConnectionSafe | null>(null);
+  const [guideProviderId, setGuideProviderId] = useState<WhatsAppProviderId>("meta_cloud");
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+  const [manualTemplateConnId, setManualTemplateConnId] = useState<string | null>(null);
+  const [tplName, setTplName] = useState("");
+  const [tplLang, setTplLang] = useState("en");
+  const [tplCategory, setTplCategory] = useState<"UTILITY" | "MARKETING" | "AUTHENTICATION">("UTILITY");
+  const [tplBody, setTplBody] = useState("");
+  const providerCatalog = listWhatsAppProvidersCatalog();
 
   const onboardingStateRef = useRef<string | null>(null);
   const authCodeRef = useRef<string | null>(null);
@@ -525,6 +548,103 @@ export function WhatsAppIntegrationClient({
     }
   };
 
+  const handleTestSavedConnection = async (connectionId: string) => {
+    setErrorBanner(null);
+    setBusyAction(`test:${connectionId}`);
+    try {
+      const res = await fetch("/api/integrations/whatsapp/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "test_saved", connectionId }),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        testResult?: { ok: boolean; message: string };
+        connections?: WhatsAppConnectionSafe[];
+      };
+      if (!res.ok) {
+        throw new Error(json.error || "Unable to test connection health.");
+      }
+      if (json.connections) {
+        setStatus((prev) => ({ ...prev, connections: json.connections! }));
+      } else {
+        await refreshStatus(false);
+      }
+      const ok = Boolean(json.testResult?.ok);
+      toast(json.testResult?.message || (ok ? "Connection healthy." : "Connection needs attention."), ok ? "success" : "error");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unable to test connection health.";
+      setErrorBanner(message);
+      toast(message, "error");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRenameConnection = async (connectionId: string) => {
+    if (renameDraft.trim().length < 2) return;
+    setErrorBanner(null);
+    setBusyAction(`rename:${connectionId}`);
+    try {
+      const res = await fetch("/api/integrations/whatsapp/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "rename", connectionId, connectionLabel: renameDraft.trim() }),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        connections?: WhatsAppConnectionSafe[];
+      };
+      if (!res.ok) {
+        throw new Error(json.error || "Unable to rename connection.");
+      }
+      if (json.connections) {
+        setStatus((prev) => ({ ...prev, connections: json.connections! }));
+      }
+      setRenamingId(null);
+      toast("Connection name updated.", "success");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unable to rename connection.";
+      setErrorBanner(message);
+      toast(message, "error");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRegisterManualTemplate = async (connectionId: string) => {
+    setErrorBanner(null);
+    setBusyAction(`template:${connectionId}`);
+    try {
+      const res = await fetch("/api/integrations/whatsapp/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "register_manual_template",
+          connectionId,
+          templateName: tplName.trim(),
+          language: tplLang.trim(),
+          category: tplCategory,
+          bodyText: tplBody.trim(),
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error || "Unable to register approved template.");
+      }
+      setManualTemplateConnId(null);
+      setTplName("");
+      setTplBody("");
+      toast("Approved template registered for this WhatsApp provider.", "success");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unable to register template.";
+      setErrorBanner(message);
+      toast(message, "error");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const activeConnections = status.connections.filter((c) => c.connection_status !== "disconnected");
   const historicalConnections = status.connections.filter((c) => c.connection_status === "disconnected");
 
@@ -545,44 +665,150 @@ export function WhatsAppIntegrationClient({
 
       <section className={`panel ${styles.hero}`}>
         <div>
-          <p className="kicker">INTEGRATIONS · META WHATSAPP CLOUD API</p>
+          <p className="kicker">WHATSAPP BUSINESS CONNECTIONS</p>
           <h1 className={styles.heroTitle}>
-            WhatsApp Business <em>integration.</em>
+            Connect your WhatsApp Business <em>account.</em>
           </h1>
-          <p className="muted">
-            {agencyName} · Connect your agency&apos;s own WhatsApp Business Account through Meta Embedded Signup v4.
+          <p className="muted" style={{ margin: 0 }}>
+            {agencyName} · Connect your existing Indian WhatsApp provider or link directly through Meta.
           </p>
         </div>
         <div className={styles.heroActions}>
           <button
             type="button"
-            className="btn workspace-secondary"
+            className="btn small workspace-secondary"
             disabled={Boolean(busyAction) || status.migrationMissing || activeConnections.length === 0}
             onClick={() => void refreshStatus(true)}
           >
-            {busyAction === "refresh" ? "Syncing readiness…" : "Refresh readiness"}
+            {busyAction === "refresh" ? "Checking…" : "Refresh readiness"}
           </button>
-          {status.canManage && (
-            <button
-              type="button"
-              className="btn"
-              disabled={
-                Boolean(busyAction) ||
-                status.migrationMissing ||
-                !status.publicConfig.ready ||
-                (!sdkReady && !sdkFailed)
-              }
-              onClick={() => void startMetaSignup()}
-            >
-              {busyAction === "connect" || busyAction === "completing"
-                ? "Connecting with Meta…"
-                : activeConnections.length > 0
-                  ? "+ Connect another number"
-                  : "Connect with Meta"}
-            </button>
-          )}
+          <Link href="/dashboard/ai/whatsapp" className="btn small workspace-secondary">
+            AI Automation →
+          </Link>
         </div>
       </section>
+
+      <section className={styles.optionsGrid} aria-label="WhatsApp connection options">
+        <article className={`panel ${styles.optionCard}`}>
+          <div className={styles.optionCardBody}>
+            <span className={`${styles.pill} ${styles.pillInfo}`}>Option 1 · Official Meta</span>
+            <h2 style={{ margin: 0, fontSize: "1.12rem" }}>Connect through Meta</h2>
+            <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
+              Use Meta Embedded Signup v4 to connect directly with automatic webhook &amp; template sync.
+            </p>
+          </div>
+          <div className={styles.optionCardFooter}>
+            {status.canManage ? (
+              <button
+                type="button"
+                className="btn"
+                disabled={
+                  Boolean(busyAction) ||
+                  status.migrationMissing ||
+                  !status.publicConfig.ready ||
+                  (!sdkReady && !sdkFailed)
+                }
+                onClick={() => void startMetaSignup()}
+              >
+                {busyAction === "connect" || busyAction === "completing" ? "Connecting…" : "Connect with Meta"}
+              </button>
+            ) : (
+              <span className="muted">Admin only</span>
+            )}
+          </div>
+        </article>
+
+        <article className={`panel ${styles.optionCard} ${providerWizardOpen ? styles.optionCardActive : ""}`}>
+          <div className={styles.optionCardBody}>
+            <span className={`${styles.pill} ${styles.pillSuccess}`}>Option 2 · Existing BSP</span>
+            <h2 style={{ margin: 0, fontSize: "1.12rem" }}>Connect an existing provider</h2>
+            <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
+              Pick your current provider to open its guided API &amp; webhook setup:
+            </p>
+            <div className={styles.providerPills}>
+              {providerCatalog
+                .filter((p) => p.id !== "meta_cloud")
+                .map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`${styles.providerChoice} ${selectedProviderId === p.id ? styles.providerChoiceActive : ""}`}
+                    onClick={() => {
+                      setSelectedProviderId(p.id);
+                      setGuideProviderId(p.id);
+                      setEditingConnection(null);
+                      setProviderWizardOpen(true);
+                    }}
+                  >
+                    <span>{p.name}</span>
+                  </button>
+                ))}
+            </div>
+          </div>
+          <div className={styles.optionCardFooter}>
+            {status.canManage ? (
+              <button
+                type="button"
+                className="btn"
+                disabled={Boolean(busyAction) || status.migrationMissing}
+                onClick={() => {
+                  setEditingConnection(null);
+                  setGuideProviderId(selectedProviderId);
+                  setProviderWizardOpen(true);
+                }}
+              >
+                Set up {getWhatsAppProviderCatalogEntry(selectedProviderId).name}
+              </button>
+            ) : (
+              <span className="muted">Admin only</span>
+            )}
+          </div>
+        </article>
+
+        <article className={`panel ${styles.optionCard}`}>
+          <div className={styles.optionCardBody}>
+            <span className={styles.pill}>Option 3 · Guided Help</span>
+            <h2 style={{ margin: 0, fontSize: "1.12rem" }}>Need help connecting?</h2>
+            <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
+              Follow the 3-step guide below for any provider, or reach our onboarding team for live help linking your
+              existing number without interrupting active chats.
+            </p>
+          </div>
+          <div className={styles.optionCardFooter}>
+            <Link href="/contact" className="btn workspace-secondary">
+              Contact onboarding support
+            </Link>
+          </div>
+        </article>
+      </section>
+
+      {providerWizardOpen && status.canManage && (
+        <WhatsAppProviderWizard
+          key={`${editingConnection?.id || "new"}:${selectedProviderId}`}
+          selectedProvider={selectedProviderId}
+          providerCatalog={providerCatalog}
+          canManage={status.canManage}
+          editingConnection={editingConnection}
+          onSelectProvider={(id) => {
+            setSelectedProviderId(id);
+            setGuideProviderId(id);
+          }}
+          onConnected={({ connections, webhookUrl }) => {
+            setStatus((prev) => ({ ...prev, connections }));
+            setEditingConnection(null);
+            toast(
+              webhookUrl
+                ? "Provider saved! Paste the Webhook URL below into your provider dashboard."
+                : "WhatsApp provider connected cleanly.",
+              "success",
+            );
+          }}
+          onClose={() => {
+            setEditingConnection(null);
+            setProviderWizardOpen(false);
+          }}
+        />
+      )}
 
       {status.migrationMissing && (
         <section className={styles.bannerWarn} role="status">
@@ -634,156 +860,309 @@ export function WhatsAppIntegrationClient({
         </section>
       )}
 
-      <section className={`panel ${styles.directoryCard}`} aria-label="Official WhatsApp integration overview">
-        <div>
-          <div className={styles.providerHeader}>
-            <div className={styles.providerBadgeIcon} aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-              </svg>
-            </div>
-            <div>
-              <span className={`${styles.pill} ${activeConnections.length > 0 ? styles.pillSuccess : styles.pill}`}>
-                {activeConnections.length > 0
-                  ? `${activeConnections.length} active connection${activeConnections.length === 1 ? "" : "s"}`
-                  : "Not connected"}
-              </span>
-              <h2 style={{ margin: "6px 0 2px" }}>Official WhatsApp Business Platform</h2>
-              <p className="muted" style={{ margin: 0 }}>
-                Your agency owns its WABA, verified display phone number, templates, and customer consent records.
-              </p>
-            </div>
-          </div>
-
-          <ul className={styles.featureList}>
-            <li>Multi-tenant agency isolation via Meta Embedded Signup v4</li>
-            <li>Agency-owned WABA &amp; dedicated business phone number</li>
-            <li>Multiple WhatsApp numbers supported per agency workspace</li>
-            <li>Server-side Graph API token exchange &amp; webhook subscription</li>
-          </ul>
-        </div>
-
-        <aside className={styles.securityBox}>
-          <h3>Security &amp; isolation guarantees</h3>
-          <ul>
-            <li>Access tokens are encrypted at rest with versioned AES-256-GCM bound to your agency ID.</li>
-            <li>Meta credentials and app secrets never leave server handlers or reach browser JavaScript.</li>
-            <li>One active WABA or phone number ID cannot be claimed by another agency.</li>
-            <li>Connecting or disconnecting affects only {agencyName}.</li>
-          </ul>
-        </aside>
-      </section>
-
       <section aria-label="Agency WhatsApp connections" className={styles.connectionsGrid}>
         <div className="dashboard-section-heading">
           <div>
-            <p className="kicker">CONNECTED NUMBERS &amp; READINESS</p>
-            <h2>Active WhatsApp accounts</h2>
+            <p className="kicker">CONNECTED NUMBERS</p>
+            <h2>Active WhatsApp accounts ({activeConnections.length})</h2>
           </div>
           <p className="muted">
-            Connection, phone verification, quality rating, and webhook subscription statuses are tracked separately.
+            All connected numbers share one unified Inbox, Contact Ledger, and AI Assistant.
           </p>
         </div>
 
         {activeConnections.length === 0 ? (
-          <article className="panel" style={{ padding: "24px" }}>
-            <p style={{ margin: "0 0 6px", fontWeight: 600 }}>No active WhatsApp Business Account connected yet</p>
+          <article className="panel" style={{ padding: "22px" }}>
+            <p style={{ margin: "0 0 6px", fontWeight: 600 }}>No WhatsApp number connected yet</p>
             <p className="muted" style={{ margin: 0 }}>
-              Click <strong>Connect with Meta</strong> to authorize your Meta Business Portfolio, select or create your
-              WABA, verify your phone number, and subscribe NammaBhoomi webhooks for {agencyName}.
+              Choose <strong>Connect with Meta</strong> or pick your existing Indian BSP above to link your first
+              business number for {agencyName}.
             </p>
           </article>
         ) : (
           activeConnections.map((conn) => {
             const isConfirming = confirmDisconnectId === conn.id;
+            const providerMeta = getWhatsAppProviderCatalogEntry(conn.provider || "meta_cloud");
+            const isMeta = (conn.provider || "meta_cloud") === "meta_cloud";
             const isBusyThis =
               busyAction === `disconnect:${conn.id}` ||
               busyAction === `reconnect:${conn.id}` ||
-              busyAction === `primary:${conn.id}`;
+              busyAction === `primary:${conn.id}` ||
+              busyAction === `test:${conn.id}` ||
+              busyAction === `rename:${conn.id}` ||
+              busyAction === `template:${conn.id}`;
+            const providerWebhookUrl =
+              !isMeta && conn.webhook_path_token && typeof window !== "undefined"
+                ? `${window.location.origin}/api/webhooks/whatsapp/provider/${conn.provider}/${conn.webhook_path_token}`
+                : null;
 
             return (
               <article className={`panel ${styles.connectionCard}`} key={conn.id}>
                 <div className={styles.connectionTop}>
                   <div className={styles.connectionIdentity}>
                     <h3>
-                      <span>{conn.display_phone_number || conn.phone_number_id}</span>
+                      <span>{conn.connection_label || conn.display_phone_number || conn.phone_number_id}</span>
+                      <span className={`${styles.pill} ${isMeta ? styles.pill : styles.pillSuccess}`}>
+                        {providerMeta?.name || conn.provider}
+                      </span>
                       {conn.is_primary && <span className={`${styles.pill} ${styles.pillInfo}`}>Primary</span>}
                     </h3>
                     <p className="muted" style={{ margin: 0 }}>
-                      {conn.verified_name || "Display name pending"} · WABA <code>{conn.waba_id}</code>
+                      {conn.display_phone_number || conn.phone_number_id} ·{" "}
+                      {conn.verified_name || "Display name pending"}
+                      {conn.provider_account_id ? ` · Workspace ${conn.provider_account_id}` : ""}
                     </p>
                   </div>
                   <div className={styles.statusPills}>
                     <span className={`${styles.pill} ${statusTone(conn.connection_status)}`}>
-                      Connection: {formatStatusLabel(conn.connection_status)}
+                      {formatStatusLabel(conn.connection_status)}
                     </span>
                     <span className={`${styles.pill} ${statusTone(conn.phone_number_status)}`}>
-                      Phone: {formatStatusLabel(conn.phone_number_status || "unknown")}
+                      Number: {formatStatusLabel(conn.phone_number_status || "unknown")}
                     </span>
                     <span className={`${styles.pill} ${statusTone(conn.quality_rating)}`}>
                       Quality: {formatStatusLabel(conn.quality_rating || "unknown")}
                     </span>
                     <span className={`${styles.pill} ${conn.webhook_subscribed ? styles.pillSuccess : styles.pillWarn}`}>
-                      Webhook: {conn.webhook_subscribed ? "Subscribed" : "Pending"}
+                      Webhook: {conn.webhook_subscribed ? "Active" : "Setup needed"}
                     </span>
                   </div>
                 </div>
 
+                {providerMeta && (
+                  <div className={styles.capList} aria-label="Supported capabilities for this connection">
+                    <span className={styles.pill}>
+                      24h Replies: {providerMeta.capabilities.textMessaging ? "On" : "Off"}
+                    </span>
+                    <span className={styles.pill}>
+                      Templates: {providerMeta.capabilities.templateMessaging ? "On" : "Off"}
+                    </span>
+                    <span className={styles.pill}>
+                      Inbound Inbox: {providerMeta.capabilities.inboundWebhooks ? "On" : "Off"}
+                    </span>
+                    <span className={styles.pill}>
+                      Template Sync: {providerMeta.capabilities.templateSync ? "Auto" : "Manual"}
+                    </span>
+                  </div>
+                )}
+
                 <div className={styles.metaGrid}>
                   <div className={styles.metaCell}>
-                    <span>Phone Number ID</span>
+                    <span>Number Identifier</span>
                     <strong>{conn.phone_number_id}</strong>
                   </div>
                   <div className={styles.metaCell}>
-                    <span>Meta Business ID</span>
-                    <strong>{conn.meta_business_id || "Assigned in Meta"}</strong>
+                    <span>Account Reference</span>
+                    <strong>{conn.provider_account_id || conn.meta_business_id || conn.waba_id}</strong>
                   </div>
                   <div className={styles.metaCell}>
-                    <span>Messaging Limit</span>
+                    <span>Tier / Mode</span>
                     <strong>{conn.messaging_limit_tier || "Standard"}</strong>
                   </div>
                   <div className={styles.metaCell}>
-                    <span>Last Synced</span>
+                    <span>Last Verified</span>
                     <strong>
-                      {conn.last_sync_at ? new Date(conn.last_sync_at).toLocaleString("en-IN") : "Not synced yet"}
+                      {conn.last_sync_at ? new Date(conn.last_sync_at).toLocaleString("en-IN") : "Not tested yet"}
                     </strong>
                   </div>
                 </div>
 
+                {providerWebhookUrl && (
+                  <div className={styles.auditRow}>
+                    <span>
+                      <strong>{providerMeta?.name} Webhook URL:</strong>{" "}
+                      <code style={{ wordBreak: "break-all" }}>{providerWebhookUrl}</code>
+                    </span>
+                    <button
+                      type="button"
+                      className="btn small workspace-secondary"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(providerWebhookUrl);
+                        toast("Webhook URL copied to clipboard.", "success");
+                      }}
+                    >
+                      Copy URL
+                    </button>
+                  </div>
+                )}
+
                 {conn.last_error && (
                   <p className="muted" style={{ margin: 0, color: "var(--nb-danger-text)" }}>
-                    Last issue: {conn.last_error}
+                    Connection needs attention: {conn.last_error}
                   </p>
+                )}
+
+                {renamingId === conn.id && (
+                  <div className={styles.auditRow}>
+                    <input
+                      type="text"
+                      value={renameDraft}
+                      onChange={(e) => setRenameDraft(e.target.value)}
+                      placeholder="New connection nickname"
+                      style={{ flex: "1 1 220px", padding: "8px 10px" }}
+                    />
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button
+                        type="button"
+                        className="btn small"
+                        disabled={Boolean(busyAction) || renameDraft.trim().length < 2}
+                        onClick={() => void handleRenameConnection(conn.id)}
+                      >
+                        Save name
+                      </button>
+                      <button
+                        type="button"
+                        className="btn small workspace-secondary"
+                        onClick={() => setRenamingId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {manualTemplateConnId === conn.id && (
+                  <div className={styles.securityBox}>
+                    <h3>Register approved {providerMeta?.name} template</h3>
+                    <div className={styles.formGrid}>
+                      <div className={styles.field}>
+                        <label>Exact template code name</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. property_visit_reminder"
+                          value={tplName}
+                          onChange={(e) => setTplName(e.target.value)}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label>Language code</label>
+                        <input
+                          type="text"
+                          placeholder="en"
+                          value={tplLang}
+                          onChange={(e) => setTplLang(e.target.value)}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label>Category</label>
+                        <select
+                          value={tplCategory}
+                          onChange={(e) => setTplCategory(e.target.value as "UTILITY" | "MARKETING" | "AUTHENTICATION")}
+                        >
+                          <option value="UTILITY">Utility</option>
+                          <option value="MARKETING">Marketing</option>
+                          <option value="AUTHENTICATION">Authentication</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className={styles.field}>
+                      <label>Template text summary</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Hi {{1}}, your site visit for {{2}} is scheduled..."
+                        value={tplBody}
+                        onChange={(e) => setTplBody(e.target.value)}
+                      />
+                    </div>
+                    <div className={styles.heroActions}>
+                      <button
+                        type="button"
+                        className="btn small"
+                        disabled={Boolean(busyAction) || !tplName.trim() || !tplBody.trim()}
+                        onClick={() => void handleRegisterManualTemplate(conn.id)}
+                      >
+                        Save approved template
+                      </button>
+                      <button
+                        type="button"
+                        className="btn small workspace-secondary"
+                        onClick={() => setManualTemplateConnId(null)}
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 {status.canManage && (
                   <div className={styles.connectionActions}>
-                    {!conn.is_primary && activeConnections.length > 1 && (
+                    <div className={styles.actionGroupPrimary}>
                       <button
                         type="button"
                         className="btn small workspace-secondary"
                         disabled={Boolean(busyAction) || isBusyThis}
-                        onClick={() => void handleSetPrimary(conn.id)}
+                        onClick={() => void handleTestSavedConnection(conn.id)}
                       >
-                        Set as primary
+                        {busyAction === `test:${conn.id}` ? "Testing…" : "Test connection"}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn small workspace-secondary"
-                      disabled={Boolean(busyAction) || isBusyThis || !status.publicConfig.ready}
-                      onClick={() => void startMetaSignup(conn.id)}
-                    >
-                      {busyAction === `reconnect:${conn.id}` ? "Reconnecting…" : "Reconnect"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn small workspace-secondary"
-                      disabled={Boolean(busyAction) || isBusyThis}
-                      onClick={() => setConfirmDisconnectId(isConfirming ? null : conn.id)}
-                    >
-                      Disconnect
-                    </button>
+                      <button
+                        type="button"
+                        className="btn small workspace-secondary"
+                        disabled={Boolean(busyAction) || isBusyThis}
+                        onClick={() => {
+                          setRenamingId(conn.id);
+                          setRenameDraft(conn.connection_label || conn.display_phone_number || "");
+                        }}
+                      >
+                        Rename
+                      </button>
+                      {!providerMeta?.capabilities.templateSync && (
+                        <button
+                          type="button"
+                          className="btn small workspace-secondary"
+                          disabled={Boolean(busyAction) || isBusyThis}
+                          onClick={() =>
+                            setManualTemplateConnId(manualTemplateConnId === conn.id ? null : conn.id)
+                          }
+                        >
+                          + Template
+                        </button>
+                      )}
+                      {!conn.is_primary && activeConnections.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn small workspace-secondary"
+                          disabled={Boolean(busyAction) || isBusyThis}
+                          onClick={() => void handleSetPrimary(conn.id)}
+                        >
+                          Set primary
+                        </button>
+                      )}
+                      {isMeta ? (
+                        <button
+                          type="button"
+                          className="btn small workspace-secondary"
+                          disabled={Boolean(busyAction) || isBusyThis || !status.publicConfig.ready}
+                          onClick={() => void startMetaSignup(conn.id)}
+                        >
+                          {busyAction === `reconnect:${conn.id}` ? "Reconnecting…" : "Reconnect"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn small workspace-secondary"
+                          disabled={Boolean(busyAction) || isBusyThis}
+                          onClick={() => {
+                            setSelectedProviderId(conn.provider);
+                            setGuideProviderId(conn.provider);
+                            setEditingConnection(conn);
+                            setProviderWizardOpen(true);
+                          }}
+                        >
+                          Update keys
+                        </button>
+                      )}
+                    </div>
+                    <div className={styles.actionGroupDanger}>
+                      <button
+                        type="button"
+                        className="btn small danger-button"
+                        disabled={Boolean(busyAction) || isBusyThis}
+                        onClick={() => setConfirmDisconnectId(isConfirming ? null : conn.id)}
+                      >
+                        Disconnect
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -842,16 +1221,73 @@ export function WhatsAppIntegrationClient({
         )}
       </section>
 
-      <section className={styles.setupGrid} aria-label="Onboarding checklist and recent activity">
+      {(() => {
+        const activeGuide = getWhatsAppProviderCatalogEntry(guideProviderId);
+        return (
+          <section className={`panel ${styles.setupCard}`} aria-label="Step-by-step connection guide">
+            <div className={styles.guideHeader}>
+              <div>
+                <p className="kicker">OFFICIAL STEP-BY-STEP GUIDE</p>
+                <h2 style={{ margin: "4px 0 0", fontSize: "1.2rem" }}>
+                  How to connect {activeGuide.name}
+                </h2>
+              </div>
+              <a
+                href={activeGuide.docsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn small workspace-secondary"
+              >
+                Read {activeGuide.name} Docs ↗
+              </a>
+            </div>
+
+            <div className={styles.providerPills} role="tablist" aria-label="Select provider instructions">
+              {providerCatalog.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={item.id === guideProviderId}
+                  className={`${styles.providerChoice} ${item.id === guideProviderId ? styles.providerChoiceActive : ""}`}
+                  onClick={() => setGuideProviderId(item.id)}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+
+            <ol className={styles.stepList}>
+              {activeGuide.setupSteps.map((step, idx) => (
+                <li className={styles.stepItem} key={step.title}>
+                  <span className={styles.stepNumber} aria-hidden="true">
+                    {idx + 1}
+                  </span>
+                  <div className={styles.stepContent}>
+                    <strong>{step.title}</strong>
+                    <p>{step.detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+              <strong>Webhook events:</strong> <code>{activeGuide.webhookEventsLabel}</code>
+            </p>
+          </section>
+        );
+      })()}
+
+      <section className={styles.setupGrid} aria-label="Security guarantees and recent activity">
         <article className={`panel ${styles.setupCard}`}>
-          <p className="kicker">SETUP CHECKLIST</p>
-          <h3>Before connecting with Meta</h3>
-          <ol>
-            <li>Sign in as an approved <strong>agency_admin</strong> of {agencyName}.</li>
-            <li>Keep your Meta Business Portfolio administrator login and business phone number ready.</li>
-            <li>Verify the Meta App uses a <strong>WhatsApp Embedded Signup</strong> Login for Business configuration with <strong>WhatsApp Cloud API</strong>, <strong>WhatsApp accounts</strong> asset access, <code>whatsapp_business_management</code>, and <code>whatsapp_business_messaging</code>.</li>
-            <li>Complete account &amp; phone number selection before closing the popup, then confirm phone status turns connected before sending live campaigns.</li>
-          </ol>
+          <p className="kicker">SECURITY &amp; ISOLATION</p>
+          <h3>How your keys are protected</h3>
+          <ul>
+            <li>All API keys and webhook secrets are encrypted at rest via AES-256-GCM bound to your agency ID.</li>
+            <li>Credentials never leave server route handlers or reach browser JavaScript.</li>
+            <li>Each phone number can only belong to one active agency workspace at a time.</li>
+            <li>Inbound webhooks reject unauthenticated or forged signatures and deduplicate replays.</li>
+          </ul>
         </article>
 
         <article className={`panel ${styles.setupCard}`}>
@@ -859,7 +1295,7 @@ export function WhatsAppIntegrationClient({
           <h3>Recent integration events</h3>
           {status.auditLogs.length === 0 ? (
             <p className="muted" style={{ margin: 0 }}>
-              Connection, reconnection, duplicate-claim blocks, and disconnect events appear here.
+              Connection, key update, test, duplicate-claim block, and disconnect events appear here.
             </p>
           ) : (
             <div className={styles.auditList}>
