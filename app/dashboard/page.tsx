@@ -24,11 +24,8 @@ import {
   AgencyDetailsSection,
   AnalyticsAdminSection,
   GuideSection,
-  HomeLoansSection,
   InventorySection,
   LeadsSection,
-  LoanSettingsSection,
-  LoansAdminSection,
   OrdersSection,
   ServicesSection,
   TeamSection,
@@ -46,7 +43,6 @@ type DashboardQuery = {
   assignedTo?: string;
   propertyId?: string;
   openAgency?: string;
-  openLoanAgency?: string;
   range?: string;
 };
 
@@ -130,7 +126,6 @@ export default async function Dashboard({
 
   const isSuperAdmin = user.role === "super_admin";
   const toolsEnabled = hasAgencyFeature(user, "tools");
-  const homeLoansEnabled = hasAgencyFeature(user, "home_loans");
   const guideEnabled = hasAgencyFeature(user, "real_estate_guide");
   const whatsappAccess = getWhatsAppAccessSummary({ user, globalEnabled: globalWhatsAppEnabled });
 
@@ -148,11 +143,8 @@ export default async function Dashboard({
         "inventory",
         "orders",
         "team",
-        "loans",
-        "loan-settings",
         "analytics",
         ...(guideEnabled ? ["guide"] : []),
-        ...(homeLoansEnabled ? ["home-loans"] : []),
         ...(toolsEnabled ? ["tools", "services"] : []),
       ]
     : [
@@ -163,7 +155,6 @@ export default async function Dashboard({
         "leads",
         "team",
         ...(guideEnabled ? ["guide"] : []),
-        ...(homeLoansEnabled ? ["home-loans"] : []),
         ...(toolsEnabled ? ["tools", "services"] : []),
       ];
 
@@ -174,7 +165,7 @@ export default async function Dashboard({
       user={{ name: user.name, email: user.email, role: user.role }}
       agencyName={user.agency_name}
       navGroups={navGroups}
-      settingsHref={isSuperAdmin ? "#loan-settings" : "#agency-details"}
+      settingsHref={isSuperAdmin ? undefined : "#agency-details"}
       onLogout={logout}
     >
       <ActionToast event={query.toast} />
@@ -238,30 +229,6 @@ export default async function Dashboard({
         <DashboardSection id="guide" className="dashboard-section" deferMount>
           <Suspense fallback={<SectionSkeleton />}>
             <GuideSection toolsEnabled={toolsEnabled} />
-          </Suspense>
-        </DashboardSection>
-      )}
-
-      {homeLoansEnabled && (
-        <DashboardSection id="home-loans" className="dashboard-section" deferMount>
-          <Suspense fallback={<SectionSkeleton />}>
-            <HomeLoansSection user={user} />
-          </Suspense>
-        </DashboardSection>
-      )}
-
-      {isSuperAdmin && (
-        <DashboardSection id="loans" className="dashboard-section" deferMount>
-          <Suspense fallback={<SectionSkeleton />}>
-            <LoansAdminSection />
-          </Suspense>
-        </DashboardSection>
-      )}
-
-      {isSuperAdmin && (
-        <DashboardSection id="loan-settings" className="dashboard-section" deferMount>
-          <Suspense fallback={<SectionSkeleton />}>
-            <LoanSettingsSection />
           </Suspense>
         </DashboardSection>
       )}

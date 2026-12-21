@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { agencyCanonicalPath, hasActiveListingFilters } from "@/lib/seo/canonical";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { publicAgencyByIdOrSlug } from "@/lib/public-agency";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getPublicAgencyProperties } from "@/lib/agency-website/data";
 
 export async function generateAgencyCatalogMetadata(
   idOrSlug: string,
@@ -16,21 +16,29 @@ export async function generateAgencyCatalogMetadata(
     };
   }
 
+  if (agency.websiteConfig.published === false) {
+    return {
+      title: `${agency.name} | Website Offline`,
+      robots: { index: false, follow: false },
+    };
+  }
+
   const canonical = agencyCanonicalPath(agency);
   const place = [agency.city, agency.state].filter(Boolean).join(", ");
   const title = place ? `${agency.name} | Properties in ${place}` : `${agency.name} | Property Listings`;
-  const description = agency.description?.trim()
-    ? `${agency.description.trim().slice(0, 145)}${agency.description.trim().length > 145 ? "…" : ""}`
-    : `Explore customer-visible properties from ${agency.name}${place ? ` in ${place}` : ""}. View specifications, photos, and contact the agency directly on NammaBhoomi.`;
+  const rawDesc = (agency.websiteConfig.heroDescription || agency.description || "").trim();
+  const description = rawDesc
+    ? `${rawDesc.slice(0, 145)}${rawDesc.length > 145 ? "…" : ""}`
+    : `Explore verified properties from ${agency.name}${place ? ` in ${place}` : ""}. View specifications, photos, and contact the agency directly on NammaBhoomi.`;
 
   let hasListings = false;
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data } = await supabase.rpc("realty_public_agency_properties", {
-      target_agency_id: agency.id,
-      page_number: 1,
+    const result = await getPublicAgencyProperties({
+      agencyId: agency.id,
+      agencyName: agency.name,
+      limit: 1,
     });
-    hasListings = Boolean(data && data.length > 0);
+    hasListings = result.total > 0;
   } catch {
     hasListings = false;
   }
@@ -42,7 +50,7 @@ export async function generateAgencyCatalogMetadata(
     title,
     description,
     path: canonical,
-    ogImage: agency.logo_url || undefined,
+    ogImage: agency.logo_url || agency.websiteConfig.heroImageUrl || undefined,
     ogImageAlt: `${agency.name} property catalogue`,
     index: indexable,
     follow: true,

@@ -18,11 +18,6 @@ export const LazyDashboardTools = dynamic(
   { loading: () => <ChartSkeleton height={280} /> },
 );
 
-export const LazyHomeLoansBoard = dynamic(
-  () => import("@/components/dashboard/home-loans").then((mod) => mod.HomeLoansBoard),
-  { loading: () => <RecentEnquiriesSkeleton rows={5} /> },
-);
-
 export const LazyAgencyLeadQr = dynamic(
   () => import("@/components/dashboard/agency-lead-qr").then((mod) => mod.AgencyLeadQr),
   { loading: () => <ChartSkeleton height={180} />, ssr: false },

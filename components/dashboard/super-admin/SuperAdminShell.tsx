@@ -28,7 +28,6 @@ export function SuperAdminSubpageShell({
         onSubpage: true,
         globalWhatsAppEnabled,
       })}
-      settingsHref="/dashboard/admin/loan-settings"
       currentPath={currentPath}
       onLogout={logout}
       staticTitle={title}

@@ -42,14 +42,12 @@ function whatsappItemLabel(label: string): string {
 
 export function getSuperAdminNavGroups({
   onSubpage = false,
-  homeLoansEnabled = true,
   toolsEnabled = true,
   guideEnabled = true,
   globalWhatsAppEnabled = false,
   globalAiEnabled = true,
 }: {
   onSubpage?: boolean;
-  homeLoansEnabled?: boolean;
   toolsEnabled?: boolean;
   guideEnabled?: boolean;
   globalWhatsAppEnabled?: boolean;
@@ -97,29 +95,6 @@ export function getSuperAdminNavGroups({
     {
       label: "Administration",
       items: [
-        ...(homeLoansEnabled
-          ? [{ label: "Agency Loan Details", href: dashHref("#home-loans"), icon: "loans" as const }]
-          : []),
-        {
-          label: "Home loans",
-          href: "/dashboard/home-loans",
-          icon: "home",
-          matchPrefixes: ["/dashboard/home-loans"],
-        },
-        { label: "Loans by agency", href: dashHref("#loans"), icon: "loans" },
-        {
-          label: "Loan applications",
-          href: "/dashboard/admin/loans",
-          icon: "document",
-          matchPrefixes: ["/dashboard/admin/loans"],
-        },
-        { label: "Submitted documents", href: "/dashboard/admin/loans/documents", icon: "document" },
-        {
-          label: "Loan settings",
-          href: onSubpage ? "/dashboard/admin/loan-settings" : "#loan-settings",
-          icon: "settings",
-          matchPrefixes: ["/dashboard/admin/loan-settings"],
-        },
         { label: "Team & access", href: dashHref("#team"), icon: "team" },
         {
           label: "Import data",
@@ -189,14 +164,11 @@ export function getDashboardNavGroups({
   onSubpage?: boolean;
 }): NavGroup[] {
   const toolsEnabled = hasAgencyFeature(user, "tools");
-  const homeLoansEnabled = hasAgencyFeature(user, "home_loans");
-  const loansEnabled = hasAgencyFeature(user, "loans");
   const guideEnabled = hasAgencyFeature(user, "real_estate_guide");
 
   if (user.role === "super_admin") {
     return getSuperAdminNavGroups({
       onSubpage,
-      homeLoansEnabled,
       toolsEnabled,
       guideEnabled,
       globalWhatsAppEnabled,
@@ -236,26 +208,6 @@ export function getDashboardNavGroups({
 
   const toolItems: NavItem[] = [
     ...(toolsEnabled ? [{ label: "Service providers", href: dashHref("#services"), icon: "services" as const }] : []),
-    ...(loansEnabled
-      ? [
-          {
-            label: "Loan requests",
-            href: "/dashboard/loans",
-            icon: "loans" as const,
-            matchPrefixes: ["/dashboard/loans"],
-          },
-        ]
-      : []),
-    ...(homeLoansEnabled
-      ? [
-          {
-            label: "Home loans",
-            href: "/dashboard/home-loans",
-            icon: "home" as const,
-            matchPrefixes: ["/dashboard/home-loans"],
-          },
-        ]
-      : []),
     ...(toolsEnabled
       ? [
           {
@@ -285,7 +237,26 @@ export function getDashboardNavGroups({
     },
   ];
 
-  const groups: NavGroup[] = [{ label: "Workspace", items: workspaceItems }];
+  const groups: NavGroup[] = [
+    { label: "Workspace", items: workspaceItems },
+    {
+      label: "Marketing",
+      items: [
+        {
+          label: "Agency Website",
+          href: "/dashboard/marketing/website",
+          icon: "grid",
+          matchPrefixes: ["/dashboard/marketing/website"],
+        },
+        {
+          label: "QR Poster Designer",
+          href: "/dashboard/marketing/qr-poster",
+          icon: "photos",
+          matchPrefixes: ["/dashboard/marketing/qr-poster"],
+        },
+      ],
+    },
+  ];
 
   if (toolItems.length > 0) {
     groups.push({ label: "Tools & Settings", items: toolItems });

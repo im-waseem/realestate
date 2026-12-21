@@ -226,8 +226,6 @@ export default async function AdminAgenciesPage({
             <div className="agency-feature-controls">
               {(
                 [
-                  ["home_loans", "Home loans"],
-                  ["loans", "Loan applications"],
                   ["tools", "Tools"],
                   ["real_estate_guide", "Real estate guide"],
                   ["whatsapp", "WhatsApp Business integration"],

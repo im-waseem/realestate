@@ -3,6 +3,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useSyncExternalStore } from "react";
 import { agencySlug } from "@/lib/agency-slug";
+import { downloadSvgElementAsQrPng } from "@/lib/qr/export-qr-png";
 
 export function AgencyLeadQr({ agencyName, publicSlug }: { agencyId: string; agencyName: string; publicSlug?: string | null }) {
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
@@ -24,18 +25,21 @@ export function AgencyLeadQr({ agencyName, publicSlug }: { agencyId: string; age
     }
   }
 
-  function downloadQr() {
+  async function downloadQr() {
     const svg = document.querySelector<SVGSVGElement>("#agency-lead-qr svg");
     if (!svg || !url) return;
-    const copy = svg.cloneNode(true) as SVGSVGElement;
-    copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    const blob = new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml;charset=utf-8" });
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = objectUrl;
-    link.download = `${agencyName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "agency"}-lead-qr.svg`;
-    link.click();
-    URL.revokeObjectURL(objectUrl);
+    const baseName = agencyName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "agency";
+    const res = await downloadSvgElementAsQrPng(svg, {
+      size: 1024,
+      padding: 64,
+      backgroundColor: "#FFFFFF",
+      filename: `${baseName}-qr.png`,
+    });
+    if (res.ok) {
+      setShareMessage("QR PNG downloaded.");
+    } else if (res.error) {
+      setShareMessage(res.error);
+    }
   }
 
   return (
@@ -45,7 +49,7 @@ export function AgencyLeadQr({ agencyName, publicSlug }: { agencyId: string; age
         <h2>Agency enquiry QR</h2>
         <p className="muted">Share one link to your public profile and published listings. Clients can browse properties, view details, and contact your agency without signing in.</p>
         {url && <p className="agency-lead-qr-url"><a href={url} target="_blank" rel="noreferrer">{url}</a></p>}
-        <div className="agency-lead-qr-actions"><button className="btn" type="button" onClick={shareCatalog} disabled={!url}>Share agency catalog</button><button className="btn workspace-secondary" type="button" onClick={downloadQr} disabled={!url}>Download QR code</button></div>
+        <div className="agency-lead-qr-actions"><button className="btn" type="button" onClick={shareCatalog} disabled={!url}>Share agency catalog</button><button className="btn workspace-secondary" type="button" onClick={() => void downloadQr()} disabled={!url}>Download QR PNG</button></div>
         {shareMessage && <p className="agency-lead-qr-share-message" role="status">{shareMessage}</p>}
       </div>
       <div id="agency-lead-qr" className="agency-lead-qr-image" aria-label="QR code linking to the agency enquiry page">

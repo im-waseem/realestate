@@ -9,7 +9,7 @@ import styles from "./DashboardShell.module.css";
 
 type ViewState = { view: string; setView: (view: string) => void; collapsed: boolean; toggleCollapsed: () => void };
 const View = createContext<ViewState>({ view: "overview", setView: () => {}, collapsed: false, toggleCollapsed: () => {} });
-const sections = new Set(["overview", "agencies", "agency-details", "inventory", "leads", "orders", "home-loans", "loans", "loan-settings", "analytics", "tools", "services", "guide", "team", "platform-overview", "pending-approvals"]);
+const sections = new Set(["overview", "agencies", "agency-details", "inventory", "leads", "orders", "analytics", "tools", "services", "guide", "team", "platform-overview", "pending-approvals"]);
 const COLLAPSE_KEY = "nammabhoomi-sidebar-collapsed";
 const COLLAPSE_EVENT = "nammabhoomi-sidebar-collapse";
 

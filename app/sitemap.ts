@@ -54,12 +54,35 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.7,
     })),
-    ...agencies.map((agency) => ({
-      url: absoluteUrl(`/${encodeURIComponent(agency.slug)}`),
-      lastModified: agency.lastModified,
-      changeFrequency: "weekly" as const,
-      priority: 0.75,
-    })),
+    ...agencies.flatMap((agency) => {
+      const slugEncoded = encodeURIComponent(agency.slug);
+      return [
+        {
+          url: absoluteUrl(`/${slugEncoded}`),
+          lastModified: agency.lastModified,
+          changeFrequency: "weekly" as const,
+          priority: 0.75,
+        },
+        {
+          url: absoluteUrl(`/${slugEncoded}/properties`),
+          lastModified: agency.lastModified,
+          changeFrequency: "daily" as const,
+          priority: 0.7,
+        },
+        {
+          url: absoluteUrl(`/${slugEncoded}/about`),
+          lastModified: agency.lastModified,
+          changeFrequency: "monthly" as const,
+          priority: 0.65,
+        },
+        {
+          url: absoluteUrl(`/${slugEncoded}/contact`),
+          lastModified: agency.lastModified,
+          changeFrequency: "monthly" as const,
+          priority: 0.65,
+        },
+      ];
+    }),
     ...properties.map((property) => ({
       url: absoluteUrl(`/${encodeURIComponent(property.agencySlug)}/property/${encodeURIComponent(property.id)}`),
       lastModified: property.lastModified,

@@ -23,7 +23,7 @@ export function OverviewInsights({ months, propertyStatuses, enquiryStatuses, ag
   propertyStatuses: OverviewCount[];
   enquiryStatuses: OverviewCount[];
   agencies: OverviewAgency[];
-  totals: { properties: number; enquiries: number; orders: number; providers: number; loans: number; team: number; agencies: number };
+  totals: { properties: number; enquiries: number; orders: number; providers: number; team: number; agencies: number };
 }) {
   const max = Math.max(1, ...months.flatMap((month) => [month.listings, month.enquiries, month.deals]));
   const colors = { listings: "#648d67", enquiries: "#c49b4d", deals: "#7381aa" };
@@ -35,7 +35,6 @@ export function OverviewInsights({ months, propertyStatuses, enquiryStatuses, ag
     ["Team members", totals.team, "team", "/dashboard#team"],
     ...(totals.agencies > 0 ? [["Agencies", totals.agencies, "agencies", "/dashboard#agencies"] as [string, number, UiIconName, string]] : []),
     ...(totals.providers > 0 ? [["Service providers", totals.providers, "services", "/dashboard#services"] as [string, number, UiIconName, string]] : []),
-    ...(totals.loans > 0 ? [["Loan requests", totals.loans, "loans", "/dashboard#home-loans"] as [string, number, UiIconName, string]] : []),
   ];
   return <section className={styles.overviewInsights} aria-label="Workspace charts and detailed totals">
     <div className={styles.insightsHeading}><div><p className="kicker">WORKSPACE ACTIVITY</p><h2>Performance at a glance</h2><p>See recent activity, current status, and the records included in your export.</p></div><span className={styles.insightsIllustration} aria-hidden="true"><svg viewBox="0 0 72 72" fill="none"><path d="M11 59h51M16 54V37h10v17m6 0V25h10v29m6 0V14h10v40"/><path d="m14 30 14-9 11 1 17-12"/><circle cx="57" cy="10" r="3"/></svg></span></div>

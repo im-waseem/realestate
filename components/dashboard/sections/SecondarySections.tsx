@@ -2,10 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseData } from "@/lib/supabase/results";
-import type { LoanLead, Property, ServiceProvider, User } from "@/lib/db";
+import type { Property, ServiceProvider, User } from "@/lib/db";
 import type { AgencyFeatures } from "@/lib/features";
-import type { LoanProductType } from "@/lib/loan-products";
-import { LOAN_PRODUCT_IMAGES } from "@/lib/loan-products";
 import { getGuideArticles } from "@/lib/real-estate-guide";
 import type { WhatsAppAccessSummary } from "@/lib/whatsapp/navigation";
 import {
@@ -15,7 +13,6 @@ import {
   saveServiceProvider,
   setStaffActive,
   updateAgencyFeature,
-  updateAgencyLoanProduct,
   updateStaff,
 } from "@/app/actions";
 import { SubmitButton } from "@/components/dashboard/submit-button";
@@ -23,16 +20,14 @@ import { SearchableCollection } from "@/components/dashboard/searchable-collecti
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { AgencyCatalogLink } from "@/components/dashboard/agency-catalog-link";
 import { AdminAnalyticsPanel } from "@/components/dashboard/admin-analytics";
-import { AdminLoanSettingsPanel } from "@/components/dashboard/admin-loan-settings-panel";
 import { AgencyQrSecuritySettings } from "@/components/dashboard/agency-qr-security-settings";
+import { AgencyProfileView } from "@/components/dashboard/agency-profile-view";
 import {
   LazyAgencyInventorySelector,
-  LazyAgencyLeadQr,
   LazyAgencyProfileEditor,
   LazyDashboardTools,
   LazyEnquiriesTable,
   LazyGuideWorkspace,
-  LazyHomeLoansBoard,
   LazyOrderManagement,
   LazyPropertyTable,
 } from "@/components/dashboard/shared/LazyClients";
@@ -298,7 +293,6 @@ export async function LeadsSection({
 }) {
   const agencyId = user.agency_id || "";
   const supabase = await createSupabaseServerClient();
-  const homeLoansEnabled = user.features?.home_loans === true;
 
   const parsedPage = Number(query.leadsPage);
   const requestedPage = Number.isSafeInteger(parsedPage) && parsedPage > 0 && parsedPage <= 1_000_000 ? parsedPage : 1;
@@ -369,7 +363,6 @@ export async function LeadsSection({
           leads={leads}
           assignees={staff}
           properties={properties}
-          homeLoansEnabled={homeLoansEnabled}
           canShareRental
         />
       ) : (
@@ -410,57 +403,48 @@ export async function AgencyDetailsSection({
   if (!user.agency_id) return null;
   const supabase = await createSupabaseServerClient();
 
-  const [agencyResult, adminContactResult] = await Promise.all([
+  const [agencyResult, adminContactResult, publishedCountResult, totalCountResult] = await Promise.all([
     supabase.from("agencies").select("*").eq("id", user.agency_id).maybeSingle(),
     supabase.from("profiles").select("name,email").eq("agency_id", user.agency_id).eq("role", "agency_admin").limit(1).maybeSingle(),
+    supabase.from("properties").select("id", { count: "exact", head: true }).eq("agency_id", user.agency_id).eq("status", "active"),
+    supabase.from("properties").select("id", { count: "exact", head: true }).eq("agency_id", user.agency_id),
   ]);
 
   const agency = supabaseData(agencyResult.data, agencyResult.error, "Unable to load agency profile.") as AgencySummaryRecord;
+  const publishedPropertyCount = publishedCountResult.count ?? 0;
+  const totalPropertyCount = totalCountResult.count ?? 0;
 
   return (
-    <>
-      <div className="dashboard-section-heading">
-        <div>
-          <p className="kicker">YOUR BUSINESS PROFILE</p>
-          <h2>Agency details</h2>
-        </div>
-        <div className="property-page-actions">
-          <a className="btn small workspace-secondary" href="#services">Service providers</a>
-          <span className={`badge ${agency.status}`}>{agency.status}</span>
-        </div>
-      </div>
-
-      <LazyAgencyLeadQr agencyId={agency.id} agencyName={agency.name} publicSlug={agency.public_catalog_slug} />
-
-      <AgencyDetailsCard
-        agency={agency}
-        editable={user.role === "agency_admin"}
-        primaryContact={adminContactResult.data ?? undefined}
-      />
-
-      {user.role === "agency_admin" && <AgencyQrSecuritySettings agencyId={agency.id} />}
-
-      {whatsappAccess.canAccessHub && (
-        <section className="panel agency-qr-security-card" aria-labelledby="agency-whatsapp-integration-title">
-          <div>
-            <p className="kicker">INTEGRATIONS · META CLOUD API</p>
-            <h3 id="agency-whatsapp-integration-title">WhatsApp Business integration</h3>
-            <p className="muted">
-              Connect your agency&apos;s own WhatsApp Business Account via Meta Embedded Signup v4 and monitor connection readiness.
-            </p>
-          </div>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
-            <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp">Overview</Link>
-            <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/contacts">Contacts &amp; consent</Link>
-            <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/templates">Templates</Link>
-            <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/inbox">Inbox</Link>
-            {whatsappAccess.canManageIntegration && (
-              <Link className="btn small" href="/dashboard/settings/integrations/whatsapp">Open WhatsApp settings</Link>
-            )}
-          </div>
-        </section>
-      )}
-    </>
+    <AgencyProfileView
+      agency={agency}
+      primaryContact={adminContactResult.data ?? undefined}
+      publishedPropertyCount={publishedPropertyCount}
+      totalPropertyCount={totalPropertyCount}
+      canEdit={user.role === "agency_admin"}
+      qrSecuritySlot={user.role === "agency_admin" ? <AgencyQrSecuritySettings agencyId={agency.id} /> : null}
+      whatsappSlot={
+        whatsappAccess.canAccessHub ? (
+          <section className="panel agency-qr-security-card" aria-labelledby="agency-whatsapp-integration-title">
+            <div>
+              <p className="kicker">INTEGRATIONS · META &amp; BSP</p>
+              <h3 id="agency-whatsapp-integration-title">WhatsApp Business integration</h3>
+              <p className="muted">
+                Connect your agency&apos;s own WhatsApp Business Account via Meta Cloud API or supported Indian BSPs and monitor connection readiness.
+              </p>
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
+              <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp">Overview</Link>
+              <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/contacts">Contacts &amp; consent</Link>
+              <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/templates">Templates</Link>
+              <Link className="btn small workspace-secondary" href="/dashboard/marketing/whatsapp/inbox">Inbox</Link>
+              {whatsappAccess.canManageIntegration && (
+                <Link className="btn small" href="/dashboard/settings/integrations/whatsapp">Open WhatsApp settings</Link>
+              )}
+            </div>
+          </section>
+        ) : null
+      }
+    />
   );
 }
 
@@ -589,7 +573,7 @@ export async function AgenciesAdminSection({
 }) {
   const supabase = await createSupabaseServerClient();
 
-  const [agenciesRes, staffRes, propertiesRes, leadsSummaryRes, openAgencyLeadsRes, loanProductsRes, providersRes] = await Promise.all([
+  const [agenciesRes, staffRes, propertiesRes, leadsSummaryRes, openAgencyLeadsRes, providersRes] = await Promise.all([
     supabase.from("agencies").select("*").order("created_at", { ascending: false }),
     supabase.from("profiles").select("id,name,email,role,agency_id,is_active").neq("role", "super_admin").order("name"),
     supabase.from("properties").select("id,agency_id,title,intent,price,beds,area,locality,city,status,security_deposit,maintenance_fee,available_from,created_at,images"),
@@ -597,7 +581,6 @@ export async function AgenciesAdminSection({
     openAgencyId
       ? supabase.from("leads").select("*").eq("agency_id", openAgencyId).order("created_at", { ascending: false }).limit(50)
       : Promise.resolve({ data: [], error: null }),
-    supabase.from("agency_loan_products").select("agency_id,loan_type,enabled"),
     supabase.from("service_providers").select("*").order("category").order("name"),
   ]);
 
@@ -606,7 +589,6 @@ export async function AgenciesAdminSection({
   const properties = supabaseData(propertiesRes.data, propertiesRes.error, "Unable to load properties.") as Property[];
   const leadSummaryRows = supabaseData(leadsSummaryRes.data, leadsSummaryRes.error, "Unable to load lead summary.");
   const openAgencyLeads = supabaseData(openAgencyLeadsRes.data, openAgencyLeadsRes.error, "Unable to load agency enquiries.");
-  const agencyLoanProducts = supabaseData(loanProductsRes.data, loanProductsRes.error, "Unable to load agency loan products.") as { agency_id: string; loan_type: LoanProductType; enabled: boolean }[];
   const providers = supabaseData(providersRes.data, providersRes.error, "Unable to load service providers.");
 
   const staffById = new Map(staff.map((m) => [m.id, m.name]));
@@ -646,7 +628,6 @@ export async function AgenciesAdminSection({
             const userCount = staff.filter((m) => m.agency_id === agency.id).length;
             const agencyProps = properties.filter((p) => p.agency_id === agency.id);
             const agencyProviders = providers.filter((p) => p.agency_id === agency.id);
-            const enabledLoans = agencyLoanProducts.filter((item) => item.agency_id === agency.id && item.enabled).length;
             const isOpen = openAgencyId === agency.id;
             const enquiries = isOpen
               ? openAgencyLeads.map((lead) => ({
@@ -667,7 +648,7 @@ export async function AgenciesAdminSection({
                     <span>
                       <strong>{agency.name}</strong>
                       <small>
-                        {userCount} people · {agencyProps.length} properties · {leadStats.total} enquiries ({leadStats.open} open, {leadStats.closed} closed, {leadStats.lost} lost) · {enabledLoans} loan types enabled
+                        {userCount} people · {agencyProps.length} properties · {leadStats.total} enquiries ({leadStats.open} open, {leadStats.closed} closed, {leadStats.lost} lost)
                       </small>
                     </span>
                     <span className={`badge ${agency.status}`}>{agency.status}</span>
@@ -679,10 +660,9 @@ export async function AgenciesAdminSection({
 
                     <section className="panel agency-feature-controls" aria-label={`${agency.name} feature access`}>
                       <h3>Feature access</h3>
-                      {(["home_loans", "tools", "real_estate_guide", "whatsapp", "ai_agents"] as const).map((feature) => {
+                      {(["tools", "real_estate_guide", "whatsapp", "ai_agents"] as const).map((feature) => {
                         const enabled = agency.features[feature];
                         const labels = {
-                          home_loans: "Home loans",
                           tools: "Tools (service providers)",
                           real_estate_guide: "Real estate guide link",
                           whatsapp: "WhatsApp Business integration",
@@ -741,7 +721,6 @@ export async function AgenciesAdminSection({
                           leads={enquiries}
                           assignees={staff.filter((m) => m.agency_id === agency.id).map((m) => ({ id: m.id, name: m.name, agency_id: m.agency_id }))}
                           properties={agencyProps}
-                          homeLoansEnabled
                         />
                       ) : isOpen ? (
                         <p className="empty">This agency has no customer enquiries yet.</p>
@@ -768,125 +747,6 @@ export async function AgenciesAdminSection({
           })}
         />
       </div>
-    </>
-  );
-}
-
-export async function LoansAdminSection() {
-  const supabase = await createSupabaseServerClient();
-  const [agenciesRes, productsRes, typesRes, updatesRes] = await Promise.all([
-    supabase.from("agencies").select("id,name,status").order("name"),
-    supabase.from("agency_loan_products").select("agency_id,loan_type,enabled"),
-    supabase.from("loan_types").select("code,name,is_active").order("sort_order").order("name"),
-    supabase.from("activity").select("id,agency_id,actor,action,created_at").like("action", "Updated home-loan request:%").order("created_at", { ascending: false }).limit(8),
-  ]);
-
-  const agencies = supabaseData(agenciesRes.data, agenciesRes.error, "Unable to load agencies.");
-  const agencyLoanProducts = supabaseData(productsRes.data, productsRes.error, "Unable to load agency loan products.") as { agency_id: string; loan_type: LoanProductType; enabled: boolean }[];
-  const loanCatalog = supabaseData(typesRes.data, typesRes.error, "Unable to load loan types.").filter((i) => i.is_active).map((i) => ({ id: i.code, label: i.name }));
-  const recentLoanUpdates = supabaseData(updatesRes.data, updatesRes.error, "Unable to load loan updates.");
-  const agenciesById = new Map(agencies.map((a) => [a.id, a.name]));
-
-  return (
-    <>
-      <div className="dashboard-section-heading">
-        <div><p className="kicker">AGENCY FINANCING ACCESS</p><h2>Loans by agency</h2></div>
-        <p className="muted">Enable Personal, Business, Home, LAP, and Education loans separately for each agency.</p>
-      </div>
-      <section className="panel dashboard-section" aria-label="Recent agency loan updates">
-        <div className="dashboard-section-heading">
-          <div><p className="kicker">AGENCY ACTIVITY</p><h3>Recent loan updates</h3></div>
-          <Link className="btn small workspace-secondary" href="/dashboard/admin/loans">View loan applications</Link>
-        </div>
-        {recentLoanUpdates.length ? (
-          <div className="dashboard-list">
-            {recentLoanUpdates.map((entry) => (
-              <article className="workspace-card" key={entry.id}>
-                <p><strong>{entry.action}</strong></p>
-                <p className="muted">{entry.agency_id ? agenciesById.get(entry.agency_id) || "Agency" : "Platform"} · {entry.actor} · {new Date(entry.created_at).toLocaleString("en-IN")}</p>
-              </article>
-            ))}
-          </div>
-        ) : <p className="muted">Agency loan changes will appear here.</p>}
-      </section>
-      <div className="stack">
-        {agencies.map((agency) => (
-          <section className="panel" key={agency.id} aria-label={`${agency.name} loan products`}>
-            <div className="workspace-card-heading">
-              <div><p className="kicker">{agency.status.toUpperCase()} AGENCY · {agencyLoanProducts.filter((item) => item.agency_id === agency.id && item.enabled).length}/{loanCatalog.length} ACTIVE</p><h3>{agency.name}</h3></div>
-            </div>
-            <div className="agency-feature-controls">
-              {loanCatalog.map((product) => {
-                const enabled = agencyLoanProducts.some((item) => item.agency_id === agency.id && item.loan_type === product.id && item.enabled);
-                return (
-                  <form action={updateAgencyLoanProduct} className="agency-feature-control" key={product.id}>
-                    <input type="hidden" name="agency_id" value={agency.id} />
-                    <input type="hidden" name="loan_type" value={product.id} />
-                    <input type="hidden" name="enabled" value={enabled ? "false" : "true"} />
-                    <span className="agency-loan-product">
-                      {LOAN_PRODUCT_IMAGES[product.id] ? <Image src={LOAN_PRODUCT_IMAGES[product.id]} alt="" width={64} height={48} unoptimized /> : <span className="dashboard-sidebar-icon" aria-hidden="true">₹</span>}
-                      <span>{product.label}</span>
-                    </span>
-                    <span className={`badge ${enabled ? "active" : "suspended"}`}>{enabled ? "Enabled" : "Disabled"}</span>
-                    <SubmitButton className="btn small workspace-secondary">{enabled ? "Disable" : "Enable"}</SubmitButton>
-                  </form>
-                );
-              })}
-              {!loanCatalog.length && <p className="muted">Add an active loan type to configure agency access.</p>}
-            </div>
-          </section>
-        ))}
-      </div>
-    </>
-  );
-}
-
-export async function HomeLoansSection({ user }: { user: User }) {
-  const isSuperAdmin = user.role === "super_admin";
-  const supabase = await createSupabaseServerClient();
-
-  const [loanLeadsRes, staffRes, propertiesRes, agenciesRes] = await Promise.all([
-    (() => {
-      const q = supabase.from("loan_leads").select("*").order("created_at", { ascending: false });
-      return isSuperAdmin ? q : q.eq("agency_id", user.agency_id || "");
-    })(),
-    (() => {
-      const q = supabase.from("profiles").select("id,name,agency_id").neq("role", "super_admin").order("name");
-      return isSuperAdmin ? q : q.eq("agency_id", user.agency_id || "");
-    })(),
-    (() => {
-      const q = supabase.from("properties").select("id,title");
-      return isSuperAdmin ? q : q.eq("agency_id", user.agency_id || "");
-    })(),
-    isSuperAdmin ? supabase.from("agencies").select("id,name") : Promise.resolve({ data: [], error: null }),
-  ]);
-
-  const loanLeads = supabaseData(loanLeadsRes.data, loanLeadsRes.error, "Unable to load home-loan leads.") as LoanLead[];
-  const staff = supabaseData(staffRes.data, staffRes.error, "Unable to load staff.");
-  const properties = supabaseData(propertiesRes.data, propertiesRes.error, "Unable to load properties.");
-  const agencies = isSuperAdmin ? supabaseData(agenciesRes.data, agenciesRes.error, "Unable to load agencies.") : [];
-
-  const staffById = new Map(staff.map((m) => [m.id, m.name]));
-  const propById = new Map(properties.map((p) => [p.id, p.title]));
-  const agencyById = new Map(agencies.map((a) => [a.id, a.name]));
-
-  const rows = loanLeads.map((lead) => ({
-    ...lead,
-    agency_name: agencyById.get(lead.agency_id),
-    property_title: lead.property_id ? propById.get(lead.property_id) : undefined,
-    assignee_name: lead.assigned_to ? staffById.get(lead.assigned_to) : undefined,
-  }));
-
-  return (
-    <>
-      <div className="dashboard-section-heading">
-        <div>
-          <p className="kicker">FINANCING WORKSPACE</p>
-          <h2>{isSuperAdmin ? "Agency Loan Details" : "Loans pipeline"}</h2>
-        </div>
-        <p className="muted">{isSuperAdmin ? "Review and manage requests across every agency." : "Track each request and keep applications moving."}</p>
-      </div>
-      <LazyHomeLoansBoard leads={rows} assignees={staff} isAdmin={isSuperAdmin} />
     </>
   );
 }
@@ -1046,18 +906,6 @@ export function GuideSection({ toolsEnabled }: { toolsEnabled: boolean }) {
         <p className="muted">Browse the guide without leaving your agency dashboard.</p>
       </div>
       <LazyGuideWorkspace articles={articles} toolsEnabled={toolsEnabled} />
-    </>
-  );
-}
-
-export function LoanSettingsSection() {
-  return (
-    <>
-      <div className="dashboard-section-heading">
-        <div><p className="kicker">PLATFORM CONFIGURATION</p><h2>Loan settings</h2></div>
-        <p className="muted">Configure loan types, lenders, and commission rules without leaving the dashboard.</p>
-      </div>
-      <AdminLoanSettingsPanel />
     </>
   );
 }

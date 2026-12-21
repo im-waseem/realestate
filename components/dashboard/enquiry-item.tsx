@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { deleteLead, saveLead } from "@/app/actions";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
@@ -87,14 +86,12 @@ interface EnquiryDialogProps {
   lead: Lead & { agency_name?: string; property_title?: string; assignee_name?: string };
   assignees: { id: string; name: string }[];
   properties: (RentalShareProperty & { id: string; agency_id: string; status: string })[];
-  homeLoansEnabled: boolean;
-  loansEnabled?: boolean;
   canShareRental?: boolean;
   open: boolean;
   onClose: () => void;
 }
 
-export function EnquiryDialog({ lead, open, onClose, assignees, properties, homeLoansEnabled, loansEnabled = false, canShareRental = false }: EnquiryDialogProps) {
+export function EnquiryDialog({ lead, open, onClose, assignees, properties, canShareRental = false }: EnquiryDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const rentalProperties = properties.filter((property) => (property.intent === "rent" || property.intent === "lease") && property.status === "published");
   const preferredPropertyId = rentalProperties.some((property) => property.id === lead.property_id) ? lead.property_id || "" : rentalProperties[0]?.id || "";
@@ -139,10 +136,6 @@ export function EnquiryDialog({ lead, open, onClose, assignees, properties, home
         </span>
       </div>
       {lead.source === "website" && !lead.property_id && <EnquiryEditCode leadId={lead.id} agencyId={lead.agency_id} />}
-      {homeLoansEnabled && <Link className="btn small" href={`/dashboard/home-loans/new?source_lead_id=${encodeURIComponent(lead.id)}`}>
-        Request home loan
-      </Link>}
-      {loansEnabled && <Link className="btn small" href={`/dashboard/loans/new?source_lead_id=${encodeURIComponent(lead.id)}`}>Request loan</Link>}
       {canShareRental && ["rent", "lease"].includes(lead.intent.toLowerCase()) && rentalProperties.length > 0 && <section className={styles.whatsappShare}>
         <p className="kicker">SHARE RENT DETAILS</p>
         <h3>Prepare a WhatsApp message</h3>

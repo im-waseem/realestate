@@ -12,8 +12,8 @@ import { submitAgencyPropertyEnquiry } from "@/app/agency/enquiry-actions";
 import { agencySlug } from "@/lib/agency-slug";
 import { propertyImages } from "@/lib/property-images";
 import { publicAgencyByIdOrSlug } from "@/lib/public-agency";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { PublicAgencyPropertyDetail, PublicProperty } from "@/lib/supabase/database.types";
+import { getPublicAgencyProperties, getPublicAgencyPropertyDetail } from "@/lib/agency-website/data";
+import type { PublicAgencyPropertyDetail } from "@/lib/supabase/database.types";
 import { agencyCanonicalPath, propertyCanonicalPath } from "@/lib/seo/canonical";
 import { getLocalitySlugForCity } from "@/lib/seo/localities";
 import { buildPageMetadata } from "@/lib/seo/metadata";
@@ -63,12 +63,13 @@ export async function generateMetadata({
   const { slug, propertyId } = await params;
   const agency = await publicAgencyByIdOrSlug(slug);
   if (!agency) return { title: "Property listing", robots: { index: false, follow: false } };
-  const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("realty_public_agency_property_details", {
-    target_agency_id: agency.id,
-    target_property_id: propertyId,
+  const property = await getPublicAgencyPropertyDetail({
+    agencyId: agency.id,
+    agencyName: agency.name,
+    agencyPhone: agency.phone,
+    agencyWhatsapp: agency.whatsapp,
+    propertyId,
   });
-  const property = (data?.[0] || null) as PublicAgencyPropertyDetail | null;
   if (!property) {
     return { title: "Property listing unavailable", robots: { index: false, follow: false } };
   }
@@ -129,24 +130,23 @@ export default async function AgencyPropertyDetailPage({
   const [{ slug, propertyId }, query] = await Promise.all([params, searchParams]);
   const agency = await publicAgencyByIdOrSlug(slug);
   if (!agency) notFound();
-  const supabase = await createSupabaseServerClient();
-  const [detailResult, relatedResult] = await Promise.all([
-    supabase.rpc("realty_public_agency_property_details", {
-      target_agency_id: agency.id,
-      target_property_id: propertyId,
+  const [property, relatedResult] = await Promise.all([
+    getPublicAgencyPropertyDetail({
+      agencyId: agency.id,
+      agencyName: agency.name,
+      agencyPhone: agency.phone,
+      agencyWhatsapp: agency.whatsapp,
+      propertyId,
     }),
-    supabase.rpc("realty_public_agency_properties", {
-      target_agency_id: agency.id,
-      page_number: 1,
+    getPublicAgencyProperties({
+      agencyId: agency.id,
+      agencyName: agency.name,
+      limit: 6,
     }),
   ]);
-  if (detailResult.error) {
-    throw new Error("Unable to load this property. Apply sql/migrations/20261225_public_agency_property_detail.sql.");
-  }
-  const property = (detailResult.data?.[0] || null) as PublicAgencyPropertyDetail | null;
   if (!property) notFound();
 
-  const similarListings = ((relatedResult.data || []) as PublicProperty[])
+  const similarListings = relatedResult.items
     .filter((item) => item.id !== property.id)
     .slice(0, 3);
 
@@ -203,13 +203,13 @@ export default async function AgencyPropertyDetailPage({
     <main className={styles.page} style={detailTheme}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <header className={styles.topbar}>
-        <Link href={`${agencyPath}#agency-listings-title`} className={styles.back}>
-          ← <span>Back to listings</span>
+        <Link href={`${agencyPath}/properties`} className={styles.back}>
+          ← <span>All properties</span>
         </Link>
         <div className={styles.topbarRight}>
           <Link className={styles.brand} href={agencyPath}>
             {agency.logo_url ? <Image src={agency.logo_url} alt="" width={28} height={28} unoptimized /> : null}
-            {agency.card_title || agency.name}
+            {agency.name}
           </Link>
           <ThemeToggle compact />
         </div>

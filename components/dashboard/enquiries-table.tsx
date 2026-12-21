@@ -7,12 +7,10 @@ import { EnquiryDialog } from "./enquiry-item";
 import { EnquiryRow } from "./enquiry-item";
 import enquiryStyles from "./enquiry-item.module.css";
 
-export function EnquiriesTable({ leads, assignees, properties, homeLoansEnabled = false, loansEnabled = false, canShareRental = false }: {
+export function EnquiriesTable({ leads, assignees, properties, canShareRental = false }: {
   leads: (Lead & { agency_name?: string; property_title?: string; assignee_name?: string })[];
   assignees: { id: string; name: string; agency_id: string | null }[];
   properties: (RentalShareProperty & { id: string; agency_id: string; status: string })[];
-  homeLoansEnabled?: boolean;
-  loansEnabled?: boolean;
   canShareRental?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -51,7 +49,7 @@ export function EnquiriesTable({ leads, assignees, properties, homeLoansEnabled 
           lead={lead}
           assignees={assignees.filter((person) => person.agency_id === lead.agency_id)}
           properties={properties.filter((property) => property.agency_id === lead.agency_id)}
-          homeLoansEnabled={homeLoansEnabled} loansEnabled={loansEnabled} canShareRental={canShareRental}
+          canShareRental={canShareRental}
           open={isOpen(lead.id)}
           onClose={() => setOpenId(null)}
         />

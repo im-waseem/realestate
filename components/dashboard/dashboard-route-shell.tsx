@@ -45,11 +45,9 @@ export function DashboardRouteShellView({
       agencyName={isSuperAdmin ? undefined : agencyName || user.agency_name}
       navGroups={navGroups}
       settingsHref={
-        isSuperAdmin
-          ? "/dashboard/admin/loan-settings"
-          : user.role === "agency_admin"
-            ? "/dashboard#agency-details"
-            : undefined
+        !isSuperAdmin && user.role === "agency_admin"
+          ? "/dashboard#agency-details"
+          : undefined
       }
       currentPath={currentPath}
       onLogout={logout}

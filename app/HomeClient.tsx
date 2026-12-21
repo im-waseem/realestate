@@ -2,399 +2,134 @@
 
 import Link from "next/link";
 import { MotionReveal, MotionStagger } from "@/components/motion";
-import { UiIcon, type UiIconName } from "@/components/ui-icon";
-import {
-  AgencyStorefrontPreview,
-  EnquiryCrmPreview,
-  HeroDashboardPreview,
-  PropertyManagementPreview,
-  ReportsInsightsPreview,
-  TeamManagementPreview,
-} from "@/components/landing/ShowcasePreviews";
 import { DemoBookingForm } from "@/components/landing/DemoBookingForm";
+import {
+  AiAssistantShowcaseSection,
+  ShowcaseGallerySection,
+} from "@/components/landing/ProductShowcaseBlocks";
 import { HeroSection } from "@/components/marketing/HeroSection";
-import { AgencyCoreCards } from "@/components/marketing/AgencyCoreCards";
 import { MarketingFooter, MarketingHeader } from "@/components/marketing/MarketingChrome";
 import styles from "./landing.module.css";
 
-type LandingIconName =
-  | UiIconName
-  | "qr"
-  | "whatsapp"
-  | "calculator"
-  | "shield"
-  | "lock"
-  | "sparkles"
-  | "globe"
-  | "eyeOff"
-  | "userCheck";
-
-function LandingIcon({ name, size = 18 }: { name: LandingIconName; size?: number }) {
-  if (
-    name === "qr" ||
-    name === "whatsapp" ||
-    name === "calculator" ||
-    name === "shield" ||
-    name === "lock" ||
-    name === "sparkles" ||
-    name === "globe" ||
-    name === "eyeOff" ||
-    name === "userCheck"
-  ) {
-    const paths: Record<
-      "qr" | "whatsapp" | "calculator" | "shield" | "lock" | "sparkles" | "globe" | "eyeOff" | "userCheck",
-      React.ReactNode
-    > = {
-      qr: (
-        <>
-          <rect x="3" y="3" width="7" height="7" rx="1" />
-          <rect x="14" y="3" width="7" height="7" rx="1" />
-          <rect x="3" y="14" width="7" height="7" rx="1" />
-          <path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z" />
-        </>
-      ),
-      whatsapp: (
-        <>
-          <path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20l1.2-5.2A8.5 8.5 0 1 1 21 11.5Z" />
-          <path d="M9.5 9.2c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.5c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.6-.6c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.4-1.5.5-2.6.1-1.9-.7-4-2.8-4.7-4.7-.4-1.1-.3-2 .1-2.6Z" />
-        </>
-      ),
-      calculator: (
-        <>
-          <rect x="5" y="3" width="14" height="18" rx="2.5" />
-          <path d="M8.5 7.5h7M8.5 12h1.5M12 12h1.5M15.5 12h.5M8.5 15.5h1.5M12 15.5h1.5M15.5 15.5h.5" />
-        </>
-      ),
-      shield: (
-        <>
-          <path d="M12 3 4.5 6.5v5.8c0 4.9 3.2 8.2 7.5 9.2 4.3-1 7.5-4.3 7.5-9.2V6.5L12 3Z" />
-          <path d="m9.2 12.2 2 2 3.8-4" />
-        </>
-      ),
-      lock: (
-        <>
-          <rect x="5" y="11" width="14" height="10" rx="2" />
-          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-        </>
-      ),
-      sparkles: (
-        <>
-          <path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Z" />
-          <path d="M19 16l.8 1.7L21.5 18.5l-1.7.8L19 21l-.8-1.7-1.7-.8 1.7-.8L19 16Z" />
-        </>
-      ),
-      globe: (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M3.6 9h16.8M3.6 15h16.8" />
-          <path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" />
-        </>
-      ),
-      eyeOff: (
-        <>
-          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.2 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-          <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.8 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-          <path d="m2 2 20 20" />
-        </>
-      ),
-      userCheck: (
-        <>
-          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="3.5" />
-          <path d="m16 11 2 2 4-4" />
-        </>
-      ),
-    };
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        style={{ flexShrink: 0 }}
-      >
-        {paths[name]}
-      </svg>
-    );
-  }
-  return <UiIcon name={name} size={size} />;
-}
-
-const SHOWCASE_SECTIONS = [
-  {
-    id: "showcase-dashboard",
-    eyebrow: "01 · AGENCY DASHBOARD",
-    headline: "Your entire agency at a glance.",
-    description:
-      "Understand your agency's activity, property inventory, enquiries and team performance from one central dashboard.",
-    points: [
-      "Live KPI cards for total inventory, open enquiries, active deals, and tracked commissions",
-      "Interactive property & enquiry trend charts across configurable date ranges",
-      "Lead pipeline stage breakdown and recent customer enquiry feed",
-      "Workspace activity log keeping owners and admins aligned",
-    ],
-    href: "/features",
-    cta: "Explore Agency OS",
-    reversed: false,
-    renderVisual: () => <HeroDashboardPreview compact />,
-  },
-  {
-    id: "showcase-properties",
-    eyebrow: "02 · PROPERTY MANAGEMENT",
-    headline: "Every property, organised.",
-    description:
-      "Manage your agency's sale, rent and lease inventory with structured property details and publishing controls.",
-    points: [
-      "Structured specs for residential, commercial, and land properties",
-      "Status workflows across draft, active/published, sold, and rented",
-      "Photos, floor plans, PIN code coordinates, and Karnataka document readiness fields",
-      "Explicit publish/unpublish controls with bulk Excel import and export",
-    ],
-    href: "/features/property-management",
-    cta: "Explore Property Inventory",
-    reversed: true,
-    renderVisual: () => <PropertyManagementPreview />,
-  },
-  {
-    id: "showcase-crm",
-    eyebrow: "03 · ENQUIRY CRM",
-    headline: "Never lose track of a customer enquiry.",
-    description:
-      "Manage enquiries from first contact to site visit, negotiation and final closure.",
-    points: [
-      "Six structured pipeline stages: New, Contacted, Visit scheduled, Negotiating, Closed, and Lost",
-      "Agent assignment and internal follow-up notes per customer enquiry",
-      "Capture website, branded storefront, QR, walk-in, phone, and referral enquiries",
-      "Leads stay inside your agency workspace and are never shared with competing brokers",
-    ],
-    href: "/features/real-estate-crm",
-    cta: "Explore Enquiry CRM",
-    reversed: false,
-    renderVisual: () => <EnquiryCrmPreview />,
-  },
-  {
-    id: "showcase-team",
-    eyebrow: "04 · TEAM MANAGEMENT",
-    headline: "Keep your entire team connected.",
-    description:
-      "Organise agents, manage assignments and maintain visibility across agency operations.",
-    points: [
-      "Invite and manage agents under your approved agency workspace",
-      "Assign enquiries and monitor follow-up ownership cleanly",
-      "Role-scoped access distinguishing agency administrators from field agents",
-      "Pause or update staff accounts immediately when team rosters change",
-    ],
-    href: "/features/real-estate-crm",
-    cta: "See Team Workflows",
-    reversed: true,
-    renderVisual: () => <TeamManagementPreview />,
-  },
-  {
-    id: "showcase-storefront",
-    eyebrow: "05 · AGENCY STOREFRONT",
-    headline: "Your agency. Your brand. Your online presence.",
-    description:
-      "Give your agency a branded public catalogue that customers can access and share.",
-    points: [
-      "Dedicated public URL with your agency logo, tagline, colours, and RERA disclosure",
-      "Filterable customer property catalogue with grid and neighbourhood map views",
-      "Direct enquiry capture routed straight back into your agency CRM",
-      "Built-in scannable QR code synced automatically with live inventory",
-    ],
-    href: "/features/agency-website",
-    cta: "Explore Agency Storefronts",
-    reversed: false,
-    renderVisual: () => <AgencyStorefrontPreview />,
-  },
-  {
-    id: "showcase-insights",
-    eyebrow: "06 · REPORTS & INSIGHTS",
-    headline: "Make better decisions with business insights.",
-    description:
-      "Understand your agency's activity and track deals, enquiries and team performance.",
-    points: [
-      "Six-month grouped activity view comparing new listings, enquiries, and closed deals",
-      "Property and enquiry status breakdowns derived directly from saved workspace records",
-      "Deal register tracking agreed values, commission earned, and received payouts",
-      "One-click multi-sheet Excel (.xlsx) workbook export for reporting and audits",
-    ],
-    href: "/features/commission-management",
-    cta: "Explore Deals & Insights",
-    reversed: true,
-    renderVisual: () => <ReportsInsightsPreview />,
-  },
+const WORKSPACE_JUMP_LINKS = [
+  { href: "#platform", label: "Overview" },
+  { href: "#showcase-properties", label: "Properties" },
+  { href: "#showcase-crm", label: "Enquiry CRM" },
+  { href: "#ai-assistant", label: "AI Assistant" },
+  { href: "#whatsapp", label: "WhatsApp Inbox" },
+  { href: "#deals", label: "Deals & Commissions" },
+  { href: "#showcase-team", label: "Team & Services" },
+  { href: "#storefront", label: "Storefront & QR" },
+  { href: "#ai-setup", label: "AI Business Setup" },
 ] as const;
 
-const FEATURES = [
+const CAPABILITY_PILLARS = [
   {
-    title: "Property Inventory",
-    description: "Organise properties for sale, rent and lease with structured specs, photos, and status controls.",
-    icon: "home" as LandingIconName,
-    availability: "Core workspace",
+    eyebrow: "Inventory & Storefront",
+    title: "Structured Property Catalogue",
+    description:
+      "Manage residential, commercial, plotted, and rental listings with draft approvals, location coordinates, and public catalogue controls.",
+    href: "/features/property-management",
+    cta: "Inventory workflow",
   },
   {
-    title: "Enquiry CRM",
-    description: "Track customer conversations and enquiry progress from new lead to site visit and closure.",
-    icon: "leads" as LandingIconName,
-    availability: "Core workspace",
+    eyebrow: "Customer Operations",
+    title: "Tenant-Isolated Enquiry CRM",
+    description:
+      "Capture enquiries from your public storefront, QR scans, WhatsApp handoffs, and walk-ins inside a 6-stage sales pipeline.",
+    href: "/features/real-estate-crm",
+    cta: "Enquiry CRM workflow",
   },
   {
-    title: "Team Management",
-    description: "Manage agency agents, account status, and customer enquiry assignments in one place.",
-    icon: "team" as LandingIconName,
-    availability: "Core workspace",
-  },
-  {
-    title: "Deal Tracking",
-    description: "Track negotiations, closed sale and rental deals, and agency commission records.",
-    icon: "orders" as LandingIconName,
-    availability: "Core workspace",
-  },
-  {
-    title: "Branded Agency Storefront",
-    description: "Create a professional public agency catalogue with your own branding, map, and enquiry form.",
-    icon: "agencies" as LandingIconName,
-    availability: "Core workspace",
-  },
-  {
-    title: "QR Property Sharing",
-    description: "Share live agency catalogues and property details via scannable QR codes without stale PDFs.",
-    icon: "qr" as LandingIconName,
-    availability: "Core workspace",
-  },
-  {
-    title: "Reports & Analytics",
-    description: "Understand workspace activity across properties, enquiries, and deals with Excel export.",
-    icon: "chart" as LandingIconName,
-    availability: "Core workspace",
-  },
-  {
-    title: "WhatsApp Integration",
-    description: "Connect agency communication through WhatsApp where the integration is enabled and configured.",
-    icon: "whatsapp" as LandingIconName,
-    availability: "When enabled",
-  },
-  {
-    title: "Property Financial Tools",
-    description: "Use built-in EMI, stamp duty, rental yield, area conversion, and property comparison tools.",
-    icon: "calculator" as LandingIconName,
-    availability: "Workspace toolset",
+    eyebrow: "Team Execution",
+    title: "Agent Roles & Closures",
+    description:
+      "Assign leads cleanly across agents, log property deals, track earned versus received commissions, and keep admin controls restricted.",
+    href: "/features",
+    cta: "All Agency OS modules",
   },
 ] as const;
 
 const HOW_IT_WORKS_STEPS = [
   {
-    num: "01",
-    title: "Register your agency",
-    description: "Submit your agency details, RERA credentials, and request workspace access on NammaBhoomi.",
-    icon: "document" as LandingIconName,
+    step: "01",
+    title: "Set Up Your Agency Workspace",
+    description:
+      "Onboard your agency profile in minutes—enter details manually or import from a brochure PDF, spreadsheet, or public website before approving.",
   },
   {
-    num: "02",
-    title: "Complete verification",
-    description: "Our team verifies your agency submission and activates your workspace upon approval.",
-    icon: "shield" as LandingIconName,
+    step: "02",
+    title: "Add Inventory & Invite Agents",
+    description:
+      "Publish verified sale, rent, and lease listings to your storefront while keeping owner details inside your isolated tenant workspace.",
   },
   {
-    num: "03",
-    title: "Manage your business",
-    description: "Organise properties, enquiries, agents, deals, and your storefront from one workspace.",
-    icon: "overview" as LandingIconName,
+    step: "03",
+    title: "Capture Leads, Assist with AI & Close",
+    description:
+      "Route enquiries across your 6-stage CRM, enable AI enquiry replies and follow-up suggestions, connect WhatsApp, and track commissions cleanly.",
   },
 ] as const;
 
 const AGENCY_ROLES = [
   {
-    role: "Leadership",
-    title: "Agency Owners",
+    tag: "Agency Admin",
+    title: "Full Operational Control",
     description:
-      "Get clear visibility into property inventory, customer enquiries, agent activity, closed deals, and overall agency operations.",
-    capabilities: [
-      "Overview dashboard with period trends",
-      "Commission & deal register visibility",
-      "Storefront branding & RERA presentation",
+      "Agency administrators configure the brand storefront, invite agents, manage AI Assistant settings, and connect WhatsApp providers.",
+    points: [
+      "Invite & deactivate agency team members",
+      "Configure AI Assistant identity, knowledge & approvals",
+      "Connect supported WhatsApp Business providers",
+      "Approve properties, deals & commission records",
     ],
   },
   {
-    role: "Operations",
-    title: "Agency Administrators",
+    tag: "Real Estate Agents",
+    title: "Focused Sales Execution",
     description:
-      "Manage inventory, storefront publishing, team onboarding, agent assignments, and incoming customer enquiries.",
-    capabilities: [
-      "Add, activate, or pause agent accounts",
-      "Control public vs. private property visibility",
-      "Configure QR sharing and optional integrations",
+      "Agents work inside an uncluttered view focused on assigned enquiries, scheduled site visits, matching listings, and active deal closures.",
+    points: [
+      "Manage assigned enquiries & follow-up dates",
+      "Share public property pages & QR links quickly",
+      "Accept handed-off WhatsApp conversations",
+      "Log bookings, closures & commission status",
     ],
   },
   {
-    role: "Field & Sales",
-    title: "Real Estate Agents",
+    tag: "Security & Isolation",
+    title: "Strict Tenant Boundaries",
     description:
-      "Work with agency properties, follow up on assigned customer enquiries, schedule site visits, and update pipeline progress.",
-    capabilities: [
-      "Update enquiry stages and internal notes",
-      "Log walk-in, phone, and referral leads",
-      "Share live property links with clients",
+      "Every property, lead note, AI conversation, and deal belongs strictly to your agency with role-based permissions and masked phone safeguards.",
+    points: [
+      "Row-level tenant data isolation across workspaces",
+      "Privacy-aware WhatsApp inbox storage & opt-out flags",
+      "Human-in-the-loop review before saving AI imports",
+      "Role-restricted administrative settings & logs",
     ],
   },
 ] as const;
 
-const TRUST_PRINCIPLES: readonly {
-  title: string;
-  body: string;
-  icon: LandingIconName;
-}[] = [
-  {
-    title: "Agency data is isolated",
-    body: "Row-level tenant isolation separates your properties, enquiries, deals, and team records from other agencies.",
-    icon: "shield",
-  },
-  {
-    title: "Property inventory is private by default",
-    body: "Listings added to your workspace remain internal until your team chooses to publish them.",
-    icon: "lock",
-  },
-  {
-    title: "Public publishing is agency-controlled",
-    body: "You decide which listings appear on your branded storefront and can unpublish or mark them sold anytime.",
-    icon: "globe",
-  },
-  {
-    title: "Private owner contacts stay hidden",
-    body: "Customer-facing property pages never expose private owner phone numbers, emails, or exact internal addresses.",
-    icon: "eyeOff",
-  },
-  {
-    title: "Role-based workspace permissions",
-    body: "Distinct agency administrator and agent permissions protect sensitive settings, staff access, and operations.",
-    icon: "userCheck",
-  },
-];
-
-export default function HomeClient({
+export function HomeClient({
   year,
   businessEmail,
-  isAuthenticated = false,
-  workspaceHref = "/dashboard",
-  demoMode = false,
+  isAuthenticated,
+  workspaceHref,
+  demoMode,
 }: {
   year: number;
   businessEmail: string;
-  isAuthenticated?: boolean;
-  workspaceHref?: string;
-  demoMode?: boolean;
+  isAuthenticated: boolean;
+  workspaceHref: string;
+  demoMode: boolean;
 }) {
   return (
     <div className={styles.nbLanding} id="top">
-      <a href="#main-content" className="skip-link">
-        Skip to content
-      </a>
+      <div className={styles.ambientBackdrop} aria-hidden="true">
+        <div className={styles.ambientOrbTop} />
+        <div className={styles.ambientOrbLeft} />
+        <div className={styles.ambientGrid} />
+      </div>
 
       <MarketingHeader
         isHome
@@ -404,193 +139,427 @@ export default function HomeClient({
       />
 
       <main id="main-content" tabIndex={-1}>
-        {/* SECTIONS 4 - 7: CINEMATIC HERO WITH 4-LAYER BACKGROUND & WIDE DASHBOARD PREVIEW */}
-        <HeroSection />
+        {/* SECTION 1 — HERO */}
+        <HeroSection isAuthenticated={isAuthenticated} workspaceHref={workspaceHref} />
 
-        {/* SECTION 8: SMOOTH TRANSITION — EVERYTHING YOUR AGENCY NEEDS TO OPERATE SMARTER */}
-        <AgencyCoreCards />
-
-        {/* SECTION 6: PRODUCT SHOWCASE (A - F) */}
-        <section id="platform" className={styles.sectionPad} aria-labelledby="platform-heading">
+        {/* VALUE PROPOSITION ANCHOR STRIP */}
+        <div className={styles.platformAnchorStrip}>
           <div className={styles.container}>
-            <MotionReveal>
-              <header className={styles.sectionHeader}>
-                <span className={styles.eyebrowBadge}>
-                  <span className={styles.eyebrowDot} aria-hidden="true" />
-                  THE WORKSPACE
-                </span>
-                <h2 id="platform-heading" className={styles.sectionTitle}>
-                  One connected operating system for <span className={styles.sectionTitleEm}>every stage of your agency.</span>
-                </h2>
-                <p className={styles.sectionLead}>
-                  Replace fragmented spreadsheets, chat threads, and disconnected portals with structured tools built specifically for Indian real estate brokerages.
-                </p>
-              </header>
-            </MotionReveal>
-
-            <div className={styles.showcaseStack}>
-              {SHOWCASE_SECTIONS.map((item) => (
-                <MotionReveal key={item.id}>
-                  <article
-                    id={item.id}
-                    className={`${styles.showcaseItem} ${item.reversed ? styles.showcaseItemReversed : ""}`}
-                  >
-                    <div className={styles.showcaseCopy}>
-                      <span className={styles.eyebrowBadge}>
-                        <span className={styles.eyebrowDot} aria-hidden="true" />
-                        {item.eyebrow}
-                      </span>
-                      <h3>{item.headline}</h3>
-                      <p>{item.description}</p>
-                      <ul className={styles.showcasePoints}>
-                        {item.points.map((point) => (
-                          <li key={point}>
-                            <span className={styles.pointCheck} aria-hidden="true">
-                              <LandingIcon name="check" size={13} />
-                            </span>
-                            <span>{point}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <Link href={item.href} className={styles.showcaseLink}>
-                        <span>{item.cta}</span>
-                        <LandingIcon name="arrowRight" size={14} />
-                      </Link>
-                    </div>
-
-                    <div className={styles.showcaseVisual}>{item.renderVisual()}</div>
-                  </article>
-                </MotionReveal>
-              ))}
+            <div className={`${styles.glassCard} ${styles.platformAnchorBox}`}>
+              <p className={styles.platformAnchorLead}>
+                NammaBhoomi — Everything Your Real Estate Agency Needs, in One Place.
+              </p>
+              <nav className={styles.platformAnchorPills} aria-label="Product showcase sections">
+                {WORKSPACE_JUMP_LINKS.map((item) => (
+                  <a key={item.href} href={item.href} className={styles.platformAnchorPill}>
+                    {item.label}
+                  </a>
+                ))}
+              </nav>
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* SECTION 7: FEATURE GRID */}
-        <section id="features" className={`${styles.sectionPad} ${styles.bandSurface}`} aria-labelledby="features-heading">
+        {/* SECTION 2 — ONE DASHBOARD. YOUR ENTIRE AGENCY */}
+        <ShowcaseGallerySection
+          id="platform"
+          eyebrow="WORKSPACE OVERVIEW"
+          title="One Dashboard."
+          titleAccent="Your Entire Agency."
+          description="Monitor live agency activity across listings, customer enquiries, team capacity, and commissions from a single executive screen."
+          points={[
+            "Monitor agency activity and pipeline breakdown at a glance",
+            "Track published vs draft properties alongside active enquiries",
+            "Spot important follow-ups and deals awaiting human attention",
+            "Jump straight into properties, enquiries, team, and AI Studio",
+          ]}
+          views={[
+            {
+              id: "dashboard-overview",
+              label: "Executive Overview",
+              src: "/images/product-showcase/agency-dashboard.png",
+              alt: "NammaBhoomi executive dashboard showing property inventory, pipeline summary, and commission totals for UrbanNest Realty",
+              width: 1440,
+              height: 900,
+              url: "nammabhoomi.in/dashboard",
+              badge: "UrbanNest Demo",
+              caption: "Real-time snapshot of properties (18), published listings (16), active enquiries (20), team size (5), and closed commissions.",
+            },
+            {
+              id: "ai-pulse",
+              label: "AI Studio Pulse",
+              src: "/images/product-showcase/ai-overview.png",
+              alt: "NammaBhoomi AI Studio summary showing active threads, human handoff queue, and pending approvals",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard/ai",
+              badge: "AI Overview",
+              caption: "Track AI conversation threads, human handoff requests, and actions waiting for team approval.",
+            },
+          ]}
+        />
+
+        {/* SECTION 3 — PROPERTY MANAGEMENT */}
+        <ShowcaseGallerySection
+          id="showcase-properties"
+          eyebrow="PROPERTY MANAGEMENT"
+          title="Structured inventory built for"
+          titleAccent="fast client sharing."
+          description="Keep sale, rent, and lease properties organized with accurate pricing, configurations, availability statuses, map locations, and publishing controls."
+          points={[
+            "Manage residential apartments, villas, plots, rentals, and commercial inventory",
+            "Organize property specs, photos, location pins, and private notes cleanly",
+            "Track live availability across Published, Pending Review, and Sold listings",
+            "Share individual property pages or publish straight to your agency catalogue",
+          ]}
+          linkHref="/features/property-management"
+          linkLabel="Explore property management"
+          reversed
+          banded
+          views={[
+            {
+              id: "inventory-table",
+              label: "Inventory Table",
+              src: "/images/product-showcase/property-management.png",
+              alt: "NammaBhoomi Property Inventory listing apartments, villas, plots, and commercial spaces with status pills",
+              width: 1440,
+              height: 900,
+              url: "nammabhoomi.in/dashboard/properties",
+              badge: "18 Sample Listings",
+              caption: "Filter inventory by transaction type, category, locality, and publish status from one clean table.",
+            },
+            {
+              id: "property-detail",
+              label: "Property Detail & Map",
+              src: "/images/product-showcase/property-detail.png",
+              alt: "NammaBhoomi property detail view displaying 3 BHK Whitefield specifications and location pin",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard/properties/urbannest-prop-01",
+              badge: "Detail Workspace",
+              caption: "Inspect full specifications, pricing, map coordinates, and quick sharing tools for every property.",
+            },
+          ]}
+        />
+
+        {/* SECTION 4 — CUSTOMER & LEAD MANAGEMENT */}
+        <ShowcaseGallerySection
+          id="showcase-crm"
+          eyebrow="CUSTOMER & LEAD CRM"
+          title="Capture every enquiry and keep"
+          titleAccent="every agent aligned."
+          description="Never lose track of buyer budgets, preferred localities, or scheduled site visits across phone, portal, QR, and WhatsApp channels."
+          points={[
+            "Capture customer enquiries with masked phone safeguards and role visibility",
+            "Track lead progress cleanly across New, Contacted, Visit Scheduled, Negotiating, Closed, and Lost",
+            "Record customer budget, BHK requirements, locality notes, and next follow-up dates",
+            "Assign leads to individual agents and review full conversation context in one modal",
+          ]}
+          linkHref="/features/real-estate-crm"
+          linkLabel="Explore Enquiry CRM"
+          views={[
+            {
+              id: "crm-list",
+              label: "Lead Pipeline",
+              src: "/images/product-showcase/lead-management.png",
+              alt: "NammaBhoomi CRM enquiry list showing lead stages, assigned team members, and masked contact numbers",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard#leads",
+              badge: "26 Demo Enquiries",
+              caption: "Filter enquiries by stage, assignee, or search term with stage badges and scheduled follow-ups.",
+            },
+            {
+              id: "crm-detail",
+              label: "Enquiry Detail",
+              src: "/images/product-showcase/lead-detail.png",
+              alt: "NammaBhoomi customer enquiry modal displaying buyer requirements, status controls, and follow-up timeline",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard#leads",
+              badge: "Customer Record",
+              caption: "Open any customer record to review requirements, update pipeline stage, reassign teammates, or log notes.",
+            },
+          ]}
+        />
+
+        {/* SECTION 5 — AI-POWERED REAL ESTATE ASSISTANT (MAJOR SECTION) */}
+        <AiAssistantShowcaseSection />
+
+        {/* SECTION 6 — WHATSAPP INTEGRATION */}
+        <ShowcaseGallerySection
+          id="whatsapp"
+          eyebrow="WHATSAPP INTEGRATION & INBOX"
+          title="Turn WhatsApp enquiries into"
+          titleAccent="structured CRM conversations."
+          description="Connect your agency's WhatsApp Business provider, review customer threads in a privacy-aware inbox, let AI draft or reply where enabled, and hand conversations straight to agents."
+          points={[
+            "Connect supported providers: Meta Cloud API, Interakt, WATI, AiSensy, Gupshup, MSG91, and Gallabox",
+            "Manage incoming customer conversations and track consent & opt-out signals",
+            "Handle initial property enquiries with AI-assisted replies when enabled",
+            "Transfer nuanced negotiations or scheduling directly to an assigned human agent",
+          ]}
+          note="WhatsApp provider settings are managed by agency administrators. Live messaging and webhook sync activate once an agency connects and verifies one of the supported WhatsApp providers above."
+          reversed
+          views={[
+            {
+              id: "wa-inbox",
+              label: "Privacy-Aware Inbox",
+              src: "/images/product-showcase/whatsapp-inbox.png",
+              alt: "NammaBhoomi privacy-aware WhatsApp inbox displaying handoff statuses, linked CRM enquiries, and teammate assignment",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard/marketing/whatsapp/inbox",
+              badge: "Handoff & CRM Link",
+              caption: "Monitor handoff state (Assigned, Needs Human, Resolved), inspect linked CRM enquiries, and assign teammates.",
+            },
+            {
+              id: "wa-providers",
+              label: "Supported Providers",
+              src: "/images/product-showcase/whatsapp-integrations.png",
+              alt: "NammaBhoomi WhatsApp provider configuration showing Meta Cloud API, Interakt, WATI, AiSensy, Gupshup, MSG91, and Gallabox",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard/settings/integrations/whatsapp",
+              badge: "Multi-Provider Setup",
+              caption: "Bring your own WhatsApp Business setup via Meta Cloud API or supported Indian BSP partners.",
+            },
+          ]}
+        />
+
+        {/* SECTION 7 — DEALS & FINANCIAL MANAGEMENT */}
+        <ShowcaseGallerySection
+          id="deals"
+          eyebrow="DEALS & FINANCIAL TOOLS"
+          title="Track closures, commissions and"
+          titleAccent="real estate math cleanly."
+          description="Keep booking values, commission rates, earned versus received payouts, and client affordability estimates structured alongside every deal."
+          points={[
+            "Log property deals linked directly to your listings, customers, and closing agents",
+            "Monitor active negotiations, closed deals, and cancelled bookings clearly",
+            "Track commission earned versus commission received and source breakdown",
+            "Run quick EMI and affordability calculations during client consultations",
+          ]}
+          banded
+          views={[
+            {
+              id: "deal-register",
+              label: "Deals & Commissions",
+              src: "/images/product-showcase/deal-management.png",
+              alt: "NammaBhoomi deal register showing closed deals, ₹8,21,000 commission earned, ₹6,92,500 received, and payout breakdown",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard#orders",
+              badge: "Deal Register",
+              caption: "Clear visibility into closed bookings, commission totals earned vs received, and lead source contribution.",
+            },
+            {
+              id: "finance-calculators",
+              label: "Finance Tools",
+              src: "/images/product-showcase/finance-tools.png",
+              alt: "NammaBhoomi real estate finance calculator displaying EMI breakdown chart and repayment schedule",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard/tools",
+              badge: "EMI & Calculators",
+              caption: "Built-in EMI and payment breakdown tools to answer buyer budgeting questions on the spot.",
+            },
+          ]}
+        />
+
+        {/* SECTION 8 — TEAM & PERFORMANCE */}
+        <ShowcaseGallerySection
+          id="showcase-team"
+          eyebrow="TEAM & SERVICE ECOSYSTEM"
+          title="Coordinate your agents and"
+          titleAccent="trusted local partners."
+          description="Give every team member the right permissions, balance lead assignments, and keep vetted legal, inspection, and interior contacts handy."
+          points={[
+            "Manage agency admins and sales agents with clear role boundaries",
+            "Assign customer enquiries evenly and monitor active workload per teammate",
+            "Maintain a searchable directory of local surveyors, advocates, and contractors",
+            "Admin-only controls protect team invites, AI policies, and provider integrations",
+          ]}
+          reversed
+          views={[
+            {
+              id: "team-roster",
+              label: "Team Management",
+              src: "/images/product-showcase/team-management.png",
+              alt: "NammaBhoomi Team Management screen displaying agency admin, 4 agents, roles, and team invite panel",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard#team",
+              badge: "Role-Scoped Access",
+              caption: "Invite agents, review role permissions, and keep workspace access limited to active team members.",
+            },
+            {
+              id: "service-directory",
+              label: "Service Providers",
+              src: "/images/product-showcase/service-providers.png",
+              alt: "NammaBhoomi Service Provider Directory listing local Bengaluru property verification, legal, and interior contacts",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard#services",
+              badge: "Partner Directory",
+              caption: "Organize trusted local photographers, legal advisors, structural engineers, and handover vendors in one directory.",
+            },
+          ]}
+        />
+
+        {/* SECTION 9 — YOUR AGENCY GETS ITS OWN ONLINE PRESENCE */}
+        <ShowcaseGallerySection
+          id="storefront"
+          eyebrow="ONLINE PRESENCE & QR SHARING"
+          title="Your agency gets its own"
+          titleAccent="catalogue and QR storefront."
+          description="Publish your verified inventory online with a dedicated agency profile URL, instant QR code sharing for brochures or office boards, and searchable public discovery."
+          points={[
+            "Share one branded link and downloadable QR code for your agency storefront",
+            "Publish curated property listings into public discovery without exposing owner numbers",
+            "Help prospective buyers search by locality, transaction type, property type, and budget",
+            "Capture storefront enquiries straight into your agency CRM pipeline",
+          ]}
+          linkHref="/features/agency-website"
+          linkLabel="Explore Agency Storefront"
+          banded
+          views={[
+            {
+              id: "qr-profile",
+              label: "QR & Branded Link",
+              src: "/images/product-showcase/qr-sharing.png",
+              alt: "NammaBhoomi agency profile and QR code generator for UrbanNest Realty with one-click catalog sharing",
+              width: 1440,
+              height: 900,
+              url: "nammabhoomi.in/dashboard#agency-details",
+              badge: "Instant QR Code",
+              caption: "Copy your agency storefront URL or download the crisp QR code for site boards, cards, and WhatsApp forwards.",
+            },
+            {
+              id: "public-catalogue",
+              label: "Public Catalogue Discovery",
+              src: "/images/product-showcase/public-catalogue.png",
+              alt: "NammaBhoomi public property catalogue showing searchable Bengaluru residential and commercial listings",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/properties",
+              badge: "Public Discovery",
+              caption: "Prospects filter customer-visible sale, rent, and lease properties by city, type, bedrooms, and price range.",
+            },
+          ]}
+        />
+
+        {/* SECTION 10 — AI-POWERED BUSINESS SETUP */}
+        <ShowcaseGallerySection
+          id="ai-setup"
+          eyebrow="AI-POWERED BUSINESS SETUP"
+          title="Onboard your existing listings and"
+          titleAccent="agency details faster."
+          description="Import your agency profile or existing inventory from a PDF brochure, Excel/CSV spreadsheet, or public website—and review every extracted field before anything is saved."
+          points={[
+            "Upload multi-page PDF brochures (up to 8 MB) or structured Excel / CSV sheets",
+            "Scan an existing public website URL to extract company and service information",
+            "Inspect AI-extracted details side-by-side in review mode",
+            "Nothing is saved or published until an agency administrator approves",
+          ]}
+          reversed
+          views={[
+            {
+              id: "ai-import-modal",
+              label: "AI Profile Import",
+              src: "/images/product-showcase/ai-profile-import.png",
+              alt: "NammaBhoomi Fill Agency Details with AI modal supporting PDF upload, Excel/CSV import, and website scanning",
+              width: 1920,
+              height: 907,
+              url: "nammabhoomi.in/dashboard#agency-details",
+              badge: "Review Before Save",
+              caption: "Choose PDF, Excel / CSV, or Website scan to pre-fill agency profile fields with human approval required.",
+            },
+          ]}
+        />
+
+        {/* CAPABILITY & WORKFLOW SUMMARY */}
+        <section id="features" className={`${styles.sectionPad} ${styles.bandSurface}`} aria-labelledby="capabilities-heading">
           <div className={styles.container}>
             <MotionReveal>
               <header className={styles.sectionHeaderCenter}>
                 <span className={styles.eyebrowBadge}>
                   <span className={styles.eyebrowDot} aria-hidden="true" />
-                  CAPABILITIES
+                  WORKFLOW PILLARS
                 </span>
-                <h2 id="features-heading" className={styles.sectionTitle}>
-                  Purpose-built tools for <span className={styles.sectionTitleEm}>daily agency operations.</span>
+                <h2 id="capabilities-heading" className={styles.sectionTitle}>
+                  Built for how Indian real estate <span className={styles.sectionTitleEm}>agencies actually work.</span>
                 </h2>
                 <p className={styles.sectionLead}>
-                  Every module connects to your agency&apos;s central inventory and lead pipeline so teams stay aligned without double entry.
-                </p>
-              </header>
-            </MotionReveal>
-
-            <MotionStagger className={styles.featureGrid} itemClassName={styles.gridCardSlot}>
-              {FEATURES.map((feature) => (
-                <article
-                  key={feature.title}
-                  className={`${styles.glassCard} ${styles.glassCardHover} ${styles.featureCard}`}
-                >
-                  <div className={styles.featureCardHeader}>
-                    <span className={styles.featureIconBox}>
-                      <LandingIcon name={feature.icon} size={20} />
-                    </span>
-                    <span className={styles.featureAvailability}>{feature.availability}</span>
-                  </div>
-                  <div className={styles.featureCardContent}>
-                    <h3>{feature.title}</h3>
-                    <p>{feature.description}</p>
-                  </div>
-                </article>
-              ))}
-            </MotionStagger>
-          </div>
-        </section>
-
-        {/* SECTION 8: HOW IT WORKS */}
-        <section id="how-it-works" className={styles.sectionPad} aria-labelledby="how-heading">
-          <div className={styles.container}>
-            <MotionReveal>
-              <header className={styles.sectionHeaderCenter}>
-                <span className={styles.eyebrowBadge}>
-                  <span className={styles.eyebrowDot} aria-hidden="true" />
-                  ONBOARDING FLOW
-                </span>
-                <h2 id="how-heading" className={styles.sectionTitle}>
-                  From registration to an <span className={styles.sectionTitleEm}>active agency workspace.</span>
-                </h2>
-                <p className={styles.sectionLead}>
-                  Agencies are reviewed before workspace activation to keep public catalogues verified and trustworthy.
-                </p>
-              </header>
-            </MotionReveal>
-
-            <div className={styles.stepsWrapper}>
-              {HOW_IT_WORKS_STEPS.map((step) => (
-                <article key={step.num} className={`${styles.glassCard} ${styles.glassCardHover} ${styles.stepCard}`}>
-                  <div className={styles.stepTopRow}>
-                    <span className={styles.stepNumBadge}>STEP {step.num}</span>
-                    <span className={styles.stepIconCircle}>
-                      <LandingIcon name={step.icon} size={17} />
-                    </span>
-                  </div>
-                  <h3>{step.title}</h3>
-                  <p>{step.description}</p>
-                </article>
-              ))}
-            </div>
-
-            <div className={`${styles.glassCard} ${styles.trialCalloutBanner}`}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span className={styles.featureIconBox}>
-                  <LandingIcon name="sparkles" size={18} />
-                </span>
-                <div>
-                  <strong style={{ display: "block", fontSize: 15 }}>
-                    Your 30-day free trial begins only after agency approval
-                  </strong>
-                  <span style={{ fontSize: 13.5, color: "var(--lp-text-secondary)" }}>
-                    Take time during verification without losing trial days — explore the workspace once approved.
-                  </span>
-                </div>
-              </div>
-              <Link href="/register" className={styles.glassButton}>
-                Request Agency Access <LandingIcon name="arrowRight" size={14} />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 9: BUILT FOR REAL ESTATE AGENCIES */}
-        <section id="for-agencies" className={`${styles.sectionPad} ${styles.bandSurface}`} aria-labelledby="roles-heading">
-          <div className={styles.container}>
-            <MotionReveal>
-              <header className={styles.sectionHeader}>
-                <span className={styles.eyebrowBadge}>
-                  <span className={styles.eyebrowDot} aria-hidden="true" />
-                  BUILT FOR AGENCIES
-                </span>
-                <h2 id="roles-heading" className={styles.sectionTitle}>
-                  Everything your real estate agency needs to <span className={styles.sectionTitleEm}>stay organised.</span>
-                </h2>
-                <p className={styles.sectionLead}>
-                  Role-aware tools give owners, administrators, and agents the exact visibility they need without clutter.
+                  Start with clean inventory and lead tracking, then add AI enquiry handling and WhatsApp provider connections on your schedule.
                 </p>
               </header>
             </MotionReveal>
 
             <MotionStagger className={styles.threeColGrid} itemClassName={styles.gridCardSlot}>
-              {AGENCY_ROLES.map((item) => (
-                <article key={item.title} className={`${styles.glassCard} ${styles.glassCardHover} ${styles.roleCard}`}>
-                  <span className={styles.roleTag}>{item.role}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                  <ul className={styles.roleList} style={{ marginTop: "auto" }}>
-                    {item.capabilities.map((cap) => (
-                      <li key={cap}>
+              {CAPABILITY_PILLARS.map((card) => (
+                <article key={card.title} className={`${styles.glassCard} ${styles.glassCardHover} ${styles.featureCard}`}>
+                  <div className={styles.featureCardHeader}>
+                    <span className={styles.featureAvailability}>{card.eyebrow}</span>
+                  </div>
+                  <div className={styles.featureCardContent}>
+                    <h3>{card.title}</h3>
+                    <p>{card.description}</p>
+                  </div>
+                  <div className={styles.featureCardAction}>
+                    <Link href={card.href} className={styles.showcaseLink}>
+                      <span>{card.cta}</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </MotionStagger>
+
+            <div id="how-it-works" style={{ marginTop: 48 }}>
+              <MotionStagger className={styles.threeColGrid} itemClassName={styles.gridCardSlot}>
+                {HOW_IT_WORKS_STEPS.map((item) => (
+                  <article key={item.step} className={`${styles.glassCard} ${styles.stepCard}`}>
+                    <span className={styles.stepNum}>{item.step}</span>
+                    <h3>{item.title}</h3>
+                    <p>{item.description}</p>
+                  </article>
+                ))}
+              </MotionStagger>
+            </div>
+          </div>
+        </section>
+
+        {/* ROLES & ISOLATION */}
+        <section id="for-agencies" className={styles.sectionPad} aria-labelledby="roles-heading">
+          <div className={styles.container}>
+            <MotionReveal>
+              <header className={styles.sectionHeaderCenter}>
+                <span className={styles.eyebrowBadge}>
+                  <span className={styles.eyebrowDot} aria-hidden="true" />
+                  ROLE-SCOPED WORKSPACE
+                </span>
+                <h2 id="roles-heading" className={styles.sectionTitle}>
+                  Designed for <span className={styles.sectionTitleEm}>admins, agents &amp; data safety.</span>
+                </h2>
+              </header>
+            </MotionReveal>
+
+            <MotionStagger className={styles.threeColGrid} itemClassName={styles.gridCardSlot}>
+              {AGENCY_ROLES.map((role) => (
+                <article key={role.tag} className={`${styles.glassCard} ${styles.roleCard}`}>
+                  <span className={styles.roleTag}>{role.tag}</span>
+                  <h3>{role.title}</h3>
+                  <p>{role.description}</p>
+                  <ul className={styles.roleList}>
+                    {role.points.map((pt) => (
+                      <li key={pt}>
                         <span className={styles.pointCheck} aria-hidden="true">
-                          <LandingIcon name="check" size={12} />
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
                         </span>
-                        <span>{cap}</span>
+                        <span>{pt}</span>
                       </li>
                     ))}
                   </ul>
@@ -600,181 +569,83 @@ export default function HomeClient({
           </div>
         </section>
 
-        {/* SECTION 10: TRUST AND PRIVACY */}
-        <section className={styles.sectionPad} aria-labelledby="trust-heading">
+        {/* SECTION 11 — FINAL CTA + DEMO BOOKING FORM */}
+        <section id="book-demo" className={`${styles.sectionPad} ${styles.bandSurface}`} aria-labelledby="final-cta-heading">
           <div className={styles.container}>
             <MotionReveal>
-              <div className={`${styles.glassCard} ${styles.trustPanel}`}>
-                <div className={styles.trustGlow} aria-hidden="true" />
-                <div style={{ position: "relative", zIndex: 1, display: "grid", gap: 16 }}>
-                  <span className={styles.eyebrowBadge} style={{ width: "fit-content" }}>
-                    <span className={styles.eyebrowDot} aria-hidden="true" />
-                    SECURITY &amp; PRIVACY ARCHITECTURE
-                  </span>
-                  <h2 id="trust-heading" className={styles.sectionTitle} style={{ margin: 0 }}>
-                    Your agency data stays <span className={styles.sectionTitleEm}>under your control.</span>
-                  </h2>
-                  <p className={styles.sectionLead}>
-                    NammaBhoomi is engineered around strict multi-tenant boundaries so your inventory, owner records, and client enquiries remain yours.
-                  </p>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 4 }}>
-                    <Link href="/privacy-policy" className={styles.glassButton}>
-                      Read Privacy Policy
+              <div className={`${styles.glassCard} ${styles.finalCtaCard}`}>
+                <span className={styles.eyebrowBadge}>
+                  <span className={styles.eyebrowDot} aria-hidden="true" />
+                  START WITH NAMMABHOOMI
+                </span>
+                <h2 id="final-cta-heading" className={styles.sectionTitle}>
+                  Ready to Run Your Agency <span className={styles.sectionTitleEm}>Smarter?</span>
+                </h2>
+                <p className={styles.sectionLead}>
+                  Bring your properties, team and customer enquiries into one connected workspace.
+                </p>
+                <div className={styles.cinematicActions}>
+                  <a href="#book-demo-form" className={styles.limeButton}>
+                    Book Your Demo <span aria-hidden="true">→</span>
+                  </a>
+                  {isAuthenticated ? (
+                    <Link href={workspaceHref} className={styles.glassButton}>
+                      Open Workspace
                     </Link>
-                    <Link href="/safety" className={styles.glassButton}>
-                      Safety Center
+                  ) : (
+                    <Link href="/register" className={styles.glassButton}>
+                      Register Agency
                     </Link>
-                  </div>
-                </div>
-
-                <div className={styles.trustPointsGrid}>
-                  {TRUST_PRINCIPLES.map((principle) => (
-                    <div key={principle.title} className={styles.trustPointItem}>
-                      <div className={styles.trustPointIcon} aria-hidden="true">
-                        <LandingIcon name={principle.icon} size={16} />
-                      </div>
-                      <div className={styles.trustPointCopy}>
-                        <strong>{principle.title}</strong>
-                        <span>{principle.body}</span>
-                      </div>
-                    </div>
-                  ))}
+                  )}
                 </div>
               </div>
             </MotionReveal>
-          </div>
-        </section>
 
-        {/* SECTION 11: FREE TRIAL AND PRICING */}
-        <section id="trial" className={`${styles.sectionPad} ${styles.bandSurface}`} aria-labelledby="trial-heading">
-          <div className={styles.container}>
-            <MotionReveal>
-              <div className={styles.trialGrid}>
-                <div className={`${styles.glassCard} ${styles.trialMainCard}`}>
-                  <span className={styles.eyebrowBadge} style={{ width: "fit-content" }}>
+            <div id="book-demo-form" className={styles.demoSectionGrid}>
+              <MotionReveal>
+                <div className={styles.showcaseCopy}>
+                  <span className={styles.eyebrowBadge}>
                     <span className={styles.eyebrowDot} aria-hidden="true" />
-                    AGENCY LAUNCH OFFER
+                    PERSONALIZED WALKTHROUGH
                   </span>
-                  <h2 id="trial-heading" className={styles.trialHeadline}>
-                    30 days of free access for approved agencies.
-                  </h2>
-                  <p className={styles.sectionLead}>
-                    Evaluate NammaBhoomi with your real team and inventory before making any plan commitment.
+                  <h3 className={styles.showcaseHeading}>
+                    See NammaBhoomi running with{" "}
+                    <span className={styles.sectionTitleEm}>your workflow.</span>
+                  </h3>
+                  <p>
+                    Walk through property inventory setup, 6-stage enquiry management, AI Assistant rules, WhatsApp provider connection, and commission tracking with our onboarding team.
                   </p>
-                  <ul className={styles.trialChecklist}>
+                  <ul className={styles.showcasePoints}>
                     {[
-                      "No credit card required",
-                      "Trial begins after agency approval",
-                      "No automatic paid conversion",
-                      "Explore the platform before choosing a paid plan",
-                    ].map((point) => (
-                      <li key={point}>
+                      "Explore the live UrbanNest Realty demo structure step by step",
+                      "Discuss migrating spreadsheets or PDF brochures with AI Setup",
+                      "Review Meta Cloud API and Indian BSP options for WhatsApp",
+                      "Start your isolated agency workspace cleanly",
+                    ].map((pt) => (
+                      <li key={pt}>
                         <span className={styles.pointCheck} aria-hidden="true">
-                          <LandingIcon name="check" size={13} />
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
                         </span>
-                        <span>{point}</span>
+                        <span>{pt}</span>
                       </li>
                     ))}
                   </ul>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 12, paddingTop: 6 }}>
-                    <Link href="/register" className={styles.limeButton}>
-                      Book a Demo <LandingIcon name="arrowRight" size={16} />
-                    </Link>
-                    <Link href="/register" className={styles.glassButton}>
-                      Request Agency Access
-                    </Link>
-                  </div>
                 </div>
+              </MotionReveal>
 
-                <aside className={`${styles.glassCard} ${styles.pricingSideCard}`} aria-label="Pricing information">
-                  <div style={{ display: "grid", gap: 12 }}>
-                    <span className={styles.eyebrowBadge} style={{ width: "fit-content" }}>
-                      PLANS &amp; PRICING
-                    </span>
-                    <h3
-                      style={{
-                        margin: 0,
-                        fontFamily: "var(--font-manrope), var(--font-body), sans-serif",
-                        fontSize: 26,
-                        fontWeight: 600,
-                        letterSpacing: "-0.02em",
-                      }}
-                    >
-                      Contact us for pricing.
-                    </h3>
-                    <p className={styles.sectionLead} style={{ fontSize: 14.5 }}>
-                      Speak with our team during your demo walkthrough to discuss workspace requirements for your brokerage size and enabled modules.
-                    </p>
-                  </div>
-                  <div
-                    style={{
-                      padding: "14px 16px",
-                      borderRadius: 14,
-                      background: "var(--lp-chip-bg)",
-                      border: "1px solid var(--lp-glass-border)",
-                      fontSize: 13,
-                      color: "var(--lp-text-secondary)",
-                    }}
-                  >
-                    Questions? Write directly to{" "}
-                    <a
-                      href={`mailto:${businessEmail}`}
-                      style={{ color: "var(--lp-text)", fontWeight: 600, textDecoration: "underline" }}
-                    >
-                      {businessEmail}
-                    </a>
-                  </div>
-                </aside>
-              </div>
-            </MotionReveal>
-          </div>
-        </section>
-
-        {/* SECTION 12: BOOK A DEMO — MAIN CONVERSION SECTION */}
-        <section id="book-demo" className={styles.sectionPad} aria-labelledby="demo-heading">
-          <div className={styles.container}>
-            <MotionReveal>
-              <div className={styles.demoSectionGrid}>
-                <div style={{ display: "grid", gap: 18 }}>
-                  <span className={styles.eyebrowBadge} style={{ width: "fit-content" }}>
-                    <span className={styles.eyebrowDot} aria-hidden="true" />
-                    BOOK A PERSONAL WALKTHROUGH
-                  </span>
-                  <h2 id="demo-heading" className={styles.sectionTitle} style={{ margin: 0 }}>
-                    See how your agency can <span className={styles.sectionTitleEm}>work smarter.</span>
-                  </h2>
-                  <p className={styles.sectionLead}>
-                    Get a personal walkthrough of NammaBhoomi and discover a simpler way to manage your real estate business.
-                  </p>
-
-                  <div className={`${styles.glassCard}`} style={{ padding: 20, display: "grid", gap: 10 }}>
-                    <strong style={{ fontSize: 14.5 }}>What we cover in the walkthrough:</strong>
-                    <ul className={styles.showcasePoints} style={{ margin: 0 }}>
-                      {[
-                        "Setting up private property inventory & Excel imports",
-                        "Routing public & walk-in enquiries into your CRM stages",
-                        "Publishing your branded agency storefront and QR catalogue",
-                        "Team roles, permissions, and 30-day free trial onboarding",
-                      ].map((bullet) => (
-                        <li key={bullet}>
-                          <span className={styles.pointCheck} aria-hidden="true">
-                            <LandingIcon name="check" size={12} />
-                          </span>
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
+              <MotionReveal delayMs={80}>
                 <DemoBookingForm />
-              </div>
-            </MotionReveal>
+              </MotionReveal>
+            </div>
           </div>
         </section>
       </main>
 
-      <MarketingFooter year={year} businessEmail={businessEmail} isHome />
+      <MarketingFooter isHome year={year} businessEmail={businessEmail} />
     </div>
   );
 }
+
+export default HomeClient;

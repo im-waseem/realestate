@@ -84,13 +84,6 @@ export async function GET() {
           return query.range(from, to);
         })
       : [];
-    const homeLoans = isAdmin || hasAgencyFeature(user, "home_loans")
-      ? await collectRows((from, to) => {
-          let query = supabase.from("loan_leads").select("*").order("created_at", { ascending: false });
-          if (!isAdmin) query = query.eq("agency_id", agencyId);
-          return query.range(from, to);
-        })
-      : [];
     const activity = isAdmin
       ? await collectRows((from, to) => supabase.from("activity").select("*").order("created_at", { ascending: false }).range(from, to))
       : [];
@@ -104,7 +97,7 @@ export async function GET() {
       ["Scope", isAdmin ? "All agencies" : agencies[0]?.name || "Agency workspace"],
       ["Exported at", new Date().toISOString()],
       ["Properties", properties.length], ["Enquiries", leads.length], ["Orders and deals", deals.length],
-      ["Team members", team.length], ["Service providers", providers.length], ["Home-loan requests", homeLoans.length],
+      ["Team members", team.length], ["Service providers", providers.length],
       ...(isAdmin ? [["Agencies", agencies.length], ["Activity records", activity.length]] : []),
     ]);
     overview.getColumn(1).width = 30;
@@ -117,7 +110,6 @@ export async function GET() {
     addDataSheet(workbook, "Orders and deals", deals as unknown as Record<string, unknown>[]);
     addDataSheet(workbook, "Team", team as unknown as Record<string, unknown>[]);
     if (isAdmin || hasAgencyFeature(user, "tools")) addDataSheet(workbook, "Service providers", providers as unknown as Record<string, unknown>[]);
-    if (isAdmin || hasAgencyFeature(user, "home_loans")) addDataSheet(workbook, "Home-loan requests", homeLoans as unknown as Record<string, unknown>[]);
     if (isAdmin) addDataSheet(workbook, "Activity", activity as unknown as Record<string, unknown>[]);
 
     const bytes = await workbook.xlsx.writeBuffer();

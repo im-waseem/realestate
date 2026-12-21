@@ -69,7 +69,9 @@ export async function listAgencyMemory(options: {
     throw new AiServiceError(`Unable to load agency knowledge: ${error.message}`, 500);
   }
 
-  let rows = (data || []) as AiAgencyMemory[];
+  let rows = ((data || []) as AiAgencyMemory[]).filter(
+    (row) => row.title !== "__nammabhoomi_website_config__",
+  );
   if (options.query?.trim()) {
     const tokens = tokenize(options.query);
     rows = rows
