@@ -19,7 +19,8 @@ const WORKSPACE_JUMP_LINKS = [
   { href: "#whatsapp", label: "WhatsApp Inbox" },
   { href: "#deals", label: "Deals & Commissions" },
   { href: "#showcase-team", label: "Team & Services" },
-  { href: "#storefront", label: "Storefront & QR" },
+  { href: "#storefront", label: "Website Studio" },
+  { href: "#qr-marketing", label: "QR Poster Studio" },
   { href: "#ai-setup", label: "AI Business Setup" },
 ] as const;
 
@@ -407,44 +408,116 @@ export function HomeClient({
           ]}
         />
 
-        {/* SECTION 9 — YOUR AGENCY GETS ITS OWN ONLINE PRESENCE */}
+        {/* SECTION 9A — AGENCY WEBSITE TEMPLATES & CUSTOMIZATION STUDIO */}
         <ShowcaseGallerySection
           id="storefront"
-          eyebrow="ONLINE PRESENCE & QR SHARING"
-          title="Your agency gets its own"
-          titleAccent="catalogue and QR storefront."
-          description="Publish your verified inventory online with a dedicated agency profile URL, instant QR code sharing for brochures or office boards, and searchable public discovery."
+          eyebrow="AGENCY WEBSITE & CUSTOMIZATION STUDIO"
+          title="Launch a custom real estate website"
+          titleAccent="with zero code."
+          description="Choose from eight distinct architectural templates, customize your agency logo, brand colours, typography, and hero sections with live Desktop, Tablet, and Mobile preview, and publish your live property inventory automatically."
           points={[
-            "Share one branded link and downloadable QR code for your agency storefront",
-            "Publish curated property listings into public discovery without exposing owner numbers",
-            "Help prospective buyers search by locality, transaction type, property type, and budget",
-            "Capture storefront enquiries straight into your agency CRM pipeline",
+            "8 bespoke multi-page templates spanning Home, Properties, Detail, About & Contact",
+            "Live brand studio for colours, typography, logo upload, featured listings & sections",
+            "Auto-syncs every published listing cleanly without exposing private owner contacts",
+            "One-click publish controls plus filtered buy, rent & lease public property search",
           ]}
           linkHref="/features/agency-website"
-          linkLabel="Explore Agency Storefront"
+          linkLabel="Explore Agency Websites"
           banded
           views={[
             {
-              id: "qr-profile",
-              label: "QR & Branded Link",
-              src: "/images/product-showcase/qr-sharing.png",
-              alt: "NammaBhoomi agency profile and QR code generator for UrbanNest Realty with one-click catalog sharing",
+              id: "website-studio",
+              label: "Website Customizer",
+              src: "/images/product-showcase/website-studio.png",
+              alt: "NammaBhoomi Agency Website Customization Studio displaying live brand colours, typography, hero editor, and desktop preview for UrbanNest Realty",
               width: 1440,
               height: 900,
-              url: "nammabhoomi.in/dashboard#agency-details",
-              badge: "Instant QR Code",
-              caption: "Copy your agency storefront URL or download the crisp QR code for site boards, cards, and WhatsApp forwards.",
+              darkWidth: 1440,
+              darkHeight: 900,
+              url: "nammabhoomi.in/dashboard/marketing/website",
+              badge: "Live Studio Preview",
+              caption: "Customize logo, colours, typography, hero copy, and homepage visibility toggles with instant Desktop, Tablet, and Mobile preview.",
+            },
+            {
+              id: "website-templates",
+              label: "8 Website Templates",
+              src: "/images/product-showcase/website-marketplace.png",
+              alt: "NammaBhoomi Website Template Marketplace showing Estate Luxe, Modern Living, Urban Realty, and other real estate website templates",
+              width: 1440,
+              height: 900,
+              darkWidth: 1440,
+              darkHeight: 900,
+              url: "nammabhoomi.in/dashboard/marketing/website",
+              badge: "8 Distinct Layouts",
+              caption: "Switch cleanly across Estate Luxe, Modern Living, Urban Realty, Green Habitat, Minimal Homes, Signature Estates, Property Finder & Professional Agency.",
+            },
+            {
+              id: "website-live",
+              label: "Live Storefront",
+              src: "/images/product-showcase/website-live.png",
+              alt: "Live UrbanNest Realty agency website rendered from NammaBhoomi with active property inventory and search",
+              width: 1440,
+              height: 900,
+              darkWidth: 1440,
+              darkHeight: 900,
+              url: "nammabhoomi.in/urbannest-realty-demo",
+              badge: "Published Agency Site",
+              caption: "Your agency's dedicated public site displays verified listings, service areas, team advisors, and direct WhatsApp & CRM enquiry capture.",
             },
             {
               id: "public-catalogue",
-              label: "Public Catalogue Discovery",
+              label: "Public Catalogue",
               src: "/images/product-showcase/public-catalogue.png",
               alt: "NammaBhoomi public property catalogue showing searchable Bengaluru residential and commercial listings",
               width: 1920,
               height: 907,
               url: "nammabhoomi.in/properties",
               badge: "Public Discovery",
-              caption: "Prospects filter customer-visible sale, rent, and lease properties by city, type, bedrooms, and price range.",
+              caption: "Prospects filter customer-visible sale, rent, and lease properties across localities, property types, bedrooms, and budgets.",
+            },
+          ]}
+        />
+
+        {/* SECTION 9B — QR POSTER DESIGNER & QR CODE GENERATOR */}
+        <ShowcaseGallerySection
+          id="qr-marketing"
+          eyebrow="MARKETING STUDIO & QR GENERATOR"
+          title="Generate branded QR posters and"
+          titleAccent="scannable flyers in clicks."
+          description="Turn every listing or your full agency catalogue into print-ready posters, social graphics, and scannable office QR standees populated directly from your verified CRM data."
+          points={[
+            "Auto-populates property titles, specs, price, agency logo & phone from CRM",
+            "Instant QR contrast & decode verification so every exported poster scans reliably",
+            "Export high-resolution PNG flyers or print-ready A4 / A5 / Instagram PDF & images",
+            "Generate architectural marketing backgrounds using integrated OpenRouter AI studio",
+          ]}
+          reversed
+          views={[
+            {
+              id: "qr-poster-studio",
+              label: "QR Poster Designer",
+              src: "/images/product-showcase/qr-poster-studio.png",
+              alt: "NammaBhoomi QR Poster Designer studio showing Luxury Property template, scannable QR verification badge, PNG/PDF export, and AI background controls",
+              width: 1440,
+              height: 900,
+              darkWidth: 1440,
+              darkHeight: 900,
+              url: "nammabhoomi.in/dashboard/marketing/qr-poster",
+              badge: "Verified Scannable QR",
+              caption: "Design Luxury, Modern, or Creative real estate posters with verified high-contrast QR codes ready for PNG & print PDF export.",
+            },
+            {
+              id: "qr-profile",
+              label: "Agency Profile QR",
+              src: "/images/product-showcase/qr-sharing.png",
+              alt: "NammaBhoomi agency profile and QR code generator for UrbanNest Realty with one-click catalog sharing",
+              width: 1440,
+              height: 900,
+              darkWidth: 1440,
+              darkHeight: 900,
+              url: "nammabhoomi.in/dashboard#agency-details",
+              badge: "1024px PNG QR",
+              caption: "Copy your agency storefront link or download a high-resolution QR code straight from your business profile.",
             },
           ]}
         />
@@ -462,7 +535,6 @@ export function HomeClient({
             "Inspect AI-extracted details side-by-side in review mode",
             "Nothing is saved or published until an agency administrator approves",
           ]}
-          reversed
           views={[
             {
               id: "ai-import-modal",
