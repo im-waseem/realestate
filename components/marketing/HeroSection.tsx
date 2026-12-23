@@ -18,7 +18,7 @@ export function HeroSection({
         <div className={styles.heroCenterStack}>
           <span className={styles.eyebrowBadge}>
             <span className={styles.eyebrowDot} aria-hidden="true" />
-            NAMMABHOOMI — REAL ESTATE AGENCY OPERATING SYSTEM
+            REAL ESTATE AGENCY OPERATING SYSTEM
           </span>
 
           <h1 id="hero-heading" className={styles.cinematicTitle}>

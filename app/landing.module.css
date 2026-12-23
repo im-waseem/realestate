@@ -3220,3 +3220,360 @@
     padding: 46px 40px;
   }
 }
+
+/* ==========================================================================
+   MOBILE-FIRST REFINEMENTS (<= 767px) — PRESERVES DESKTOP >= 768px INTACT
+   ========================================================================== */
+
+.nbLanding section[id],
+.nbLanding div[id] {
+  scroll-margin-top: 84px;
+}
+
+@media (max-width: 767px) {
+  .container {
+    padding: 0 20px;
+  }
+
+  .navbarWrap {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    padding: 0 12px;
+  }
+
+  .navbar {
+    min-height: 54px;
+    padding: 6px 8px 6px 12px;
+  }
+
+  .cinematicHero {
+    padding: calc(84px + env(safe-area-inset-top, 0px)) 0 38px;
+  }
+
+  .eyebrowBadge {
+    font-size: 9.5px;
+    letter-spacing: 0.085em;
+    padding: 5px 11px;
+    white-space: nowrap;
+  }
+
+  .cinematicTitle {
+    margin-top: 14px;
+    font-size: clamp(32px, 8.9vw, 42px);
+    line-height: 1.09;
+    letter-spacing: -0.04em;
+  }
+
+  .cinematicLead {
+    margin-top: 12px;
+    max-width: min(355px, 100%);
+    font-size: clamp(15px, 3.9vw, 16px);
+    line-height: 1.54;
+  }
+
+  .cinematicActions {
+    margin-top: 18px;
+    gap: 10px;
+    max-width: 360px;
+  }
+
+  .cinematicActions .limeButton,
+  .cinematicActions .glassButton {
+    min-height: 46px;
+    font-size: 14px;
+    padding: 0 14px;
+  }
+
+  .cinematicTrust {
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.45;
+    max-width: 36ch;
+  }
+
+  .heroPreviewWrap {
+    margin: 22px auto 0;
+  }
+
+  .heroShowcaseStage {
+    padding: 4px 0;
+  }
+
+  .heroFrameAura {
+    opacity: 0.42;
+    height: 110px;
+  }
+
+  .browserFrame {
+    border-radius: 16px;
+  }
+
+  .screenshotCaption {
+    padding: 9px 12px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* Compact swipeable jump bar instead of multi-row wrapped pills */
+  .platformAnchorStrip {
+    padding: 10px 0 6px;
+  }
+
+  .platformAnchorBox {
+    padding: 14px 16px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+
+  .platformAnchorLead {
+    font-size: 14px;
+    line-height: 1.38;
+  }
+
+  .platformAnchorPills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .platformAnchorPills::-webkit-scrollbar,
+  .viewSwitcherRow::-webkit-scrollbar,
+  .aiTabBar::-webkit-scrollbar,
+  .uiPills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .platformAnchorPill {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  /* Tight vertical cadence & compact typography hierarchy */
+  .sectionPad {
+    padding: 44px 0;
+  }
+
+  .sectionHeaderCenter {
+    margin: 0 auto 24px;
+  }
+
+  .sectionTitle {
+    margin: 10px 0 10px;
+    font-size: clamp(26px, 7vw, 34px);
+    line-height: 1.15;
+  }
+
+  .sectionLead {
+    font-size: 15px;
+    line-height: 1.56;
+  }
+
+  .showcaseItem {
+    gap: 18px;
+  }
+
+  .showcaseCopy {
+    gap: 11px;
+  }
+
+  .showcaseHeading {
+    font-size: clamp(24px, 6.6vw, 32px);
+    line-height: 1.15;
+  }
+
+  .showcaseCopy p {
+    font-size: 14.5px;
+    line-height: 1.56;
+  }
+
+  .showcasePoints {
+    gap: 8px;
+  }
+
+  .showcasePoints li {
+    font-size: 13.5px;
+    line-height: 1.45;
+    gap: 9px;
+  }
+
+  .showcaseTruthNote {
+    font-size: 12px !important;
+    padding: 8px 11px;
+  }
+
+  /* Single-row swipeable tabs in showcase sections & AI showcase */
+  .viewSwitcherRow,
+  .aiTabBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    max-width: 100%;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .viewSwitcherBtn,
+  .aiTabButton {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 7px 13px;
+    font-size: 12.5px;
+  }
+
+  .aiShowcaseCard {
+    padding: 16px;
+    gap: 16px;
+    border-radius: 18px;
+  }
+
+  .aiShowcaseBody {
+    gap: 16px;
+  }
+
+  .aiShowcaseCopy {
+    gap: 10px;
+  }
+
+  .aiShowcaseCopy h3 {
+    font-size: 20px;
+  }
+
+  .aiShowcaseCopy p {
+    font-size: 14.5px;
+    line-height: 1.56;
+  }
+
+  .featureCard,
+  .stepCard,
+  .roleCard,
+  .demoFormCard {
+    padding: 18px 16px;
+    gap: 12px;
+    border-radius: 16px;
+  }
+
+  .finalCtaCard {
+    padding: 26px 18px;
+    gap: 12px;
+    margin-bottom: 24px;
+    border-radius: 18px;
+  }
+}
+
+/* Side-by-side CTAs on standard phones (360px - 430px); stacked cleanly at 320px */
+@media (min-width: 360px) and (max-width: 430px) {
+  .cinematicActions {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    max-width: 100%;
+    gap: 10px;
+  }
+
+  .cinematicActions .limeButton,
+  .cinematicActions .glassButton {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+}
+
+/* Mobile screenshot browser header: row 1 = dots + compact URL + expand button; row 2 = full-width swipeable pills */
+@media (max-width: 639px) {
+  .browserTopbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .browserTopMeta {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .browserAddress {
+    display: inline-block;
+    font-size: 10px;
+    padding: 3px 8px;
+    max-width: 175px;
+  }
+
+  .screenshotTopActions {
+    display: contents;
+  }
+
+  .sampleTag {
+    display: inline-flex;
+    order: 2;
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+
+  @media (max-width: 430px) {
+    .sampleTag {
+      display: none;
+    }
+  }
+
+  .screenshotZoomBtn {
+    order: 2;
+    width: 28px;
+    height: 28px;
+  }
+
+  .uiPills {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 3px;
+    gap: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .uiPillBtn {
+    flex-shrink: 0;
+    font-size: 10.5px;
+    padding: 5px 9px;
+  }
+}
+
+@media (max-width: 359px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .eyebrowBadge {
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+    padding: 5px 9px;
+  }
+
+  .browserAddress {
+    max-width: 130px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nbLanding *,
+  .nbLanding *::before,
+  .nbLanding *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

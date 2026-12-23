@@ -342,7 +342,7 @@
   width: 100%;
   margin: 0 auto;
   font-family: var(--font-albert-sans), var(--font-body), system-ui, sans-serif;
-  font-size: clamp(39px, 13.5vw, 220px);
+  font-size: clamp(32px, 12.6vw, 220px);
   font-weight: 800;
   line-height: 0.88;
   letter-spacing: -0.055em;
@@ -377,19 +377,52 @@
 
 /* Small & Mobile Refinements */
 @media (max-width: 767px) {
+  .inner {
+    padding: 36px 20px 0;
+  }
+
+  .topRow {
+    gap: 18px;
+    padding-bottom: 22px;
+  }
+
+  .socialNav {
+    gap: 6px 18px;
+  }
+
   .contactBand {
     justify-content: flex-start;
+    padding: 20px 0;
   }
 
   .contactTitle {
     text-align: left;
     justify-content: flex-start;
-    font-size: clamp(24px, 7.2vw, 42px);
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: clamp(17.5px, 5.1vw, 34px);
+  }
+
+  .columnsGrid {
+    gap: 24px 16px;
+    padding: 26px 0;
   }
 
   .bottomRow {
     flex-direction: column;
     align-items: flex-start;
+    padding: 18px 0 22px;
+  }
+}
+
+@media (max-width: 639px) {
+  .columnsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .brandCol {
+    grid-column: 1 / -1;
+    max-width: none;
   }
 }
 

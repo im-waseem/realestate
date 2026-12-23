@@ -99,7 +99,7 @@ export function ScreenshotFrame({
       <div
         className={`${styles.browserFrame} ${tilt ? styles.heroBrowserTilt : ""} ${wideFrame ? styles.heroWideFrame : ""}`}
       >
-        <div className={styles.browserTopbar}>
+        <div className={`${styles.browserTopbar} ${tabs && tabs.length > 0 ? styles.browserTopbarWithTabs : ""}`}>
           <div className={styles.browserTopMeta}>
             <div className={styles.browserDots} aria-hidden="true">
               <span />
