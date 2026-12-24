@@ -82,9 +82,9 @@ function requireColumns(headers: Map<string, number>, required: string[]) {
 }
 
 function buildPropertyRecord(values: (header: string) => string, agencyId: string) {
-  const title = values("title");
-  const intent = values("intent").toLowerCase();
-  const type = values("type");
+  const title = values("title").trim();
+  const intent = (values("intent").trim() || "sale").toLowerCase();
+  const type = values("type").trim() || "Apartment";
   const matchedType =
     PROPERTY_TYPES.find((t) => t.toLowerCase() === type.toLowerCase()) || type;
   const propertyCategory =
@@ -188,15 +188,16 @@ function buildPropertyRecord(values: (header: string) => string, agencyId: strin
 }
 
 function buildLeadRecord(values: (header: string) => string, agencyId: string) {
-  const name = values("name");
-  const phone = values("phone");
-  const email = values("email").toLowerCase();
-  const intent = values("intent").toLowerCase() || "buy";
-  const requirements = values("requirements") || values("notes") || "Imported spreadsheet contact";
-  const clientAddress = values("client_address");
-  const notes = values("notes");
-  const source = values("source").toLowerCase() || "other";
-  const status = values("status").toLowerCase() || "new";
+  const name = values("name").trim();
+  const phone = values("phone").trim();
+  const email = values("email").trim().toLowerCase();
+  const rawIntent = (values("intent").trim() || "buy").toLowerCase();
+  const intent = rawIntent === "sale" ? "buy" : rawIntent;
+  const requirements = (values("requirements").trim() || values("notes").trim() || "Imported spreadsheet contact").slice(0, 2000);
+  const clientAddress = values("client_address").trim();
+  const notes = values("notes").trim();
+  const source = (values("source").trim() || "other").toLowerCase();
+  const status = (values("status").trim() || "new").toLowerCase();
 
   if (name.length < 1 || name.length > 100) {
     throw new Error("Customer name must be between 1 and 100 characters.");
@@ -281,39 +282,7 @@ function buildServiceProviderRecord(values: (header: string) => string, agencyId
   };
 }
 
-async function checkAgencyQuota(
-  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
-  kind: ImportRecordKind,
-  agencyId: string,
-  incomingCount: number,
-) {
-  const tableName =
-    kind === "properties"
-      ? "properties"
-      : kind === "leads"
-        ? "leads"
-        : "service_providers";
-
-  const { count } = await supabase
-    .from(tableName)
-    .select("id", { count: "exact", head: true })
-    .eq("agency_id", agencyId);
-
-  const existing = count || 0;
-  const maxAllowed = 30;
-  if (existing + incomingCount > maxAllowed) {
-    const remaining = Math.max(0, maxAllowed - existing);
-    const label =
-      kind === "properties"
-        ? "properties"
-        : kind === "leads"
-          ? "customer enquiries"
-          : "partners / service providers";
-    throw new ImportInputError(
-      `This agency currently has ${existing} ${label} (limit ${maxAllowed}). You selected ${incomingCount}; filter to ${remaining} rows or fewer to import.`,
-    );
-  }
-}
+// Agency-wide per-import cap stays 500 rows (enforced before record parsing).
 
 export async function POST(request: Request) {
   const user = await currentUser();
@@ -407,8 +376,6 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
-
-      await checkAgencyQuota(supabase, kind, agencyId, selectedRows.length);
 
       const insertResult =
         kind === "properties"
@@ -519,8 +486,6 @@ export async function POST(request: Request) {
           ? ["name", "phone", "intent", "requirements"]
           : ["name", "phone", "service_area"];
     requireColumns(headers, required);
-
-    await checkAgencyQuota(supabase, kind, agencyId, rows.length);
 
     const errors: string[] = [];
     const propertyRecords: ReturnType<typeof buildPropertyRecord>[] = [];

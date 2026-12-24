@@ -97,7 +97,10 @@ export function WorkbookImport({
     category: "Channel partner",
     intent: initialKind === "leads" ? "buy" : "sale",
     type: "Apartment",
+    area: "1200",
     city: "Bengaluru",
+    source: "other",
+    status: "new",
   });
   const [extraNoteColumns, setExtraNoteColumns] = useState<string[]>([]);
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
@@ -139,8 +142,19 @@ export function WorkbookImport({
 
       const nextPreview = data.preview;
       const detectedKind = nextPreview.suggestedKind;
+      const nextDefaults: Record<string, string> = {
+        ...defaults,
+        category: defaults.category || "Channel partner",
+        intent: detectedKind === "leads" ? "buy" : "sale",
+        type: defaults.type || "Apartment",
+        area: defaults.area || "1200",
+        city: defaults.city || "Bengaluru",
+        source: defaults.source || "other",
+        status: defaults.status || "new",
+      };
       setPreview(nextPreview);
       setKind(detectedKind);
+      setDefaults(nextDefaults);
       setMapping(nextPreview.suggestedMapping);
       setExtraNoteColumns(nextPreview.suggestedExtraNoteColumns);
 
@@ -160,12 +174,7 @@ export function WorkbookImport({
             cells: row.cells,
             fieldKey: k,
             mapping: nextPreview.suggestedMapping,
-            defaults: {
-              category: "Channel partner",
-              intent: detectedKind === "leads" ? "buy" : "sale",
-              type: "Apartment",
-              city: "Bengaluru",
-            },
+            defaults: nextDefaults,
             extraNoteColumns: nextPreview.suggestedExtraNoteColumns,
           }),
         );
@@ -192,7 +201,12 @@ export function WorkbookImport({
   }
 
   function handleKindSwitch(nextKind: ImportRecordKind) {
+    const nextDefaults: Record<string, string> = {
+      ...defaults,
+      intent: nextKind === "leads" ? "buy" : "sale",
+    };
     setKind(nextKind);
+    setDefaults(nextDefaults);
     setImportedKind(null);
     setMessage("");
     setIsError(false);
@@ -208,7 +222,7 @@ export function WorkbookImport({
             cells: row.cells,
             fieldKey: k,
             mapping: next.mapping,
-            defaults,
+            defaults: nextDefaults,
             extraNoteColumns: next.extraNoteColumns,
           }),
         );
@@ -290,9 +304,9 @@ export function WorkbookImport({
       return;
     }
 
-    const chosen = evaluatedRows.filter((r) => selectedRows.has(r.rowNumber));
+    const chosen = activeSelectedInView;
     if (chosen.length === 0) {
-      setMessage("Select at least one valid row to import.");
+      setMessage("Select at least one valid row in view to import.");
       setIsError(true);
       return;
     }
@@ -436,7 +450,7 @@ export function WorkbookImport({
             <li>Map matching columns to dashboard fields and skip unwanted columns.</li>
             <li>Filter by Area, Category, or search keyword before importing.</li>
             <li>Footer notes and incomplete rows are flagged automatically and unchecked by default.</li>
-            <li>Up to 30 records per table are allowed per agency workspace.</li>
+            <li>Import up to 500 clean rows per batch after filtering and mapping.</li>
           </ul>
         </aside>
       </div>
@@ -639,6 +653,25 @@ export function WorkbookImport({
                   } to dashboard`}
             </button>
           </div>
+
+          {message && (
+            <div
+              role="status"
+              className={isError ? "workbook-import-error" : "workbook-import-success"}
+            >
+              <p style={{ margin: 0, fontWeight: 600 }}>{message}</p>
+              {importedKind && (
+                <p style={{ margin: "8px 0 0" }}>
+                  <Link
+                    href={TEMPLATES[importedKind].destinationHref}
+                    className="workbook-template-link"
+                  >
+                    {TEMPLATES[importedKind].destinationLabel}
+                  </Link>
+                </p>
+              )}
+            </div>
+          )}
 
           {/* FILTERED PREVIEW TABLE */}
           <div className="workbook-table-wrap">

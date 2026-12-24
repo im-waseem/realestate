@@ -103,4 +103,32 @@ describe("Smart Excel Workbook Parser, Auto-Mapper & Filtering", () => {
     expect(propMap.mapping.price).toBe("Asking Price");
     expect(propMap.mapping.beds).toBe("BHK");
   });
+
+  it("handles switching to leads with default buy intent and maps phone/name/area cleanly", () => {
+    const columns = ["Area", "Firm", "Phone", "Address", "RERA No.", "Status / Remarks"];
+    const { mapping, extraNoteColumns } = suggestFieldMapping(columns, "leads");
+
+    expect(mapping.name).toBe("Firm");
+    expect(mapping.phone).toBe("Phone");
+    expect(mapping.client_address).toBe("Address");
+
+    const sampleCells = {
+      Area: "East",
+      Firm: "Valuepersqft",
+      Phone: "+91 63662 29758",
+      Address: "Tapaswiji Info Park, Whitefield 560066",
+      "RERA No.": "",
+      "Status / Remarks": "",
+    };
+
+    expect(
+      resolveMappedValue({
+        cells: sampleCells,
+        fieldKey: "intent",
+        mapping,
+        defaults: { intent: "buy" },
+        extraNoteColumns,
+      }),
+    ).toBe("buy");
+  });
 });
