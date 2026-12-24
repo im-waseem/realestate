@@ -245,13 +245,13 @@ export function getDashboardNavGroups({
         {
           label: "Agency Website",
           href: "/dashboard/marketing/website",
-          icon: "grid",
+          icon: "globe",
           matchPrefixes: ["/dashboard/marketing/website"],
         },
         {
           label: "QR Poster Designer",
           href: "/dashboard/marketing/qr-poster",
-          icon: "photos",
+          icon: "qr",
           matchPrefixes: ["/dashboard/marketing/qr-poster"],
         },
       ],

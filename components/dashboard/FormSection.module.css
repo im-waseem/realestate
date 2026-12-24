@@ -1,0 +1,74 @@
+.section {
+  background: var(--db-card, #ffffff);
+  border: 1px solid var(--db-border, rgba(23, 27, 20, 0.09));
+  border-radius: 14px;
+  padding: 20px 22px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  scroll-margin-top: 84px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--db-border, rgba(23, 27, 20, 0.08));
+}
+
+.titleGroup {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.iconBox {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--db-accent-soft, rgba(168, 230, 0, 0.14));
+  color: var(--db-accent-dark, #3d5a00);
+  margin-top: 1px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--db-text, #171B14);
+}
+
+.description {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--db-text-secondary, #626B5E);
+}
+
+.badgeSlot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .section {
+    padding: 16px;
+    border-radius: 12px;
+    gap: 14px;
+  }
+}

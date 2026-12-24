@@ -67,8 +67,9 @@
 
   position: relative;
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  min-height: 100vh;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100dvh;
+  overflow-x: clip;
   background-color: var(--db-bg);
   color: var(--db-text);
   font-family: var(--font-body), system-ui, -apple-system, sans-serif;
@@ -107,10 +108,10 @@
 }
 
 .nbDashboardTheme.collapsed {
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 72px minmax(0, 1fr);
 }
 
-/* Ambient Landing-Inspired Backdrop */
+/* Subtle Ambient Grid (Restrained) */
 .ambientLayer {
   position: fixed;
   inset: 0;
@@ -121,13 +122,14 @@
 
 .ambientOrb {
   position: absolute;
-  top: -220px;
-  right: -140px;
-  width: 680px;
-  height: 680px;
+  top: -240px;
+  right: -160px;
+  width: 560px;
+  height: 560px;
   border-radius: 50%;
   background: radial-gradient(circle, var(--db-glow) 0%, var(--db-glow-soft) 40%, transparent 72%);
-  filter: blur(32px);
+  opacity: 0.35;
+  filter: blur(48px);
 }
 
 .ambientGrid {
@@ -137,6 +139,7 @@
     linear-gradient(to right, var(--db-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--db-grid-line) 1px, transparent 1px);
   background-size: 64px 64px;
+  opacity: 0.45;
   mask-image: radial-gradient(ellipse 85% 45% at 60% 0%, #000 15%, transparent 100%);
 }
 
@@ -146,13 +149,13 @@
   top: 0;
   z-index: 40;
   height: 100dvh;
-  width: 260px;
-  padding: 20px 14px 16px;
+  width: 240px;
+  padding: 18px 12px 14px;
   background: var(--db-sidebar);
   border-right: 1px solid var(--db-border);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -160,8 +163,8 @@
 }
 
 .collapsed .sidebar {
-  width: 76px;
-  padding: 20px 10px 16px;
+  width: 72px;
+  padding: 18px 10px 14px;
   align-items: center;
   overflow: visible;
 }
@@ -569,11 +572,12 @@
   padding: 6px 0;
 }
 
-/* Main Column & Translucent Topbar */
+/* Main Column & Sticky Topbar */
 .mainColumn {
   position: relative;
   z-index: 1;
   min-width: 0;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -582,14 +586,15 @@
   position: sticky;
   top: 0;
   z-index: 30;
+  height: 64px;
   min-height: 64px;
-  padding: 10px clamp(16px, 2.5vw, 32px);
+  padding: 0 clamp(16px, 2vw, 28px);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   background: var(--db-topbar-bg);
-  backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--db-border);
 }
 
@@ -808,11 +813,19 @@
 /* Main Content Area */
 .contentArea {
   width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 24px clamp(16px, 2.5vw, 32px) 48px;
+  max-width: none;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  padding: 20px clamp(16px, 2vw, 28px) 40px;
   display: grid;
-  gap: 22px;
+  gap: 18px;
+  align-content: start;
+}
+
+.sectionView {
+  min-width: 0;
+  width: 100%;
 }
 
 .sectionView[hidden] {
@@ -893,11 +906,10 @@
 
 .nbDashboardTheme :global(.panel) {
   margin: 0;
-  padding: clamp(18px, 2.2vw, 24px);
-  background: var(--db-card-glass);
-  backdrop-filter: blur(18px);
+  padding: clamp(16px, 2vw, 22px);
+  background: var(--db-card);
   border: 1px solid var(--db-border);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: var(--db-shadow-sm);
   min-width: 0;
 }
@@ -934,6 +946,15 @@
   background: var(--db-card);
   color: var(--db-text);
   box-sizing: border-box;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.nbDashboardTheme :global(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus-visible),
+.nbDashboardTheme :global(select:focus-visible),
+.nbDashboardTheme :global(textarea:focus-visible) {
+  outline: none;
+  border-color: var(--db-accent);
+  box-shadow: 0 0 0 3px var(--db-accent-soft);
 }
 
 .nbDashboardTheme :global(.form-grid) {
@@ -1010,12 +1031,14 @@
 }
 
 .nbDashboardTheme :global(.table-scroll),
+.nbDashboardTheme :global(.table-wrap),
 .nbDashboardTheme :global(.data-table-wrap),
 .nbDashboardTheme :global(.property-table-wrap) {
   width: 100%;
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
 .nbDashboardTheme :global(.kicker) {
@@ -1053,8 +1076,8 @@
 }
 
 .nbDashboardTheme :global(.workspace-title h1) {
-  margin: 4px 0 6px;
-  font-size: clamp(24px, 2.6vw, 32px);
+  margin: 2px 0 4px;
+  font-size: clamp(22px, 2.2vw, 27px);
   font-weight: 700;
   letter-spacing: -0.025em;
 }
@@ -1066,22 +1089,23 @@
 
 .nbDashboardTheme :global(.panel.stack),
 .nbDashboardTheme :global(.panel.dashboard-section) {
-  padding: 22px;
+  padding: 20px;
 }
 
 .nbDashboardTheme :global(.dashboard-section-heading) {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 18px;
+  gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .nbDashboardTheme :global(.dashboard-section-heading h2) {
-  margin: 4px 0 0;
-  font-size: 24px;
+  margin: 2px 0 0;
+  font-size: clamp(22px, 2.2vw, 27px);
   font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .nbDashboardTheme :global(.dashboard-list) {
@@ -1185,20 +1209,36 @@
   display: none;
 }
 
-/* Responsive Tablet & Mobile */
-@media (max-width: 1024px) {
+/* Responsive Laptop, Tablet & Mobile */
+@media (max-width: 1366px) {
   .nbDashboardTheme {
-    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-columns: 212px minmax(0, 1fr);
   }
   .sidebar {
-    width: 230px;
+    width: 212px;
+    padding: 16px 10px 14px;
   }
+}
+
+@media (max-width: 1220px) {
+  .nbDashboardTheme :global(.enquiry-filters) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1120px) {
+  .nbDashboardTheme :global(.detail-columns) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1180px) {
   .livePill {
     display: none;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .nbDashboardTheme,
   .nbDashboardTheme.collapsed {
     display: block;
@@ -1210,8 +1250,8 @@
     top: 0;
     left: 0;
     bottom: 0;
-    width: 276px;
-    padding: 20px 14px 16px;
+    width: 268px;
+    padding: 18px 14px 16px;
     align-items: stretch;
     transform: translateX(-105%);
     box-shadow: var(--db-shadow-lg);

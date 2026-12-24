@@ -7,11 +7,10 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
-  padding: 24px 26px;
-  border-radius: 20px;
-  background: var(--db-card-glass, rgba(255, 255, 255, 0.85));
-  backdrop-filter: blur(18px);
+  gap: 18px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: var(--db-card, #ffffff);
   border: 1px solid var(--db-border, #E8EBE3);
   box-shadow: var(--db-shadow-sm, 0 4px 16px rgba(23, 27, 20, 0.04));
 }
@@ -158,20 +157,18 @@
 .statCard {
   position: relative;
   display: grid;
-  gap: 12px;
-  padding: 20px 22px;
-  border-radius: 18px;
-  background: var(--db-card-glass, rgba(255, 255, 255, 0.85));
-  backdrop-filter: blur(18px);
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--db-card, #ffffff);
   border: 1px solid var(--db-border, #E8EBE3);
   box-shadow: var(--db-shadow-sm, 0 4px 16px rgba(23, 27, 20, 0.04));
-  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .statCard:hover {
   border-color: var(--db-accent-ring, rgba(168, 230, 0, 0.4));
   box-shadow: var(--db-shadow-md);
-  transform: translateY(-2px);
 }
 
 .statTop {
@@ -216,14 +213,13 @@
   line-height: 1.4;
 }
 
-/* Glass Section Cards */
+/* Clean Section Cards */
 .card {
   display: grid;
-  gap: 16px;
-  padding: 22px;
-  border-radius: 20px;
-  background: var(--db-card-glass, rgba(255, 255, 255, 0.85));
-  backdrop-filter: blur(18px);
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--db-card, #ffffff);
   border: 1px solid var(--db-border, #E8EBE3);
   box-shadow: var(--db-shadow-sm);
   min-width: 0;

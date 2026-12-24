@@ -1,4 +1,4 @@
-.map { position:relative; width:100%; height:clamp(260px,34vw,390px); margin-top:16px; overflow:hidden; isolation:isolate; border:1px solid var(--nb-border); border-radius:16px; background:var(--nb-bg-secondary); box-shadow:var(--nb-shadow-sm); }
+.map { position:relative; width:100%; height:clamp(260px,28vw,310px); margin-top:0; overflow:hidden; isolation:isolate; border:1px solid var(--db-border,var(--nb-border)); border-radius:12px; background:var(--db-surface-secondary,var(--nb-bg-secondary)); }
 .editable { cursor:crosshair; }
 .tiles { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
 .tiles img { position:absolute; max-width:none; user-select:none; }
@@ -17,5 +17,5 @@
 .attribution a { color:inherit; }
 .hint { position:absolute; left:10px; bottom:10px; z-index:3; padding:6px 10px; border-radius:8px; background:var(--nb-glass); color:var(--nb-text); font:10px var(--sans); }
 .noLocation { position:absolute; inset:0; display:grid; place-items:center; padding:24px; color:var(--nb-text-secondary); font:12px/1.6 var(--sans); text-align:center; }
-@media(max-width:600px) { .map { height:300px; } .controls { top:8px; right:8px; } .attribution { font-size:8px; } }
+@media(max-width:600px) { .map { height:260px; } .controls { top:8px; right:8px; } .attribution { font-size:8px; } }
 @media(prefers-reduced-motion:reduce) { .layers button,.zoom button { transition:none; } }

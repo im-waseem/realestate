@@ -2736,13 +2736,37 @@ tbody tr:hover { background: var(--nb-surface-elevated); }
 .property-page-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .property-import-prompt { margin: 10px 0 18px; color: var(--nb-text-secondary); font-size: 13px; }
 .property-import-prompt a, .import-back-link a { color: var(--nb-accent); font-weight: 600; text-decoration: underline; }
+.workbook-import-stack { display: grid; gap: 22px; }
 .workbook-import-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, 0.8fr); gap: 22px; align-items: start; margin-top: 24px; }
-.workbook-import-form { margin-top: 24px; }
-.workbook-template-note { padding: 16px; border: 1px solid var(--nb-border); border-radius: var(--nb-radius-sm); background: var(--nb-surface-muted); }
+.workbook-import-form { margin-top: 20px; }
+.workbook-top-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.workbook-template-note { padding: 14px 16px; border: 1px solid var(--nb-border); border-radius: var(--nb-radius-sm); background: var(--nb-surface-muted); }
 .workbook-template-link { color: var(--nb-accent); font-size: 12px; font-weight: 600; text-decoration: underline; }
-.workbook-import-success { padding: 12px 14px; border: 1px solid var(--nb-success-border); border-radius: var(--nb-radius-sm); background: var(--nb-success-bg); color: var(--nb-success-text); font-size: 12px; }
-.workbook-import-error { padding: 12px 14px; border: 1px solid var(--nb-danger-border); border-radius: var(--nb-radius-sm); background: var(--nb-danger-bg); color: var(--nb-danger-text); font-size: 12px; }
+.workbook-import-success { padding: 12px 14px; border: 1px solid var(--nb-success-border); border-radius: var(--nb-radius-sm); background: var(--nb-success-bg); color: var(--nb-success-text); font-size: 13px; }
+.workbook-import-error { padding: 12px 14px; border: 1px solid var(--nb-danger-border); border-radius: var(--nb-radius-sm); background: var(--nb-danger-bg); color: var(--nb-danger-text); font-size: 13px; }
 .workbook-import-guidance ul { padding-left: 19px; margin-bottom: 0; font-size: 13px; line-height: 1.8; color: var(--nb-text-secondary); }
+.workbook-preview-panel { display: grid; gap: 20px; }
+.workbook-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.workbook-preview-head h3 { margin: 4px 0 0; }
+.workbook-subhead { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--nb-text); }
+.workbook-map-section { padding-top: 16px; border-top: 1px solid var(--nb-border); }
+.workbook-map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.workbook-map-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--nb-border); border-radius: var(--nb-radius-sm); background: var(--nb-surface-muted); }
+.workbook-map-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.workbook-default-input { font-size: 12px; padding: 6px 10px; }
+.workbook-extra-notes { margin-top: 16px; }
+.workbook-pill-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.workbook-pill-check { display: inline-flex; flex-direction: row !important; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--nb-border); border-radius: 999px; background: var(--nb-surface); font-size: 12px; cursor: pointer; }
+.workbook-filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 14px; border: 1px solid var(--nb-border); border-radius: var(--nb-radius-sm); background: var(--nb-surface-muted); align-items: end; }
+.workbook-valid-toggle { display: flex; flex-direction: row !important; align-items: center; gap: 8px; padding-bottom: 8px; cursor: pointer; }
+.workbook-action-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.workbook-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--nb-border); border-radius: var(--nb-radius-sm); }
+.workbook-preview-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+.workbook-preview-table th, .workbook-preview-table td { padding: 9px 11px; border-bottom: 1px solid var(--nb-border); vertical-align: top; max-width: 240px; }
+.workbook-preview-table th { background: var(--nb-surface-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--nb-text-secondary); white-space: nowrap; }
+.workbook-row-warn { opacity: 0.65; }
+.workbook-status-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--nb-success-bg); color: var(--nb-success-text); border: 1px solid var(--nb-success-border); white-space: nowrap; }
+.workbook-status-skip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--nb-danger-bg); color: var(--nb-danger-text); border: 1px solid var(--nb-danger-border); white-space: nowrap; }
 
 .password-field { position: relative; display: block; width: 100%; }
 .password-field input { padding-right: 50px; }

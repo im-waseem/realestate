@@ -15,7 +15,7 @@ export default async function ToolsPage() {
         <p className="kicker">AGENCY TOOLKIT</p>
         <div className="workspace-title">
           <div>
-            <h1>Property finance <em>tools.</em></h1>
+            <h1>Property finance tools</h1>
             <p className="muted">Explore estimates for loans, ownership costs, returns and property areas. Results stay in this browser.</p>
           </div>
           <Link className="btn workspace-secondary" href="/dashboard#services">Service providers</Link>

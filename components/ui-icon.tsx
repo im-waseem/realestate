@@ -47,7 +47,16 @@ export type UiIconName =
   | "whatsapp"
   | "tools"
   | "sparkles"
-  | "chevronDown";
+  | "chevronDown"
+  | "globe"
+  | "qr"
+  | "edit"
+  | "copy"
+  | "share"
+  | "moreVertical"
+  | "trash"
+  | "upload"
+  | "list";
 
 export function UiIcon({
   name,
@@ -293,8 +302,17 @@ export function UiIcon({
     ),
     whatsapp: (
       <>
-        <path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20l1.2-5.2A8.5 8.5 0 1 1 21 11.5Z" />
-        <path d="M9.5 9.2c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.5c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.6-.6c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.4-1.5.5-2.6.1-1.9-.7-4-2.8-4.7-4.7-.4-1.1-.3-2 .1-2.6Z" />
+        <path
+          d="M12 2.5a9.3 9.3 0 0 0-8.1 13.8L2.8 21l4.9-1.1A9.3 9.3 0 1 0 12 2.5Z"
+          fill="#25D366"
+          stroke="#25D366"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M9.1 8.5c.2-.4.4-.4.6-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.5c-.1.1-.2.3-.1.5.4.8 1.2 1.6 2 2 .2.1.4 0 .5-.1l.6-.6c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.5v.5c0 .3-.2.6-.6.8-.6.4-1.5.5-2.6.1-1.9-.7-4-2.8-4.7-4.7-.4-1.1-.3-2 .1-2.6Z"
+          fill="#ffffff"
+          stroke="none"
+        />
       </>
     ),
     tools: (
@@ -310,6 +328,70 @@ export function UiIcon({
       </>
     ),
     chevronDown: <path d="m6 9 6 6 6-6" />,
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3.6 9h16.8M3.6 15h16.8" />
+        <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
+      </>
+    ),
+    qr: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <path d="M14 14h3v3h-3zM19 14h2M14 20h2M19 18v3h-2" />
+      </>
+    ),
+    edit: (
+      <>
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </>
+    ),
+    copy: (
+      <>
+        <rect x="9" y="9" width="11" height="11" rx="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </>
+    ),
+    share: (
+      <>
+        <circle cx="18" cy="5" r="2.5" />
+        <circle cx="6" cy="12" r="2.5" />
+        <circle cx="18" cy="19" r="2.5" />
+        <path d="m8.2 10.9 7.6-4.4M8.2 13.1l7.6 4.4" />
+      </>
+    ),
+    moreVertical: (
+      <>
+        <circle cx="12" cy="5.5" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="18.5" r="1.2" fill="currentColor" stroke="none" />
+      </>
+    ),
+    trash: (
+      <>
+        <path d="M3 6h18M8 6V4h8v2" />
+        <path d="M19 6l-1 14H6L5 6" />
+        <path d="M10 11v5M14 11v5" />
+      </>
+    ),
+    upload: (
+      <>
+        <path d="M12 15V4" />
+        <path d="m7 9 5-5 5 5" />
+        <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+      </>
+    ),
+    list: (
+      <>
+        <path d="M8 6h13M8 12h13M8 18h13" />
+        <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+        <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+        <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+      </>
+    ),
   };
 
   return (

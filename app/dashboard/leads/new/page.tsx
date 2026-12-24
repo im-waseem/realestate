@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createLead } from "@/app/actions";
@@ -33,11 +34,16 @@ export default async function NewLead({ searchParams }: { searchParams: Promise<
   if (user.role !== "super_admin" && !user.agency_id) notFound();
 
   return (
-    <DashboardRouteShell user={user} title="Enquiries">
-      <main className="workspace dashboard lead-create-page">
-        <p className="kicker">CUSTOMER REQUIREMENTS</p>
-        <h1>Every enquiry.<br /><em>A new possibility.</em></h1>
-        <p className="muted">Record a client’s needs whether they visit the office, call, or find you online.</p>
+    <DashboardRouteShell user={user} title="Add enquiry" currentPath="/dashboard/leads/new">
+      <div className="workspace editor lead-create-page">
+        <p className="kicker">CUSTOMER RELATIONSHIPS</p>
+        <div className="workspace-title">
+          <div>
+            <h1>Add customer enquiry</h1>
+            <p className="muted">Record a client’s needs whether they visit the office, call, or find you online.</p>
+          </div>
+          <Link className="btn workspace-secondary" href="/dashboard#leads">Back to enquiries</Link>
+        </div>
         <Notice message={query.message} />
         <form action={createLead} className="panel stack">
           {user.role === "super_admin" && (
@@ -58,7 +64,7 @@ export default async function NewLead({ searchParams }: { searchParams: Promise<
           <label>Requirements<textarea name="requirements" required maxLength={2000} placeholder="Property type, preferred locality, budget, move-in date, and any other requirements." /></label>
           <button className="btn">Save customer requirement →</button>
         </form>
-      </main>
+      </div>
     </DashboardRouteShell>
   );
 }

@@ -22,14 +22,37 @@ export default async function ImportRecords({ searchParams }: { searchParams: Pr
     agencies = supabaseData(result.data, result.error, "Unable to load agencies");
   }
 
+  const initialKind =
+    query.kind === "leads"
+      ? "leads"
+      : query.kind === "service_providers"
+        ? "service_providers"
+        : "properties";
+  const backHref =
+    initialKind === "leads"
+      ? "/dashboard#leads"
+      : initialKind === "service_providers"
+        ? "/dashboard#services"
+        : "/dashboard/properties";
+  const backLabel =
+    initialKind === "leads"
+      ? "enquiries"
+      : initialKind === "service_providers"
+        ? "service providers"
+        : "properties";
+
   return (
     <DashboardRouteShell user={user} title="Import data" currentPath="/dashboard/import">
       <div className={`workspace editor data-import-page ${superAdmin ? "platform-workspace" : "agency-workspace"}`}>
         <p className="kicker">AGENCY DATA</p>
-        <h1>Import your <em>records.</em></h1>
-        <p className="muted">Import existing property listings and customer enquiries from an Excel workbook or CSV file.</p>
-        <p className="import-back-link"><Link href={query.kind === "leads" ? "/dashboard#leads" : "/dashboard/properties"}>← Back to {query.kind === "leads" ? "enquiries" : "properties"}</Link></p>
-        <WorkbookImport agencies={agencies} superAdmin={superAdmin} initialKind={query.kind === "leads" ? "leads" : "properties"} />
+        <div className="workspace-title">
+          <div>
+            <h1>Import agency records</h1>
+            <p className="muted">Upload an Excel workbook or CSV, filter rows and columns you need, and add properties, customer enquiries, or channel partners directly to your dashboard.</p>
+          </div>
+          <Link className="btn workspace-secondary" href={backHref}>← Back to {backLabel}</Link>
+        </div>
+        <WorkbookImport agencies={agencies} superAdmin={superAdmin} initialKind={initialKind} />
       </div>
     </DashboardRouteShell>
   );

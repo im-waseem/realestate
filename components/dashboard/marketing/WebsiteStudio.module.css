@@ -1,13 +1,14 @@
 .studioPage {
   display: grid;
-  gap: 24px;
+  gap: 18px;
+  min-width: 0;
 }
 
 .headerCard {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 20px 24px;
+  background: var(--db-card, var(--surface));
+  border: 1px solid var(--db-border, var(--border));
+  border-radius: 14px;
+  padding: 18px 22px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -341,12 +342,13 @@
 
 /* LIVE PREVIEW PANE */
 .previewPane {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  background: var(--db-card, var(--surface));
+  border: 1px solid var(--db-border, var(--border));
+  border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .previewToolbar {
