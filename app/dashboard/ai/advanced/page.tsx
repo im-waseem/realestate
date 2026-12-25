@@ -7,6 +7,7 @@ import { CustomerMemoryClient } from "@/components/dashboard/ai/CustomerMemoryCl
 import { KnowledgeClient } from "@/components/dashboard/ai/KnowledgeClient";
 import styles from "@/components/dashboard/ai/ai-studio.module.css";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
+import { formatDateTime } from "@/components/dashboard/shared/format";
 import { requireAiDashboardAccess } from "@/lib/ai/access";
 import { listAgencyAgents } from "@/lib/ai/agents";
 import { listAgencyAuditEvents } from "@/lib/ai/gateway";
@@ -214,7 +215,7 @@ export default async function AiAdvancedSettingsPage() {
                           <strong style={{ fontSize: "0.88rem" }}>{evt.event_type}</strong>
                           <div className="muted" style={{ fontSize: "0.78rem" }}>
                             <code>{evt.tool_name}</code> · {evt.actor_role} ·{" "}
-                            {new Date(evt.created_at).toLocaleString("en-IN")}
+                            {formatDateTime(evt.created_at)}
                           </div>
                         </div>
                         <StatusBadge

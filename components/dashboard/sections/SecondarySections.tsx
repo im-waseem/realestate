@@ -16,6 +16,7 @@ import {
   updateStaff,
 } from "@/app/actions";
 import { SubmitButton } from "@/components/dashboard/submit-button";
+import { formatDateTime } from "@/components/dashboard/shared/format";
 import { SearchableCollection } from "@/components/dashboard/searchable-collection";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { AgencyCatalogLink } from "@/components/dashboard/agency-catalog-link";
@@ -884,7 +885,7 @@ export async function AnalyticsAdminSection() {
             {recentSupportItems.map((entry) => (
               <article className="workspace-card" key={entry.id}>
                 <p><strong>{entry.action}</strong></p>
-                <p className="muted">{entry.actor} · {new Date(entry.created_at).toLocaleString("en-IN")}</p>
+                <p className="muted">{entry.actor} · {formatDateTime(entry.created_at)}</p>
               </article>
             ))}
           </div>

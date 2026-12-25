@@ -3,6 +3,7 @@ import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shel
 import { AiStudioSubnav } from "@/components/dashboard/ai/AiStudioSubnav";
 import styles from "@/components/dashboard/ai/ai-studio.module.css";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
+import { formatDateTime } from "@/components/dashboard/shared/format";
 import { requireAiDashboardAccess } from "@/lib/ai/access";
 import { listAgencyAgents } from "@/lib/ai/agents";
 import { listAgencyAuditEvents } from "@/lib/ai/gateway";
@@ -125,7 +126,7 @@ export default async function AiSettingsPage() {
                         </td>
                         <td style={{ padding: "8px 6px" }}>{evt.actor_role}</td>
                         <td style={{ padding: "8px 6px", whiteSpace: "nowrap" }}>
-                          {new Date(evt.created_at).toLocaleString("en-IN")}
+                          {formatDateTime(evt.created_at)}
                         </td>
                       </tr>
                     ))}

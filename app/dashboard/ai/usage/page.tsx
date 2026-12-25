@@ -3,6 +3,7 @@ import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shel
 import { AiStudioSubnav } from "@/components/dashboard/ai/AiStudioSubnav";
 import styles from "@/components/dashboard/ai/ai-studio.module.css";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
+import { formatDateTime } from "@/components/dashboard/shared/format";
 import { requireAiDashboardAccess } from "@/lib/ai/access";
 import { getAgencyUsageOverview } from "@/lib/ai/metering";
 
@@ -113,7 +114,7 @@ export default async function AiUsagePage() {
                           {u.latency_ms ? `${u.latency_ms}ms` : "—"}
                         </td>
                         <td style={{ padding: "8px 6px", whiteSpace: "nowrap" }}>
-                          {new Date(u.created_at).toLocaleString("en-IN")}
+                          {formatDateTime(u.created_at)}
                         </td>
                       </tr>
                     ))}
@@ -165,7 +166,7 @@ export default async function AiUsagePage() {
                           </td>
                           <td style={{ padding: "8px 6px" }}>{entry.description}</td>
                           <td style={{ padding: "8px 6px", whiteSpace: "nowrap" }}>
-                            {new Date(entry.created_at).toLocaleString("en-IN")}
+                            {formatDateTime(entry.created_at)}
                           </td>
                         </tr>
                       ))}

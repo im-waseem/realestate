@@ -5,6 +5,7 @@ import { AiOnboardingWizard } from "@/components/dashboard/ai/AiOnboardingWizard
 import { AiStudioSubnav } from "@/components/dashboard/ai/AiStudioSubnav";
 import styles from "@/components/dashboard/ai/ai-studio.module.css";
 import { StatusBadge } from "@/components/dashboard/shared/StatusBadge";
+import { formatDateTime } from "@/components/dashboard/shared/format";
 import { requireAiDashboardAccess } from "@/lib/ai/access";
 import { listAgencyAgents } from "@/lib/ai/agents";
 import { listApprovalRequests } from "@/lib/ai/approvals";
@@ -205,7 +206,7 @@ export default async function AiStudioOverviewPage() {
                           : conv.channel === "routine"
                             ? "Follow-up Routine"
                             : "Test Chat"}{" "}
-                        · {new Date(conv.updated_at).toLocaleString("en-IN")}
+                        · {formatDateTime(conv.updated_at)}
                       </span>
                     </div>
                     <StatusBadge

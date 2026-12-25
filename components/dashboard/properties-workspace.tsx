@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { deleteProperty, propertyStatus } from "@/app/actions";
+import { formatShortDate } from "@/components/dashboard/shared/format";
 import { useToast } from "@/components/dashboard/toaster";
 import { PropertyDetailsDialog } from "@/components/property-details-dialog";
 import { UiIcon } from "@/components/ui-icon";
@@ -52,17 +53,6 @@ function formatINR(value: number, intent: string): string {
     maximumFractionDigits: 0,
   }).format(value);
   return intent === "rent" || intent === "lease" ? `${formatted}/mo` : formatted;
-}
-
-function formatShortDate(raw: string | undefined): string {
-  if (!raw) return "—";
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 export function computeCompleteness(p: Property): number {

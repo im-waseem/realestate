@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { computeCompleteness, resolveDisplayStatus } from "@/components/dashboard/properties-workspace";
+import { formatDateTime, formatShortDate } from "@/components/dashboard/shared/format";
 import type { Property } from "@/lib/db";
 
 const ROOT = process.cwd();
@@ -98,5 +99,11 @@ describe("dashboard shell and properties workspace architecture", () => {
     expect(propsPage).not.toMatch(/\.select\([^)]*(carpet_area|super_built_up_area|balconies|facing|possession_status|road_width_ft|negotiable)/);
     expect(qrPage).not.toMatch(/\.select\([^)]*(card_color|card_accent)/);
     expect(secondary).not.toMatch(/\.select\([^)]*(card_title|card_tagline|card_color|card_accent|card_font)/);
+  });
+
+  it("formats dashboard dates deterministically in Asia/Kolkata to avoid SSR/client hydration #418", () => {
+    const lateUtcIso = "2026-12-24T20:00:00.000Z";
+    expect(formatShortDate(lateUtcIso)).toBe("25 Dec 2026");
+    expect(formatDateTime(lateUtcIso)).toContain("25/12/2026");
   });
 });

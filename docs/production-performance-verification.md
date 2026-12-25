@@ -2,48 +2,79 @@
 
 **Verification Date:** 2026-12-25  
 **Target Production Host:** `https://nammabhoomi.in` (Vercel)  
-**Repository State:** Phase 1 local optimizations (`18` modified/new files in working tree) are **not yet committed/pushed to `origin/main`**, so the currently deployed Vercel application reflects pre-optimization code.
+**Authenticated Test Account:** `Test Agency Admin` (`test@nammabhoomi.in`)  
+**Verified Commits:** `7b8555c` (Phase 1 performance pass + production schema projection `#441` fix) + timezone hydration `#418` fix in this branch
 
 ---
 
-## 1. Environment & Infrastructure Topology (Measured Live)
+## 1. Environment & Test Methodology
+
+### Infrastructure Topology (Measured Live)
 
 | Layer | Observed Production Value | Evidence |
 | --- | --- | --- |
 | **Vercel Edge POP** | `bom1` (Mumbai, India) | HTTP response header `x-vercel-id: bom1::iad1::...` |
 | **Vercel Function Region** | **`iad1` (Washington, D.C. / US East)** | HTTP response header `x-vercel-id: bom1::iad1::...` |
-| **Supabase Project Host** | `konalslsrspiavybodvx.supabase.co` | Health response `cf-ray: ...-MAA` (Chennai, India edge -> South Asia/APAC origin) |
+| **Supabase Project Host** | `konalslsrspiavybodvx.supabase.co` | Health response `cf-ray: ...-MAA` (Chennai, India Cloudflare edge) |
+| **Supabase Warm RTT (India POP -> Auth Health)** | `35.7 ms` keep-alive (`258 ms` TCP+TLS connect) | Live `curl` against `/auth/v1/health` |
+| **Supabase Direct PostgREST Latency** | `312–425 ms` warm (`947 ms` first hit) | 6-run `sb.from("agencies").select("id,name").limit(1)` timing probe (`[947, 425, 403, 312, 384, 422]` ms) |
 | **Storefront Cache Policy** | `private, no-cache, no-store, max-age=0, must-revalidate` (`x-vercel-cache: MISS`) | Live HTTP headers on `GET /urbannest-realty-demo` |
 
-### Critical Region-Mismatch Discovery
-Client traffic enters Vercel Edge at **`bom1` (Mumbai)**, crosses the globe to execute Next.js App Router SSR in **`iad1` (US East)**, crosses back to Supabase in South Asia for every sequential database/auth query, and returns to **`bom1`**. Any un-parallelized query waterfall multiplies this ~200–250ms cross-region RTT per sequential step.
+### Methodology
+- **Authenticated Document & RSC Multi-Run Benchmark:** Executed inside an authenticated browser session on `https://nammabhoomi.in` across all five target dashboard routes (5 full HTML document requests + 5 `rsc: "1"` App Router payload requests per route). Note: standalone `/dashboard/leads` does not exist; customer enquiries are served at `/dashboard?view=leads#leads` (and `/dashboard/leads/new`).
+- **Chrome DevTools Trace & Navigation Timing:** Captured full reload traces (`performance_start_trace`, 1x CPU, no artificial network throttling), interactive warm SPA `<Link>` navigation traces (`reload: false`), Core Web Vitals (`TTFB`, `FCP`, `LCP`, `CLS`, `INP`), `LCPBreakdown`, `CLSCulprits`, `NetworkDependencyTree`, and console error inspection.
+- **Public Storefront Profiling:** Captured 6 sequential uncached requests and Chrome DevTools Performance trace + network waterfall on `https://nammabhoomi.in/urbannest-realty-demo`.
 
 ---
 
-## 2. Production Verification Status by Route Scope
+## 2. Production Errors Discovered & Fixed During Verification
 
-### Blocker Summary for Authenticated Dashboard Routes (Sections 1 & 2)
-Two prerequisites currently prevent capturing valid post-optimization authenticated dashboard timings on `https://nammabhoomi.in`:
-1. **Un-deployed Changes:** The Phase 1 optimizations (`proxy.ts` query removal, `React.cache(currentUser)`, on-demand `/dashboard` view rendering, `unstable_cache` for global flags, `SELECT *` trimming, dynamic `jsPDF`/`jsQR`) are local uncommitted changes and have not been deployed to Vercel yet.
-2. **Authentication Requirement:** No authorized test agency session is signed into `https://nammabhoomi.in` in the browser (`chrome-devtools-mcp` currently has no active dashboard session). Unauthenticated requests return `307` redirects to `/login`, which are explicitly excluded from this verification per requirements.
+1. **Minified React Error `#441` (Fixed & Verified Live in `7b8555c`)**
+   - **Cause:** Column-trimming `.select(...)` lists in `app/dashboard/properties/page.tsx`, `app/dashboard/marketing/qr-poster/page.tsx`, and `components/dashboard/sections/SecondarySections.tsx` requested unmigrated/dropped columns (`carpet_area`, `super_built_up_area`, `balconies`, `facing`, `possession_status`, `road_width_ft`, `negotiable`, and dropped `card_*` agency fields) against live Supabase PostgreSQL, causing RSC payload serialization failures caught by `app/dashboard/error.tsx`.
+   - **Result:** After trimming projections to verified live columns and adding regression tests in `tests/components/dashboard-layout.test.ts`, all 5 authenticated dashboard routes returned HTTP `200` with `errors: []`.
 
-| Route | Route Notes | Production Status |
-| --- | --- | --- |
-| `/dashboard` | Main Agency Overview + hash sections | **Pending** deployment + authorized test login |
-| `/dashboard/properties` | Dedicated property inventory route | **Pending** deployment + authorized test login |
-| `/dashboard/leads` | Note: Standalone `/dashboard/leads` route does not exist; enquiries are served at `/dashboard?view=leads#leads` and `/dashboard/leads/new` | **Pending** deployment + authorized test login |
-| `/dashboard/ai` | AI Studio Overview | **Pending** deployment + authorized test login |
-| `/dashboard/marketing/qr-poster` | QR Poster Designer | **Pending** deployment + authorized test login |
-| `/urbannest-realty-demo` | Public agency storefront (unauthenticated) | **Measured Live (6 runs + Chrome DevTools Trace)** |
+2. **Minified React Error `#418; args[]=text` on `/dashboard/properties` (Fixed Locally & Verified by Unit Test + Build)**
+   - **Cause:** `formatShortDate` in `components/dashboard/properties-workspace.tsx` and `components/dashboard/shared/format.ts` formatted ISO timestamps using `en-IN` without an explicit `timeZone`. Vercel SSR runs in `UTC` while Indian clients run in `Asia/Kolkata` (`+05:30`), producing a one-day date text mismatch for late-UTC timestamps (e.g., `24 Dec` vs `25 Dec`). Similar `toLocaleString("en-IN")` calls existed in `SecondarySections.tsx` and `app/dashboard/ai/**/*.tsx`.
+   - **Fix:** Consolidated date/time helpers in `components/dashboard/shared/format.ts` with explicit `timeZone: "Asia/Kolkata"` and reused `formatShortDate`/`formatDateTime` across `properties-workspace.tsx`, `SecondarySections.tsx`, `app/dashboard/ai/page.tsx`, `usage/page.tsx`, `settings/page.tsx`, and `advanced/page.tsx`.
 
 ---
 
-## 3. Public Storefront Investigation (`/urbannest-realty-demo`)
+## 3. Authenticated Production Benchmark Results (`https://nammabhoomi.in`)
 
-### A. Live HTTP Multi-Run Timing (6 Sequential Uncached Requests to `https://nammabhoomi.in/urbannest-realty-demo`)
+### A. 5-Run Server Response Times (Full HTML Document vs. Warm RSC Payload)
+
+| Route | Doc Min | Doc Median | Doc p95 | Doc Bytes | RSC Min | RSC Median | RSC p95 | RSC Bytes | All-5 Samples (Doc / RSC ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `/dashboard` | 2,265 ms | **3,035 ms** | 3,898 ms | 126,254 | 1,729 ms | **1,916 ms** | 4,654 ms | 54,686 | `[2705,3035,2265,3898,3239]` / `[1863,1729,1916,3076,4654]` |
+| `/dashboard/properties` | 2,413 ms | **3,057 ms** | 3,850 ms | 152,940 | 1,787 ms | **2,853 ms** | 3,565 ms | 46,527 | `[3850,3139,2573,2413,3057]` / `[3565,1787,3040,2853,2188]` |
+| `/dashboard?view=leads` | 1,546 ms | **2,300 ms** | 2,964 ms | 172,518 | 1,593 ms | **2,236 ms** | 2,339 ms | 41,815 | `[2964,1564,1546,2300,2397]` / `[2339,2236,2223,1593,2260]` |
+| `/dashboard/ai` | 1,884 ms | **2,276 ms** | 3,830 ms | 75,163 | 1,545 ms | **2,250 ms** | 2,380 ms | 31,758 | `[1884,2276,3830,2243,2329]` / `[2296,1545,1635,2250,2380]` |
+| `/dashboard/marketing/qr-poster` | 1,703 ms | **1,770 ms** | 1,788 ms | 86,725 | 1,576 ms | **1,583 ms** | 1,613 ms | 36,222 | `[1770,1754,1786,1788,1703]` / `[1613,1602,1583,1582,1576]` |
+
+### B. Chrome DevTools Core Web Vitals & Browser Navigation Profiling
+
+| Route (Load Type) | Streaming TTFB | Full `responseEnd` | FCP | LCP | LCP Render Delay | CLS | Decoded HTML | Resources |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `/dashboard` (Reload) | 33–40 ms | 5,150 ms | 3,224 ms | **3,220 ms** | 3,180 ms (98.8%) | **0.04** (`_9W3XbW_twoColGrid`) | 126,329 B | 44 |
+| `/dashboard/properties` (Reload) | 112–130 ms | 6,274 ms | 6,400 ms | **6,426 ms** | 6,296 ms (98.0%) | **0.00** | 153,042 B | 39 (`14` scripts) |
+| `/dashboard` -> `/dashboard/properties` (Warm Click SPA) | — | — | — | **5,172 ms** | `_rsc`: **5,041 ms** (`4,643 B`) | **0.00** (**INP: 78 ms**) | — | — |
+| `/dashboard?view=leads` (Reload) | 35–44 ms | 4,663 ms | 3,768 ms | **4,754 ms** | 4,710 ms | **0.00** | 172,569 B | 38 |
+| `/dashboard/ai` (Reload) | 33–34 ms | 4,475 ms | 4,556 ms | **4,553 ms** | 4,518 ms | **0.00** | 75,202 B | 40 |
+| `/dashboard/marketing/qr-poster` (Reload) | 36–50 ms | 4,300 ms | 4,388 ms | **4,385 ms** | 4,335 ms | **0.03** | 86,737 B | 35 |
+
+### C. Key Browser & Navigation Findings
+1. **Interaction responsiveness (`INP`) is already fast (`78 ms`):** Clicking `Properties` in the sidebar switches immediately into the route `loading.tsx` skeleton (`generic "Loading properties" busy`) with zero main-thread JS blocking.
+2. **Slowest step is server/RSC round-trip completion (`4.3s–6.3s` Chrome / `1.58s–3.06s` 5-run median):** Streaming headers arrive in `33–130 ms` (`TTFB`), but `FCP` and `LCP` stall until the streamed HTML/RSC payload finishes waiting on upstream Supabase auth + data fetches (`NetworkDependencyTree` critical path on `/dashboard/properties`: HTML `6,292 ms` -> CSS chunk `0bug-f0tk73zm.css` `1,555 ms`).
+3. **Background sidebar `_rsc` prefetches compete for upstream SSR bandwidth:** Loading `/dashboard` or `/dashboard/properties` triggers background `?_rsc=` fetches taking `605–2,281 ms` each (`503–1,911 B` each), yet navigating to a dynamic route still executes a live `5,041 ms` uncached RSC request on click because route segments are dynamic/cookie-scoped.
+
+---
+
+## 4. Public Storefront Investigation (`/urbannest-realty-demo`)
+
+### A. Live HTTP Multi-Run Timing (6 Sequential Uncached Requests)
 
 | Run | Status | Total Duration | HTML Payload | `x-vercel-id` | `x-vercel-cache` |
-| --- | --- | --- | --- | --- | --- |
+| --- | --- | ---: | ---: | --- | --- |
 | 1 | `200` | **6,148 ms** | 87,714 bytes | `bom1::iad1::mgtrx-...` | `MISS` |
 | 2 | `200` | 3,528 ms | 87,714 bytes | `bom1::iad1::2djg9-...` | `MISS` |
 | 3 | `200` | 2,039 ms | 87,714 bytes | `bom1::iad1::gvw6q-...` | `MISS` |
@@ -51,72 +82,52 @@ Two prerequisites currently prevent capturing valid post-optimization authentica
 | 5 | `200` | 3,136 ms | 87,714 bytes | `bom1::iad1::n7mmz-...` | `MISS` |
 | 6 | `200` | 2,315 ms | 87,714 bytes | `bom1::iad1::5tsbl-...` | `MISS` |
 
-- **Median (Run 5 of 6 sorted `[2039, 2315, 2743, 3136, 3528, 6148]`):** `3,136 ms` (middle-pair average: `2,940 ms`)
-- **p95 (6-sample):** `6,148 ms`
+- **Median:** `3,136 ms` (`2,940 ms` middle-pair mean) | **p95:** `6,148 ms`
+- **Chrome Trace (`NAVIGATION_0`):** **LCP `4,076 ms`** (`TTFB`: `170 ms`, `Load delay`: `3,814 ms`, `Load duration`: `0.6 ms`, `Render delay`: `91 ms`), **CLS `0.00`**, DOM Interactive `5,998 ms`, `33` resources (`997 KB`), including `/images/architecture.jpg` (`329,045 B` raw) and 8 eager `_rsc` prefetches up to `2,321 ms`.
 
-### B. Chrome DevTools Performance Trace & Network Profiling (`https://nammabhoomi.in/urbannest-realty-demo`)
-
-- **Performance Trace (`NAVIGATION_0`, 1x CPU, no network throttling):**
-  - **LCP:** **`4,076 ms`** (`TTFB`: `170 ms`, **`Load delay`: `3,814 ms`**, `Load duration`: `0.6 ms`, `Render delay`: `91 ms`)
-  - **CLS:** **`0.00`**
-  - **INP:** Not captured (no interactive user input trace recorded on storefront)
-- **Navigation Timing & Resource Summary (`list_network_requests` + `performance` API):**
-  - **DOM Interactive:** `5,998 ms`
-  - **First Paint / FCP (initial un-traced navigation):** `6,112 ms` (`loadEventEnd`: `6,199 ms`)
-  - **Network Requests:** `33` resource requests (`34` total including document) — **`997 KB`** total transferred
-  - **Slowest Client Requests (Background Prefetches & Assets):**
-    1. `GET /urbannest-realty-demo/contact?_rsc=PtuHyfgyuWThM-0L`: **`2,321 ms`** (eager `_rsc` prefetch!)
-    2. `GET /urbannest-realty-demo/about?_rsc=PtuHyfgyuWThM-0L`: **`1,649 ms`** (eager `_rsc` prefetch!)
-    3. `GET /urbannest-realty-demo/contact?_rsc=fiKHtXimFL41cXRh`: `1,191 ms` (duplicate `_rsc` token prefetch!)
-    4. `GET /urbannest-realty-demo/properties?_rsc=PtuHyfgyuWThM-0L`: `992 ms` (eager `_rsc` prefetch!)
-    5. `GET /cookie-policy?_rsc=PtuHyfgyuWThM-0L`: `587 ms` (prefetched twice!)
-    6. `GET /images/architecture.jpg`: `467 ms`, **`329,045 bytes` (`321 KB`)** served directly without Next.js `<Image>` AVIF/WebP optimization.
-
-### C. Storefront Root Causes Supported by Code Inspection
-Inspecting `app/[slug]/page.tsx`, `lib/seo/agency-metadata.ts`, `lib/public-agency.ts`, `lib/agency-website/viewer.ts`, and `lib/agency-website/data.ts` reveals why every storefront hit takes ~2.0s–3.5s warm and spawns multi-second background prefetches:
-
-1. **Duplicate Un-Memoized SSR Work Between `generateMetadata()` and `AgencySlugPage()`**:
-   - `generateAgencyCatalogMetadata(slug, query)` calls `publicAgencyByIdOrSlug(slug)` AND `getPublicAgencyProperties({ ..., limit: 1 })`.
-   - Immediately afterward, `AgencySlugPage` calls `publicAgencyByIdOrSlug(slug)` **again**, `resolveWebsitePageContext()` (calling `currentUser()`), and `getPublicAgencyProperties({ ..., limit: 50 })` **again** — neither `publicAgencyByIdOrSlug` nor `getPublicAgencyProperties` uses `React.cache()`.
-2. **Sequential Fallbacks & Duplicate Agency Checks Inside Storefront Queries**:
-   - `publicAgencyByIdOrSlug("urbannest-realty-demo")` first queries `agencies` by `.eq("id", normalizedKey)` (which misses because the input is a slug, paying a full US-to-India RTT!), and only then queries `.eq("public_catalog_slug", lower)`, followed sequentially by `loadAgencyWebsiteConfig()`.
-   - `getPublicAgencyProperties()` runs its own redundant `agencies` check (`select("id,status,is_active")`) even though the caller already validated `agency`, and even when `limit: 1` is passed from `generateMetadata()`, fetches up to `500` rows of `properties` (including `description` & `amenities`).
-3. **Zero HTTP/Edge Caching (`export const dynamic = "force-dynamic"`) + Background `_rsc` Prefetch Storm**:
-   - Setting `force-dynamic` plus `resolveWebsitePageContext` reading session cookies forces `cache-control: private, no-store` (`x-vercel-cache: MISS`), preventing Vercel edge caching on `bom1`.
-   - Navigation `<Link>` elements across the storefront trigger 8 background `_rsc` requests (`/properties`, `/about`, `/contact`, `/cookie-policy`, twice each), each re-running full Supabase SSR round-trips on `iad1`.
+### B. Storefront Root Causes (Verified in Code)
+1. **Un-memoized Duplicate Queries Across `generateMetadata()` and `AgencySlugPage()`:** Both call `publicAgencyByIdOrSlug(slug)` and `getPublicAgencyProperties()` without `React.cache()`.
+2. **Wasted Sequential Lookup in `publicAgencyByIdOrSlug()`:** Queries `.eq("id", slug)` first (always missing for slug URLs) before querying `.eq("public_catalog_slug", slug)`, followed sequentially by `loadAgencyWebsiteConfig()`. Additionally, `getPublicAgencyProperties()` re-validates `agencies` and fetches up to `500` rows even when `generateMetadata()` sets `limit: 1`.
+3. **Zero Public Cache (`force-dynamic` + `resolveWebsitePageContext` cookie read):** Every public visitor hits `iad1` SSR and Supabase instead of Vercel edge caching at `bom1`.
 
 ---
 
-## 4. Before / After Summary (Dev vs. Local Production vs. Deployed Production)
+## 5. Before / After Comparison (Dev vs. Local Build vs. Production)
 
-| Environment | Context / Measurement | Observed Result |
-| --- | --- | --- |
-| **Local Dev (Pre-Optimization)** | `GET /dashboard?toast=login` (warm `200 OK`) | `9.9s` (`proxy.ts: 1,881ms`, `application-code: 7.9s`) |
-| **Local Dev (Pre-Optimization)** | `GET /dashboard/properties` (warm `200 OK`) | `4.8s` (`proxy.ts: 1,422ms`, `application-code: 3.3s`) |
-| **Local Production Build (Post-Opt)** | Client JS bundle footprint (`next build`) | `/dashboard`: `402 KB` -> **`276 KB` (-31.3%)**; `/dashboard/marketing/qr-poster`: `699 KB` -> **`293 KB` (-58.1%)** |
-| **Deployed Vercel (Pre-Opt)** | `GET /urbannest-realty-demo` (6-run live) | Median **`3,136 ms`**, p95 **`6,148 ms`**, LCP **`4,076 ms`** |
-| **Deployed Vercel (Post-Opt Dashboard)** | `/dashboard`, `/dashboard/properties`, `/dashboard/ai`, `/dashboard/marketing/qr-poster`, `/dashboard?view=leads#leads` | **Blocked — requires deploying local commit & signing into test agency account** |
-
----
-
-## 5. Recommended Next Optimizations (Ordered by Impact)
-
-1. **Pin Vercel Function Region to India (`bom1`) / Singapore (`sin1`) (`High Impact — Estimated -1,000ms to -2,000ms per SSR request`)**
-   - Currently `x-vercel-id` shows `bom1::iad1`: serverless functions run in **US East (`iad1`)** while users (`bom1`) and Supabase (`MAA` / South Asia) are in India/APAC. Setting Vercel Project Function Region to **`bom1` (Mumbai)** or **`sin1` (Singapore)** (matching Supabase's primary region) eliminates cross-ocean RTT on every Supabase & Auth request without touching application code.
-2. **Deploy Local Phase 1 Dashboard Optimizations to Vercel (`High Impact`)**
-   - Push the verified local changes (`proxy.ts` query removal, `React.cache(currentUser)`, on-demand `/dashboard` views, global flag caching, column projections, dynamic `jsPDF`/`jsQR`) so Vercel runs the optimized code, then execute the 5-run authenticated benchmark on all 5 routes.
-3. **Deduplicate & Cache Public Agency Storefronts (`/[slug]` & subroutes) (`High Impact`)**
-   - Wrap `publicAgencyByIdOrSlug()`, `getPublicAgencyProperties()`, `getPublicAgencyTeam()`, and `getPublicAgencyServices()` in `React.cache()` so `generateMetadata()` and `AgencySlugPage` share one query pass.
-   - Check `UUID` regex before querying `agencies.eq("id", ...)` so slug routes (`urbannest-realty-demo`) do not waste a sequential RTT on an impossible UUID lookup.
-   - Add a lightweight `hasAgencyPublishedProperties(agencyId)` (`select("id", { count: "exact", head: true })`) for `generateAgencyCatalogMetadata` instead of fetching up to 500 full property rows.
-   - Move staff preview detection (`resolveWebsitePageContext`) behind an explicit `?previewTemplate=...` param so normal public visitors get clean ISR (`revalidate = 60` + `revalidatePath` on publish/unpublish) and Vercel `bom1` CDN caching instead of `force-dynamic` + `no-store`.
-4. **Stop Background Storefront `_rsc` Prefetch Storm & Optimize `/images/architecture.jpg` (`Medium Impact`)**
-   - Set `prefetch={false}` on secondary storefront footer/nav `<Link>` elements and convert `architecture.jpg` (`329 KB`) rendering to Next.js `<Image>` / compressed WebP.
+| Stage | Target | Measured Metric | Result |
+| --- | --- | --- | --- |
+| Dev (Pre-Opt) | `GET /dashboard?toast=login` (warm) | Server request | `9,900 ms` (`proxy.ts: 1,881 ms`) |
+| Dev (Pre-Opt) | `GET /dashboard/properties` (warm) | Server request | `4,800 ms` (`proxy.ts: 1,422 ms`) |
+| Local Prod Build (Post-Opt) | `/dashboard` / `qr-poster` | Client JS bundle | `402 KB -> 276 KB` (`-31.3%`) / `699 KB -> 293 KB` (`-58.1%`) |
+| Production (Post-Opt `7b8555c`) | 5 Authenticated Routes | Median RSC | **`1,583 ms` – `2,853 ms`** (INP **`78 ms`** on click) |
+| Production (Pre-Opt Storefront) | `/urbannest-realty-demo` | 6-run Median / LCP | `3,136 ms` / `4,076 ms` (`MISS`, `no-store`) |
 
 ---
 
-## 6. Redis Assessment
+## 6. Root Causes Supported by Evidence
+
+1. **Cross-Region Vercel <-> Supabase Topology (`bom1::iad1` + `~312–425 ms` DB RTT):** Serverless SSR executes in US East (`iad1`) while users (`bom1`) and Supabase (`MAA` edge) are in South Asia. Even a single-batch route (`/dashboard/marketing/qr-poster`) hits `1,583 ms` RSC median (`4,385 ms` reload LCP), and multi-query routes reach `2,853 ms` RSC median / `6,426 ms` reload LCP.
+2. **Duplicate Uncached Queries & `force-dynamic` on `/[slug]` Storefront:** Re-running agency/property queries inside `generateMetadata()` and `AgencySlugPage()` with cookies read unconditionally blocks Vercel CDN edge caching.
+3. **Eager Sidebar/Storefront `_rsc` Prefetches:** Multiple background `?_rsc=` requests (`605–2,321 ms`) fire concurrently during initial page load, saturating browser & serverless concurrency during early hydration.
+
+---
+
+## 7. Recommended Next Optimizations (Ordered by Impact)
+
+1. **Align Vercel Serverless Function Region with Supabase (`bom1` Mumbai / `sin1` Singapore) (`Highest Impact — Est. -1,000 ms to -2,000 ms per request`)**
+   - Moving Vercel project functions out of `iad1` removes the cross-ocean round-trip on every Supabase Auth and PostgreSQL query without schema or code changes.
+2. **Deduplicate & Cache Public Agency Storefronts (`/[slug]`) (`High Impact`)**
+   - Wrap `publicAgencyByIdOrSlug()`, `getPublicAgencyProperties()`, `getPublicAgencyTeam()`, and `getPublicAgencyServices()` in `React.cache()`.
+   - Guard `.eq("id", ...)` with a UUID check before querying `public_catalog_slug`, replace `generateMetadata()`'s `limit: 1` full-list fetch with a head/count check, and isolate preview cookie inspection (`?previewTemplate=...`) so public traffic uses ISR + `revalidatePath()` instead of `force-dynamic`.
+3. **Suppress Eager Prefetches on Heavy Dynamic Routes (`Medium Impact`)**
+   - Set `prefetch={false}` on secondary storefront footer/nav `<Link>` elements and high-cost dashboard sub-links (`import`, nested detail links) so initial loads do not trigger parallel multi-second `_rsc` SSR invocations.
+4. **Optimize `/images/architecture.jpg` (`329 KB`) & Defer Non-Critical Overview Widgets (`Low–Medium Impact`)**
+   - Serve optimized WebP/AVIF via `<Image>` on storefronts and reserve fixed skeleton height for Overview two-column cards to drive `CLS` from `0.04` to `0.00`.
+
+---
+
+## 8. Redis Justification Verdict
 
 **Redis is NOT justified.**
-- Authenticated dashboard tables remain small per tenant (`30`-record trigger cap on core CRM tables), and Overview KPIs run in a single SQL RPC.
-- The `~2–6s` latencies measured in production on `nammabhoomi.in` stem from **Vercel `iad1` <-> South Asia Supabase cross-region RTT**, **un-memoized duplicate calls between `generateMetadata` and `Page`**, **un-cached `force-dynamic` public storefront routes**, and **eager `_rsc` prefetches** — all solvable directly via Vercel region alignment, `React.cache()`, and Next.js ISR/revalidation tags with zero external infrastructure cost.
+- Core per-agency datasets are hard-capped at **30 records** by PostgreSQL trigger (`sql/migrations/20261129_agency_record_limits.sql`), and single-query PostgREST RTT (`312–425 ms` direct, multiplied by `iad1` cross-region routing) accounts for the observed `1.58s–3.06s` RSC/Document median latencies — not SQL CPU or query volume.
+- Aligning Vercel's function region (`bom1`/`sin1`), adding `React.cache()` + ISR for public storefronts, and trimming redundant prefetches resolve the measured bottlenecks cleanly without introducing external cache invalidation or multi-tenant cache-leak risk.
