@@ -48,6 +48,7 @@ export async function RecentProperties({
               <Link
                 key={property.id}
                 href={`/dashboard/properties/${property.id}`}
+                prefetch={false}
                 className={styles.propertyRow}
               >
                 <span className={styles.propertyThumb}>

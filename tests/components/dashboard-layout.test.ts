@@ -106,4 +106,14 @@ describe("dashboard shell and properties workspace architecture", () => {
     expect(formatShortDate(lateUtcIso)).toBe("25 Dec 2026");
     expect(formatDateTime(lateUtcIso)).toContain("25/12/2026");
   });
+
+  it("streams properties with Suspense, reuses DashboardShellSkeleton, and avoids legal/agency bloat", () => {
+    const propsPage = readWorkspaceFile("app/dashboard/properties/page.tsx");
+    const propsLoading = readWorkspaceFile("app/dashboard/properties/loading.tsx");
+
+    expect(propsPage).toContain("<Suspense");
+    expect(propsPage).not.toMatch(/\.from\("agencies"\)/);
+    expect(propsPage).not.toMatch(/(khata_status|rera_status|survey_number|land_use)/);
+    expect(propsLoading).toContain("DashboardShellSkeleton");
+  });
 });

@@ -42,7 +42,7 @@ export function QuickActions({ items }: { items: QuickActionItem[] }) {
           <Link
             key={`${item.label}-${item.href}`}
             href={item.href}
-            prefetch={item.href.startsWith("/api/") ? false : undefined}
+            prefetch={false}
             className={className}
           >
             <UiIcon name={item.icon} size={15} />

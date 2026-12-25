@@ -402,6 +402,7 @@ export function PropertiesWorkspace({
               <span className={styles.totalBadge}>{counts.total} listings</span>
               <Link
                 href="/dashboard/properties/new"
+                prefetch={false}
                 className={styles.titleEditLink}
                 title="Create new property listing"
                 aria-label="Create new property listing"
@@ -413,11 +414,11 @@ export function PropertiesWorkspace({
           </div>
 
           <div className={styles.headerCtas}>
-            <Link href="/dashboard/import?kind=properties" className={styles.importBtn}>
+            <Link href="/dashboard/import?kind=properties" prefetch={false} className={styles.importBtn}>
               <UiIcon name="upload" size={14} />
               <span>Import from Excel</span>
             </Link>
-            <Link href="/dashboard/properties/new" className={styles.addBtn}>
+            <Link href="/dashboard/properties/new" prefetch={false} className={styles.addBtn}>
               <UiIcon name="plus" size={14} />
               <span>Add Property</span>
             </Link>
@@ -833,6 +834,7 @@ export function PropertiesWorkspace({
                                 </button>
                                 <Link
                                   href={`/dashboard/properties/${property.id}`}
+                                  prefetch={false}
                                   className={styles.iconActionBtn}
                                   title="Edit property"
                                   aria-label={`Edit ${property.title}`}
@@ -974,6 +976,7 @@ export function PropertiesWorkspace({
                         </button>
                         <Link
                           href={`/dashboard/properties/${property.id}`}
+                          prefetch={false}
                           className={styles.iconActionBtn}
                           aria-label={`Edit ${property.title}`}
                         >

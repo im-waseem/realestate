@@ -150,4 +150,54 @@ describe("requireUser", () => {
     const user = await requireUser();
     expect(user).toMatchObject({ id: "u-1", role: "super_admin" });
   });
+
+  it("uses local JWT getClaims and embedded agency join without calling getUser or separate agencies table", async () => {
+    const getUser = vi.fn();
+    const getClaims = vi.fn().mockResolvedValue({
+      data: { claims: { sub: "u-2", email: "fast@e.com" } },
+      error: null,
+    });
+    const from = vi.fn((table: string) => {
+      if (table === "agencies") {
+        throw new Error("Should not query agencies separately when joined on profile");
+      }
+      return {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({
+          data: {
+            id: "u-2",
+            name: "Fast Admin",
+            email: "fast@e.com",
+            role: "agency_admin",
+            agency_id: "ag-2",
+            is_active: true,
+            agency: {
+              name: "Speed Realty",
+              status: "approved",
+              is_active: true,
+              features: { home_loans: false, tools: true },
+              public_catalog_slug: "speed-realty",
+            },
+          },
+          error: null,
+        }),
+      };
+    });
+    mockCreateSupabaseServerClient.mockReturnValue({
+      auth: { getUser, getClaims },
+      from,
+    } as unknown as Awaited<ReturnType<typeof createSupabaseServerClient>>);
+
+    const user = await currentUser();
+    expect(getClaims).toHaveBeenCalledTimes(1);
+    expect(getUser).not.toHaveBeenCalled();
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(user).toMatchObject({
+      id: "u-2",
+      agency_name: "Speed Realty",
+      agency_slug: "speed-realty",
+      agency_status: "approved",
+    });
+  });
 });

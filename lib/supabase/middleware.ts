@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { SESSION_ONLY_COOKIE } from "@/lib/auth/session";
+import { verifySupabaseSessionClaims } from "./jwks";
 
 export async function refreshSupabaseSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -25,13 +26,12 @@ export async function refreshSupabaseSession(request: NextRequest) {
     },
   });
 
-  // Verify and refresh the Supabase auth session once here. Role, active status,
-  // and agency approval checks are enforced in each Server Component via cached
-  // `currentUser()` and in PostgreSQL via RLS, avoiding duplicate middleware DB
-  // round-trips on every dashboard navigation.
-  const { data: { user } } = await supabase.auth.getUser();
+  // Verify and refresh the Supabase auth session once here using cached JWKS
+  // ES256 verification (falling back to network refresh only on expiry), avoiding
+  // per-request /auth/v1/user network RTTs on every route and _rsc transition.
+  const { userId } = await verifySupabaseSessionClaims(supabase.auth, url);
   const isDashboard = request.nextUrl.pathname === "/dashboard" || request.nextUrl.pathname.startsWith("/dashboard/");
-  if (!user && isDashboard) {
+  if (!userId && isDashboard) {
     const loginUrl = request.nextUrl.clone();
     const next = `${request.nextUrl.pathname}${request.nextUrl.search}`;
     loginUrl.pathname = "/login";

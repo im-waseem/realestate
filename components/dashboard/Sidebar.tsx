@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BrandMark } from "@/components/brand-mark";
 import { UiIcon } from "@/components/ui-icon";
 import { useDashboardView } from "./AppShell";
@@ -74,6 +74,17 @@ export function Sidebar({
 }) {
   const { view, setView, collapsed, toggleCollapsed, mobileOpen, setMobileOpen } = useDashboardView();
   const pathname = usePathname();
+  const router = useRouter();
+  const prefetchedHrefsRef = useRef<Set<string>>(new Set());
+  const prefetchOnIntent = useCallback(
+    (href: string) => {
+      if (!href || href.startsWith("#") || href.startsWith("/api/") || href.includes("#")) return;
+      if (prefetchedHrefsRef.current.has(href)) return;
+      prefetchedHrefsRef.current.add(href);
+      router.prefetch(href);
+    },
+    [router],
+  );
   const activePath = currentPath || pathname || "";
   const bestActiveHref = useMemo(
     () => resolveBestActiveHref(navGroups, activePath),
@@ -122,6 +133,8 @@ export function Sidebar({
         title={collapsed ? item.label : undefined}
         aria-current={active ? "page" : undefined}
         className={linkClass}
+        onMouseEnter={() => prefetchOnIntent(item.href)}
+        onFocus={() => prefetchOnIntent(item.href)}
         onClick={() => setMobileOpen(false)}
       >
         <UiIcon name={item.icon} size={isNested ? 15 : 17} />
