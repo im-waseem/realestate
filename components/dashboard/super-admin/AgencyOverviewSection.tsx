@@ -9,7 +9,7 @@ export async function AgencyOverviewSection() {
       .from("agencies")
       .select("id,name,status,is_active,rera_verified,created_at")
       .order("created_at", { ascending: false }),
-    supabase.from("properties").select("agency_id"),
+    supabase.from("properties").select("agency_id").limit(10000),
   ]);
 
   const countsByAgency = new Map<string, number>();

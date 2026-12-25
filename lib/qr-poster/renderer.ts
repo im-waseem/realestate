@@ -1,4 +1,3 @@
-import { jsPDF } from "jspdf";
 import { formatIndianPrice, getPosterTemplate } from "./templates";
 import type { PosterDesignState, PosterPropertyItem, PosterSizePreset } from "./types";
 import { verifyPosterQrOnCanvas, type QrDecodeVerificationResult } from "./validate";
@@ -1240,13 +1239,14 @@ export function exportPosterCanvasToPng(canvas: HTMLCanvasElement, filename: str
   link.remove();
 }
 
-export function exportPosterCanvasToPdf(
+export async function exportPosterCanvasToPdf(
   canvas: HTMLCanvasElement,
   preset: PosterSizePreset,
   customW: number,
   customH: number,
   filename: string,
 ) {
+  const { jsPDF } = await import("jspdf");
   const widthMm =
     preset.id === "custom" ? Math.round((customW / 300) * 25.4 * 10) / 10 : preset.pdfWidthMm;
   const heightMm =

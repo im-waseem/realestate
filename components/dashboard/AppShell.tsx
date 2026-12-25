@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -11,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import styles from "./AppShell.module.css";
+import { SectionSkeleton } from "./shared/Skeleton";
 import { Sidebar, type NavGroup } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
@@ -102,6 +104,7 @@ export interface AppShellProps {
   children: ReactNode;
   allowedViews: string[];
   defaultView?: string;
+  loadedView?: string;
   user: {
     name: string;
     email: string;
@@ -119,6 +122,7 @@ export function AppShell({
   children,
   allowedViews,
   defaultView = "overview",
+  loadedView,
   user,
   agencyName,
   navGroups,
@@ -127,6 +131,8 @@ export function AppShell({
   onLogout,
   staticTitle,
 }: AppShellProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const hashView = useSyncExternalStore(
     subscribeHash,
     () => readView(defaultView),
@@ -142,6 +148,31 @@ export function AppShell({
       : defaultView
     : defaultView;
 
+  const isWaitingForSection = Boolean(
+    loadedView && allowedViews.length > 0 && view !== loadedView,
+  );
+
+  const navigateToSectionQuery = useCallback(
+    (nextView: string, mode: "push" | "replace" = "replace") => {
+      if (typeof window === "undefined") return;
+      const params = new URLSearchParams(window.location.search);
+      params.delete("toast");
+      if (nextView === "overview") {
+        params.delete("view");
+      } else {
+        params.set("view", nextView);
+      }
+      const qs = params.toString();
+      const target = `${pathname || "/dashboard"}${qs ? `?${qs}` : ""}#${nextView}`;
+      if (mode === "push") {
+        router.push(target, { scroll: false });
+      } else {
+        router.replace(target, { scroll: false });
+      }
+    },
+    [pathname, router],
+  );
+
   const markVisited = useCallback((nextView: string) => {
     setVisitedViews((prev) => {
       if (prev.has(nextView)) return prev;
@@ -154,10 +185,21 @@ export function AppShell({
   const setView = useCallback((nextView: string) => {
     setMobileOpen(false);
     markVisited(nextView);
-    if (typeof window !== "undefined" && window.location.hash.slice(1) !== nextView) {
-      window.location.hash = nextView;
+    if (typeof window !== "undefined") {
+      if (window.location.hash.slice(1) !== nextView) {
+        window.location.hash = nextView;
+      }
+      if (loadedView && nextView !== loadedView) {
+        navigateToSectionQuery(nextView, "replace");
+      }
     }
-  }, [markVisited]);
+  }, [loadedView, markVisited, navigateToSectionQuery]);
+
+  useEffect(() => {
+    if (isWaitingForSection) {
+      navigateToSectionQuery(view, "replace");
+    }
+  }, [isWaitingForSection, navigateToSectionQuery, view]);
 
   useEffect(() => {
     const onHash = () => {
@@ -234,7 +276,9 @@ export function AppShell({
             settingsHref={settingsHref}
             onLogout={onLogout}
           />
-          <main className={styles.contentArea}>{children}</main>
+          <main className={styles.contentArea}>
+            {isWaitingForSection ? <SectionSkeleton /> : children}
+          </main>
         </div>
       </div>
     </ViewContext.Provider>

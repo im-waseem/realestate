@@ -456,7 +456,7 @@ export function PosterDesigner({
         exportPosterCanvasToPng(offscreen, `${baseSlug}-qr-poster-${design.sizeId}.png`);
         setStatusMessage(`Exported verified ${exportWidth}×${exportHeight}px PNG poster.`);
       } else {
-        exportPosterCanvasToPdf(
+        await exportPosterCanvasToPdf(
           offscreen,
           currentPreset,
           exportWidth,

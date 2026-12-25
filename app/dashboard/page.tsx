@@ -35,6 +35,7 @@ import {
 export const metadata: Metadata = { title: "Overview" };
 
 type DashboardQuery = {
+  view?: string;
   toast?: string;
   message?: string;
   leadsPage?: string;
@@ -158,10 +159,25 @@ export default async function Dashboard({
         ...(toolsEnabled ? ["tools", "services"] : []),
       ];
 
+  const activeView =
+    query.view && allowedViews.includes(query.view)
+      ? query.view
+      : (query.enquiryStatus ||
+          query.enquirySearch ||
+          query.leadsPage ||
+          query.assignedTo ||
+          query.propertyId) &&
+          allowedViews.includes("leads")
+        ? "leads"
+        : query.openAgency && allowedViews.includes("agencies")
+          ? "agencies"
+          : "overview";
+
   return (
     <AppShell
       allowedViews={allowedViews}
-      defaultView="overview"
+      defaultView={activeView}
+      loadedView={activeView}
       user={{ name: user.name, email: user.email, role: user.role }}
       agencyName={user.agency_name}
       navGroups={navGroups}
@@ -171,87 +187,94 @@ export default async function Dashboard({
       <ActionToast event={query.toast} />
       <Notice message={query.message} />
 
-      {/* Priority 1 + Priority 2 + Priority 3 Overview */}
-      <DashboardSection id="overview">
-        {isSuperAdmin ? (
-          <PlatformOverview />
-        ) : (
-          <AgencyOverview user={user} agencyName={user.agency_name} />
-        )}
-      </DashboardSection>
+      {/* Stream ONLY the active view on the server so Overview does not execute hidden tab queries or ship unused JS */}
+      {activeView === "overview" && (
+        <DashboardSection id="overview">
+          {isSuperAdmin ? (
+            <PlatformOverview />
+          ) : (
+            <AgencyOverview user={user} agencyName={user.agency_name} />
+          )}
+        </DashboardSection>
+      )}
 
-      {/* Secondary Hash Views — Deferred Client Mount + Independent Server Suspense Streaming */}
-      <DashboardSection id="orders" className="dashboard-section" deferMount>
-        <Suspense fallback={<SectionSkeleton />}>
-          <OrdersSection user={user} />
-        </Suspense>
-      </DashboardSection>
+      {activeView === "orders" && (
+        <DashboardSection id="orders" className="dashboard-section">
+          <Suspense fallback={<SectionSkeleton />}>
+            <OrdersSection user={user} />
+          </Suspense>
+        </DashboardSection>
+      )}
 
-      <DashboardSection id="inventory" className="dashboard-section" deferMount>
-        <Suspense fallback={<SectionSkeleton />}>
-          <InventorySection user={user} />
-        </Suspense>
-      </DashboardSection>
+      {activeView === "inventory" && (
+        <DashboardSection id="inventory" className="dashboard-section">
+          <Suspense fallback={<SectionSkeleton />}>
+            <InventorySection user={user} />
+          </Suspense>
+        </DashboardSection>
+      )}
 
-      {!isSuperAdmin && (
-        <DashboardSection id="leads" className="dashboard-section" deferMount>
+      {activeView === "leads" && !isSuperAdmin && (
+        <DashboardSection id="leads" className="dashboard-section">
           <Suspense fallback={<SectionSkeleton />}>
             <LeadsSection user={user} query={query} />
           </Suspense>
         </DashboardSection>
       )}
 
-      {!isSuperAdmin && user.agency_id && (
-        <DashboardSection id="agency-details" className="dashboard-section agency-profile-section" deferMount>
+      {activeView === "agency-details" && !isSuperAdmin && user.agency_id && (
+        <DashboardSection id="agency-details" className="dashboard-section agency-profile-section">
           <Suspense fallback={<SectionSkeleton />}>
             <AgencyDetailsSection user={user} whatsappAccess={whatsappAccess} />
           </Suspense>
         </DashboardSection>
       )}
 
-      {isSuperAdmin && (
-        <DashboardSection id="agencies" className="dashboard-section" deferMount>
+      {activeView === "agencies" && isSuperAdmin && (
+        <DashboardSection id="agencies" className="dashboard-section">
           <Suspense fallback={<SectionSkeleton />}>
             <AgenciesAdminSection openAgencyId={query.openAgency} />
           </Suspense>
         </DashboardSection>
       )}
 
-      {isSuperAdmin && (
-        <DashboardSection id="analytics" className="dashboard-section" deferMount>
+      {activeView === "analytics" && isSuperAdmin && (
+        <DashboardSection id="analytics" className="dashboard-section">
           <Suspense fallback={<SectionSkeleton />}>
             <AnalyticsAdminSection />
           </Suspense>
         </DashboardSection>
       )}
 
-      {guideEnabled && (
-        <DashboardSection id="guide" className="dashboard-section" deferMount>
+      {activeView === "guide" && guideEnabled && (
+        <DashboardSection id="guide" className="dashboard-section">
           <Suspense fallback={<SectionSkeleton />}>
             <GuideSection toolsEnabled={toolsEnabled} />
           </Suspense>
         </DashboardSection>
       )}
 
-      {toolsEnabled && (
-        <DashboardSection id="tools" className="dashboard-section" deferMount>
+      {activeView === "tools" && toolsEnabled && (
+        <DashboardSection id="tools" className="dashboard-section">
           <ToolsSection />
         </DashboardSection>
       )}
 
-      {toolsEnabled && (
-        <DashboardSection id="services" className="dashboard-section" deferMount>
+      {activeView === "services" && toolsEnabled && (
+        <DashboardSection id="services" className="dashboard-section">
           <Suspense fallback={<SectionSkeleton />}>
             <ServicesSection user={user} />
           </Suspense>
         </DashboardSection>
       )}
 
-      <DashboardSection id="team" className="dashboard-section" deferMount>
-        <Suspense fallback={<SectionSkeleton />}>
-          <TeamSection user={user} />
-        </Suspense>
-      </DashboardSection>
+      {activeView === "team" && (
+        <DashboardSection id="team" className="dashboard-section">
+          <Suspense fallback={<SectionSkeleton />}>
+            <TeamSection user={user} />
+          </Suspense>
+        </DashboardSection>
+      )}
     </AppShell>
   );
 }

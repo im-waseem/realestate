@@ -1,4 +1,6 @@
 import "server-only";
+import { cache } from "react";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requireUser } from "@/lib/auth";
 import type { User } from "@/lib/db";
@@ -16,7 +18,7 @@ export class AiServiceError extends Error {
   }
 }
 
-export async function isGlobalAiEnabled(): Promise<boolean> {
+async function fetchGlobalAiEnabled(): Promise<boolean> {
   if (DEMO_MODE) return false;
   try {
     const admin = createSupabaseAdminClient();
@@ -33,6 +35,18 @@ export async function isGlobalAiEnabled(): Promise<boolean> {
   }
 }
 
+const getCachedGlobalAiEnabled = unstable_cache(
+  fetchGlobalAiEnabled,
+  ["platform-settings:ai-enabled"],
+  { revalidate: 30, tags: ["platform-settings"] },
+);
+
+export const isGlobalAiEnabled = cache(async function isGlobalAiEnabled(): Promise<boolean> {
+  if (DEMO_MODE) return false;
+  if (process.env.VITEST) return fetchGlobalAiEnabled();
+  return getCachedGlobalAiEnabled();
+});
+
 export async function setGlobalAiEnabled(options: {
   user: User;
   enabled: boolean;
@@ -48,6 +62,13 @@ export async function setGlobalAiEnabled(options: {
   });
   if (error) {
     throw new AiServiceError(`Unable to update global AI setting: ${error.message}`, 500);
+  }
+  if (!process.env.VITEST) {
+    try {
+      revalidateTag("platform-settings", "max");
+    } catch {
+      /* Ignore tag revalidation errors outside request runtime. */
+    }
   }
   return options.enabled;
 }

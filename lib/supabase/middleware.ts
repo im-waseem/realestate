@@ -24,6 +24,11 @@ export async function refreshSupabaseSession(request: NextRequest) {
       },
     },
   });
+
+  // Verify and refresh the Supabase auth session once here. Role, active status,
+  // and agency approval checks are enforced in each Server Component via cached
+  // `currentUser()` and in PostgreSQL via RLS, avoiding duplicate middleware DB
+  // round-trips on every dashboard navigation.
   const { data: { user } } = await supabase.auth.getUser();
   const isDashboard = request.nextUrl.pathname === "/dashboard" || request.nextUrl.pathname.startsWith("/dashboard/");
   if (!user && isDashboard) {
@@ -36,36 +41,6 @@ export async function refreshSupabaseSession(request: NextRequest) {
     for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
     return redirectResponse;
   }
-  if (user && isDashboard) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role,agency_id,is_active")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (!profile || !profile.is_active) {
-      const denied = request.nextUrl.clone();
-      denied.pathname = "/no-access";
-      denied.search = "";
-      const redirectResponse = NextResponse.redirect(denied);
-      for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
-      return redirectResponse;
-    }
-    if (profile.role !== "super_admin") {
-      const { data: agency } = await supabase
-        .from("agencies")
-        .select("status")
-        .eq("id", profile.agency_id || "")
-        .maybeSingle();
-      if (!agency || agency.status !== "approved") {
-        const statusUrl = request.nextUrl.clone();
-        statusUrl.pathname = "/dashboard";
-        statusUrl.search = "";
-        if (request.nextUrl.pathname === "/dashboard") return response;
-        const redirectResponse = NextResponse.redirect(statusUrl);
-        for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
-        return redirectResponse;
-      }
-    }
-  }
+
   return response;
 }

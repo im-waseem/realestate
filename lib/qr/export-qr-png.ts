@@ -1,5 +1,3 @@
-import jsQR from "jsqr";
-
 export interface QrPngExportOptions {
   size?: number;
   filename: string;
@@ -48,6 +46,7 @@ export async function downloadSvgElementAsQrPng(
   ctx.drawImage(img, padding, padding, size, size);
 
   const imageData = ctx.getImageData(0, 0, canvasSize, canvasSize);
+  const { default: jsQR } = await import("jsqr");
   const decoded = jsQR(imageData.data, canvasSize, canvasSize);
   if (!decoded || !decoded.data) {
     return {

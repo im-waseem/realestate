@@ -117,7 +117,7 @@ export function Sidebar({
       <Link
         key={`${item.label}-${item.href}`}
         href={item.href}
-        prefetch={item.href.startsWith("/api/") ? false : undefined}
+        prefetch={false}
         data-tooltip={item.label}
         title={collapsed ? item.label : undefined}
         aria-current={active ? "page" : undefined}

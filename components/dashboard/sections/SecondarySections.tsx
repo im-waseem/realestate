@@ -208,9 +208,11 @@ export async function OrdersSection({ user }: { user: User }) {
     })(),
     isSuperAdmin
       ? supabase.from("agencies").select("id,name").order("name")
-      : user.agency_id
-        ? supabase.from("agencies").select("id,name").eq("id", user.agency_id).maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
+      : user.agency_id && user.agency_name
+        ? Promise.resolve({ data: { id: user.agency_id, name: user.agency_name }, error: null })
+        : user.agency_id
+          ? supabase.from("agencies").select("id,name").eq("id", user.agency_id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
   ]);
 
   const rawDeals = supabaseData(dealsResult.data, dealsResult.error, "Unable to load order management.");
@@ -574,14 +576,21 @@ export async function AgenciesAdminSection({
   const supabase = await createSupabaseServerClient();
 
   const [agenciesRes, staffRes, propertiesRes, leadsSummaryRes, openAgencyLeadsRes, providersRes] = await Promise.all([
-    supabase.from("agencies").select("*").order("created_at", { ascending: false }),
+    supabase
+      .from("agencies")
+      .select("id,name,public_catalog_slug,status,is_active,features,logo_url,contact_name,contact_email,phone,whatsapp,website,registration_number,address,city,state,postal_code,service_areas,working_hours,description,card_title,card_tagline,card_color,card_accent,card_font,lat,lng")
+      .order("created_at", { ascending: false }),
     supabase.from("profiles").select("id,name,email,role,agency_id,is_active").neq("role", "super_admin").order("name"),
     supabase.from("properties").select("id,agency_id,title,intent,price,beds,area,locality,city,status,security_deposit,maintenance_fee,available_from,created_at,images"),
     supabase.from("leads").select("agency_id,status").limit(10000),
     openAgencyId
       ? supabase.from("leads").select("*").eq("agency_id", openAgencyId).order("created_at", { ascending: false }).limit(50)
       : Promise.resolve({ data: [], error: null }),
-    supabase.from("service_providers").select("*").order("category").order("name"),
+    supabase
+      .from("service_providers")
+      .select("id,agency_id,name,category,phone,email,service_area,address,notes,is_active")
+      .order("category")
+      .order("name"),
   ]);
 
   const agencies = supabaseData(agenciesRes.data, agenciesRes.error, "Unable to load agencies.") as AgencySummaryRecord[];
@@ -762,9 +771,11 @@ export async function ServicesSection({ user }: { user: User }) {
     })(),
     isSuperAdmin
       ? supabase.from("agencies").select("id,name,status").order("name")
-      : user.agency_id
-        ? supabase.from("agencies").select("id,name,status").eq("id", user.agency_id).maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
+      : user.agency_id && user.agency_name
+        ? Promise.resolve({ data: { id: user.agency_id, name: user.agency_name, status: user.agency_status || "approved" }, error: null })
+        : user.agency_id
+          ? supabase.from("agencies").select("id,name,status").eq("id", user.agency_id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
   ]);
 
   const rawProviders = supabaseData(providersRes.data, providersRes.error, "Unable to load service providers.");

@@ -59,7 +59,13 @@ export default async function QrPosterDesignerPage() {
   const supabase = await createSupabaseServerClient();
 
   const [agencyRes, propertiesRes, nanoBananaAvailable] = await Promise.all([
-    supabase.from("agencies").select("*").eq("id", agencyId).maybeSingle(),
+    supabase
+      .from("agencies")
+      .select(
+        "id,name,public_catalog_slug,description,logo_url,phone,whatsapp,contact_email,website,address,city,state,postal_code,working_hours,card_color,card_accent",
+      )
+      .eq("id", agencyId)
+      .maybeSingle(),
     supabase
       .from("properties")
       .select("id,title,description,locality,city,address,price,intent,type,property_category,beds,baths,area,floor_number,total_floors,furnishing,car_parking,two_wheeler_parking,amenities,images,status")

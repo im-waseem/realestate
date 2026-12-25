@@ -1,4 +1,6 @@
 import "server-only";
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -246,7 +248,7 @@ export function verifyOnboardingStateToken(options: {
   return payload;
 }
 
-async function resolveGlobalWhatsAppEnabled(): Promise<{
+async function fetchGlobalWhatsAppEnabled(): Promise<{
   globalEnabled: boolean;
   migrationMissing: boolean;
 }> {
@@ -270,6 +272,20 @@ async function resolveGlobalWhatsAppEnabled(): Promise<{
     migrationMissing: false,
   };
 }
+
+const getCachedGlobalWhatsAppEnabled = unstable_cache(
+  fetchGlobalWhatsAppEnabled,
+  ["platform-settings:whatsapp-enabled"],
+  { revalidate: 30, tags: ["platform-settings"] },
+);
+
+const resolveGlobalWhatsAppEnabled = cache(async function resolveGlobalWhatsAppEnabled(): Promise<{
+  globalEnabled: boolean;
+  migrationMissing: boolean;
+}> {
+  if (process.env.VITEST) return fetchGlobalWhatsAppEnabled();
+  return getCachedGlobalWhatsAppEnabled();
+});
 
 export async function requireAuthorizedWhatsAppUser(options: {
   requireAdmin: boolean;
