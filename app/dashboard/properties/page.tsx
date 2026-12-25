@@ -23,7 +23,7 @@ export default async function AgencyProperties() {
     supabase
       .from("properties")
       .select(
-        "id,agency_id,title,intent,property_category,type,price,area,carpet_area,super_built_up_area,beds,baths,balconies,facing,transaction_type,khata_status,title_document_status,encumbrance_status,rera_status,rera_project_number,rera_exemption_reason,building_approval_status,survey_number,land_use,land_conversion_status,permitted_use,possession_status,road_width_ft,negotiable,postal_code,locality,city,address,owner_name,owner_phone,owner_email,lat,lng,amenities,images,status,publicly_visible,featured,floor_number,total_floors,car_parking,two_wheeler_parking,furnishing,age_years,security_deposit,maintenance_fee,available_from,created_at",
+        "id,agency_id,title,intent,property_category,transaction_type,type,price,area,beds,baths,khata_status,title_document_status,encumbrance_status,rera_status,rera_project_number,rera_exemption_reason,building_approval_status,survey_number,land_use,land_conversion_status,permitted_use,locality,city,address,owner_name,owner_phone,owner_email,lat,lng,amenities,images,status,publicly_visible,featured,floor_number,total_floors,car_parking,two_wheeler_parking,furnishing,age_years,security_deposit,maintenance_fee,available_from,created_at",
       )
       .eq("agency_id", user.agency_id)
       .order("created_at", { ascending: false }),

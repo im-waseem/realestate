@@ -578,7 +578,7 @@ export async function AgenciesAdminSection({
   const [agenciesRes, staffRes, propertiesRes, leadsSummaryRes, openAgencyLeadsRes, providersRes] = await Promise.all([
     supabase
       .from("agencies")
-      .select("id,name,public_catalog_slug,status,is_active,features,logo_url,contact_name,contact_email,phone,whatsapp,website,registration_number,address,city,state,postal_code,service_areas,working_hours,description,card_title,card_tagline,card_color,card_accent,card_font,lat,lng")
+      .select("id,name,public_catalog_slug,status,is_active,features,logo_url,contact_name,contact_email,phone,whatsapp,website,registration_number,address,city,state,postal_code,service_areas,working_hours,description,lat,lng")
       .order("created_at", { ascending: false }),
     supabase.from("profiles").select("id,name,email,role,agency_id,is_active").neq("role", "super_admin").order("name"),
     supabase.from("properties").select("id,agency_id,title,intent,price,beds,area,locality,city,status,security_deposit,maintenance_fee,available_from,created_at,images"),

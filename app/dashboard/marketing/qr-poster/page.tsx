@@ -62,7 +62,7 @@ export default async function QrPosterDesignerPage() {
     supabase
       .from("agencies")
       .select(
-        "id,name,public_catalog_slug,description,logo_url,phone,whatsapp,contact_email,website,address,city,state,postal_code,working_hours,card_color,card_accent",
+        "id,name,public_catalog_slug,description,logo_url,contact_name,phone,whatsapp,contact_email,website,address,city,state,postal_code,working_hours",
       )
       .eq("id", agencyId)
       .maybeSingle(),

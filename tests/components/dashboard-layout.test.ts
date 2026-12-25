@@ -89,4 +89,14 @@ describe("dashboard shell and properties workspace architecture", () => {
       } as unknown as Property),
     ).toBe(50);
   });
+
+  it("does not select dropped card_* or unmigrated property columns in dashboard projections", () => {
+    const propsPage = readWorkspaceFile("app/dashboard/properties/page.tsx");
+    const qrPage = readWorkspaceFile("app/dashboard/marketing/qr-poster/page.tsx");
+    const secondary = readWorkspaceFile("components/dashboard/sections/SecondarySections.tsx");
+
+    expect(propsPage).not.toMatch(/\.select\([^)]*(carpet_area|super_built_up_area|balconies|facing|possession_status|road_width_ft|negotiable)/);
+    expect(qrPage).not.toMatch(/\.select\([^)]*(card_color|card_accent)/);
+    expect(secondary).not.toMatch(/\.select\([^)]*(card_title|card_tagline|card_color|card_accent|card_font)/);
+  });
 });
